@@ -63,7 +63,7 @@ def scan_tp20(link: ObdLink, addresses=range(0x01, 0x80)) -> list[Module]:
             continue
         m = Module("tp20", f"tp20 {addr:02X}")
         try:
-            m.ident = kwp.identify(ch)
+            m.ident = kwp.with_session(ch, kwp.identify)
         except (LinkError, kwp.KwpNegative) as e:
             m.error = f"1A 9B: {e}"
         finally:

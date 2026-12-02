@@ -1,15 +1,18 @@
 # obd2tool
 
 Read README.md, then docs/status.md, docs/vehicles.md and ADR-0002 (read-only) before changing anything.
-ADR-0004 explains the layers and the data file format. Before any write or programming work: ADR-0007
-(proposed), docs/restricted-operations.md, docs/access-methods.md and docs/roadmap.md.
+ADR-0004 explains the layers and the data file format. Before any write or programming work: ADR-0007,
+ADR-0011 (approval), docs/restricted-operations.md, docs/access-methods.md and docs/roadmap.md.
 
 ## Rules
-- **Read-only.** Every request goes through `src/obd2tool/safety.py`. Never add a service or adapter command to
-  its allowlists, or another path to the adapter, without a new ADR and the owner's OK; each list change
-  updates `tests/test_safety.py`. Clearing codes, coding, adaptations and flashing need the owner's explicit
-  OK each time, engine off, with the change printed first. Nothing writes or runs active tests while the
-  vehicle is moving.
+- **Reads pass, changes need the owner's approval.** Every request goes through `src/obd2tool/safety.py`:
+  reads on its allowlists, changes only under a grant for a capability in `WRITE_CAPABILITIES` (ADR-0011).
+  The owner approves a capability on a vehicle once per session, at a terminal; an agent never answers that
+  prompt or writes `approvals.json`. Each change is printed and logged. Never add a service, an adapter
+  command or a capability request to the lists, or another path to the adapter, without a new ADR and the
+  owner's OK; each list change updates the tests. Firmware and calibration programming (W2) needs a hashed
+  plan and a confirmation per run (ADR-0007, ADR-0009). Security access is decided per module (ADR-0011).
+  Nothing writes or runs active tests while the vehicle is moving.
 - **Never:** disable or remove emissions controls (EGR, DPF, catalyst, NOx/SCR, monitors) on any vehicle;
   circumvent immobilizers, keys or security access.
 - **Don't invent facts about the vehicles.** Read them from the car or a cited source, mark them verified or

@@ -25,12 +25,44 @@ class UdsModule:
     rx: int                       # id it answers from
     dids: dict[int, bytes] = field(default_factory=dict)
     dtcs: list[tuple[bytes, int]] = field(default_factory=list)   # (3-byte code, status)
-    obd: bool = False             # answers the OBD-II broadcast 01 00
+    obd: bool = False             # answers OBD-II broadcast requests
+    speed: int = 0                # km/h, PID 0D
+    rpm: int = 0                  # PID 0C
+    vin: bytes = b""              # 09 02
+    needs_extended: bool = False  # refuse 22 until 10 03
+    extended: bool = False
+
+    def handle_obd(self, req: bytes) -> bytes | None:
+        """SAE J1979 broadcast requests, from the same made-up state."""
+        two = lambda bit: b"".join(c[:2] for c, st in self.dtcs if st & bit)
+        if req == b"\x01\x00":
+            return b"\x41\x00\x00\x00\x00\x00"
+        if req == b"\x01\x0c":
+            return b"\x41\x0c" + (self.rpm * 4).to_bytes(2, "big")
+        if req == b"\x01\x0d":
+            return bytes([0x41, 0x0D, self.speed])
+        if req in (b"\x03", b"\x07"):
+            codes = two(0x08 if req == b"\x03" else 0x04)
+            return bytes([req[0] + 0x40, len(codes) // 2]) + codes
+        if req == b"\x04":
+            self.dtcs.clear()
+            return b"\x44"
+        if req == b"\x09\x02" and self.vin:
+            return b"\x49\x02\x01" + self.vin
+        return None
 
     def handle(self, req: bytes) -> bytes | None:
         sid = req[0]
         if sid == 0x3E:
             return None if len(req) > 1 and req[1] == 0x80 else b"\x7e\x00"
+        if sid == 0x10 and req[1:] in (b"\x01", b"\x03"):
+            self.extended = req[1] == 0x03
+            return b"\x50" + req[1:] + b"\x00\x32\x01\xf4"
+        if sid == 0x14 and req[1:] == b"\xff\xff\xff":
+            self.dtcs.clear()
+            return b"\x54"
+        if sid == 0x22 and self.needs_extended and not self.extended:
+            return b"\x7f\x22\x7f"
         if sid == 0x22 and len(req) == 3:
             did = int.from_bytes(req[1:3], "big")
             if did in self.dids:
@@ -49,13 +81,20 @@ class Tp20Module:
     ident: bytes = b""            # 1A 9B answer data
     dtcs: list[tuple[int, int]] = field(default_factory=list)
     blocks: dict[int, bytes] = field(default_factory=dict)
-    needs_session: bool = False   # refuse reads until 10 89 (which obd2tool never sends)
+    needs_session: bool = False   # refuse reads until 10 89
     block_size: int = 0x0F
+    session: bool = False         # reset when a channel is set up
 
     def kwp(self, req: bytes) -> bytes:
         sid = req[0]
-        if self.needs_session and sid != 0x3E:
+        if req == b"\x10\x89":
+            self.session = True
+            return b"\x50\x89"
+        if self.needs_session and not self.session and sid != 0x3E:
             return bytes([0x7F, sid, 0x80])
+        if req == b"\x14\xff\x00":
+            self.dtcs.clear()
+            return b"\x54\xff\x00"
         if sid == 0x1A and req[1:] == b"\x9b":
             return b"\x5a\x9b" + self.ident
         if sid == 0x18:
@@ -132,10 +171,11 @@ class SimElm327:
 
     def _isotp(self, req: bytes) -> list[str]:
         out = []
-        if self.header in (0x7DF, 0x18DB33F1) and req == b"\x01\x00":
+        if self.header in (0x7DF, 0x18DB33F1):
             for m in self.uds:
-                if m.obd:
-                    out += [self._line(m.rx, f, True) for f in _frames(m.rx, b"\x41\x00\x00\x00\x00\x00")]
+                answer = m.handle_obd(req) if m.obd else None
+                if answer is not None:
+                    out += [self._line(m.rx, f, True) for f in _frames(m.rx, answer)]
             return out
         for m in self.uds:
             if m.tx == self.header:
@@ -151,6 +191,7 @@ class SimElm327:
             if m is None or frame[1] != 0xC0:
                 return []
             self._chan, self._rx_seq, self._tx_seq, self._in, self._out = m, 0, 0, bytearray(), []
+            m.session = False
             answer = bytes([0x00, 0xD0, 0x00, 0x03, m.listen & 0xFF, m.listen >> 8, 0x01])
             return [self._line(0x200 + m.address, answer, False)]
         m = self._chan

@@ -124,9 +124,9 @@ class Tp20:
         if self.channel and time.monotonic() - self._last > KEEPALIVE_S:
             self._send(self.channel.tx, f"{TESTER_RX:03X}", b"\xa3")
 
-    def request(self, payload: bytes) -> bytes:
+    def request(self, payload: bytes, grant: safety.Grant | None = None) -> bytes:
         """Send one KWP2000 message; return the module's answer (after any "response pending")."""
-        safety.check_kwp_request(payload)
+        safety.check_kwp_request(payload, grant)
         if not self.channel:
             raise LinkError("TP2.0 channel is not open")
         self.keepalive()

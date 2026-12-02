@@ -1,12 +1,18 @@
-"""The read-only guard (ADR-0002, ADR-0008). Every request to a vehicle passes through one of
+"""The guard (ADR-0002, ADR-0008, ADR-0010, ADR-0011). Every request to a vehicle passes through one of
 `check_obd_request` (SAE J1979), `check_uds_request` (ISO 14229, physical addressing) or
 `check_kwp_request` (KWP2000 over VW TP2.0); every adapter command through `check_at_command`. All are
 allowlists: anything not listed is refused before it reaches the adapter.
 
-Changing either list needs a new ADR and a test (see CLAUDE.md).
+Reads pass on their own. A state change passes only with a `Grant`: the owner's approval of one
+capability on one vehicle for a session (approvals.py), and only if the exact request is on that
+capability's list in `WRITE_CAPABILITIES`.
+
+Changing a list needs a new ADR and a test (see CLAUDE.md).
 """
 
 import re
+import time
+from dataclasses import dataclass
 
 from obd2tool.errors import WriteBlocked
 
@@ -65,18 +71,19 @@ READ_ONLY_AT_PATTERNS = [
 # ISO 14229 (UDS) services that only read, and for 0x19 and 0x3E the sub-functions allowed.
 # Names: ISO 14229-1, as named in python-udsoncan (MIT) v1.26.1.
 UDS_READ_SERVICES = {
+    0x10: "DiagnosticSessionControl: default and extended only (ADR-0010)",
     0x22: "ReadDataByIdentifier",
     0x19: "ReadDTCInformation",
     0x3E: "TesterPresent",
 }
 UDS_READ_SUBFUNCTIONS = {
+    0x10: {0x01: "defaultSession", 0x03: "extendedDiagnosticSession"},
     0x19: {0x01: "reportNumberOfDTCByStatusMask", 0x02: "reportDTCByStatusMask",
            0x04: "reportDTCSnapshotRecordByDTCNumber", 0x06: "reportDTCExtendedDataRecordByDTCNumber",
            0x0A: "reportSupportedDTCs"},
     0x3E: {0x00: "zeroSubFunction", 0x80: "zeroSubFunction, no response"},
 }
 UDS_KNOWN_WRITES = {
-    0x10: "changes the diagnostic session (RO-3)",
     0x11: "resets the ECU",
     0x14: "clears DTCs (RO-1)",
     0x27: "security access (RO-3)",
@@ -98,8 +105,10 @@ KWP_READ_SERVICES = {
     0x21: "readDataByLocalIdentifier (measuring blocks)",
     0x3E: "testerPresent",
 }
+# ADR-0010: the one session VAG Blocks starts before reading (10 89). Other sessions stay refused.
+KWP_READ_SESSIONS = {0x89: "standard diagnostic session, as VAG Blocks starts it"}
 KWP_KNOWN_WRITES = {
-    0x10: "starts a diagnostic session (RO-3)",
+    0x10: "starts a diagnostic session other than 10 89",
     0x14: "clears DTCs (RO-1)",
     0x27: "security access (RO-3)",
     0x2E: "writes data by identifier (RO-4)",
@@ -111,18 +120,59 @@ KWP_KNOWN_WRITES = {
 }
 
 
-def check_obd_request(service: int) -> None:
-    if service in READ_ONLY_SERVICES:
+@dataclass(frozen=True)
+class WriteCapability:
+    """One state-changing operation: what it does, what it can't undo, and the exact requests it may
+    send per protocol ("obd", "uds", "kwp"). Each entry is added by an ADR."""
+    name: str
+    restricted_operation: str
+    effect: str
+    lasting: str
+    requests: dict[str, frozenset[bytes]]
+
+
+WRITE_CAPABILITIES = {
+    # ADR-0012. OBD: SAE J1979 service 04. UDS: ClearDiagnosticInformation, all groups (ISO 14229-1).
+    # KWP2000: clearDiagnosticInformation, all groups FF00 (ISO 14230-3); not yet tried on a car.
+    "clear-codes": WriteCapability(
+        "clear-codes", "RO-1", "Clears stored trouble codes",
+        "Freeze frames are erased and readiness monitors reset: an emissions inspection can fail until "
+        "the drive cycles complete. Permanent codes stay until the fault is gone.",
+        {"obd": frozenset({b"\x04"}), "uds": frozenset({b"\x14\xff\xff\xff"}),
+         "kwp": frozenset({b"\x14\xff\x00"})}),
+}
+
+
+@dataclass(frozen=True)
+class Grant:
+    """The owner's approval of one capability on one vehicle until `expires` (ADR-0011). Made by
+    approvals.Approvals after a person answers at a terminal."""
+    capability: str
+    vehicle: str
+    expires: float
+
+
+def _granted(grant: Grant | None, protocol: str, payload: bytes) -> bool:
+    if grant is None or time.time() >= grant.expires:
+        return False
+    cap = WRITE_CAPABILITIES.get(grant.capability)
+    return cap is not None and payload in cap.requests.get(protocol, ())
+
+
+def check_obd_request(service: int, data: bytes = b"", grant: Grant | None = None) -> None:
+    if service in READ_ONLY_SERVICES or _granted(grant, "obd", bytes([service]) + data):
         return
     reason = KNOWN_WRITES.get(service, "not on the read-only list")
     raise WriteBlocked(
-        f"Refused OBD service 0x{service:02X}: {reason}. This tool is read-only (ADR-0002)."
+        f"Refused OBD service 0x{service:02X}: {reason}. Needs the owner's approval of a registered capability (ADR-0011)."
     )
 
 
-def check_uds_request(payload: bytes) -> None:
+def check_uds_request(payload: bytes, grant: Grant | None = None) -> None:
     if not payload:
         raise WriteBlocked("Refused an empty UDS request.")
+    if _granted(grant, "uds", payload):
+        return
     sid = payload[0]
     if sid in UDS_READ_SERVICES:
         allowed = UDS_READ_SUBFUNCTIONS.get(sid)
@@ -133,16 +183,20 @@ def check_uds_request(payload: bytes) -> None:
         sub = f"0x{payload[1]:02X}" if len(payload) >= 2 else "none"
         raise WriteBlocked(f"Refused UDS 0x{sid:02X} sub-function {sub}: not on the read-only list (ADR-0008).")
     reason = UDS_KNOWN_WRITES.get(sid, "not on the read-only list")
-    raise WriteBlocked(f"Refused UDS service 0x{sid:02X}: {reason}. Reads only (ADR-0002, ADR-0008).")
+    raise WriteBlocked(f"Refused UDS service 0x{sid:02X}: {reason}. Not a read, and no approved capability covers it.")
 
 
-def check_kwp_request(payload: bytes) -> None:
+def check_kwp_request(payload: bytes, grant: Grant | None = None) -> None:
     if payload and payload[0] in KWP_READ_SERVICES:
+        return
+    if len(payload) == 2 and payload[0] == 0x10 and payload[1] in KWP_READ_SESSIONS:
+        return
+    if payload and _granted(grant, "kwp", payload):
         return
     sid = payload[0] if payload else None
     reason = KWP_KNOWN_WRITES.get(sid, "not on the read-only list") if sid is not None else "empty"
     name = f"0x{sid:02X}" if sid is not None else "(empty)"
-    raise WriteBlocked(f"Refused KWP2000 service {name}: {reason}. Reads only (ADR-0002, ADR-0008).")
+    raise WriteBlocked(f"Refused KWP2000 service {name}: {reason}. Not a read, and no approved capability covers it.")
 
 
 def check_at_command(cmd: str) -> None:

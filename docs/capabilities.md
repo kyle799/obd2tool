@@ -6,8 +6,8 @@ What the tool can do, by capability (ADR-0007). Two separate questions, two colu
 **Unsupported**: not built, or known not to work; the reason is given. **Not researched**: whether it can
 work here isn't known yet.
 
-**Gate:** **None**: a read, or offline work on files. **Auth**: explicit authorization (capability ADR, plan,
-run; ADR-0007 section 3). **Auth + review**: also a regulatory review (docs/restricted-operations.md). **Prohibited**:
+**Gate:** **None**: a read, or offline work on files. **Auth**: the capability's ADR plus the owner's session
+approval (W1, ADR-0011), or a hashed plan and a confirmed run (W2, ADR-0007 section 3). **Auth + review**: also a regulatory review (docs/restricted-operations.md). **Prohibited**:
 on the X list; no authorization exists.
 
 A read that needs a new service or adapter command on the read allowlists also needs an ADR first; the
@@ -26,9 +26,9 @@ A read that needs a new service or adapter command on the read allowlists also n
 | Distance and hours readings (PIDs A6, 1F, 7F, 31, 4E) | Supported | None | `live --pids` | First car run: which PIDs each car supports |
 | Bit-field PIDs, service 06 decoding | Unsupported: the data format has no bit fields (F3) | None | data format | ADR for the format change |
 | K-line / J1850 | Unsupported: only CAN is handled (F1) | None | link | Only if a car needs it |
-| UDS reads (22, 19, 3E): identification, DTCs, any identifier | Supported (simulator) | None | `uds.py`, `module-dtc`, `did` | ADR-0008 accepted; first car run |
-| UDS module discovery, 11 and 29-bit | Supported (simulator) | None | `discovery.py`, `modules` | ADR-0008 accepted; first car run |
-| VW TP2.0 + KWP2000: discovery, identification (1A 9B), DTCs (18), measuring blocks (21, raw) | Supported (simulator); hardware timing not researched (F11) | None; a KWP session (10 89) would be Auth (F10) | `tp20.py`, `kwp.py`, `modules --tp20` | First run on the Q7 |
+| UDS reads (22, 19, 3E): identification, DTCs, any identifier | Supported (simulator) | None | `uds.py`, `module-dtc`, `did` | First car run |
+| UDS module discovery, 11 and 29-bit | Supported (simulator) | None | `discovery.py`, `modules` | First car run |
+| VW TP2.0 + KWP2000: discovery, identification (1A 9B), DTCs (18), measuring blocks (21, raw) | Supported (simulator); hardware timing not researched (F11) | None; the KWP session (10 89) is sent when a module needs it (ADR-0010) | `tp20.py`, `kwp.py`, `modules --tp20` | First run on the Q7 |
 | Measuring block decoding (VW formulas) | Unsupported: blocks are shown raw | None | `makes/vag` | Formulas from a cited source |
 | Ram module reads behind the gateway | Not researched (docs/access-methods.md, F9) | None | `makes/stellantis` | First Ram session, reads only |
 | Ford EEC-IV self-test codes | Not researched | None | separate link | Its own ADR |
@@ -40,7 +40,8 @@ A read that needs a new service or adapter command on the read allowlists also n
 | Calibration analysis (identify, compare, record source) | Unsupported: calibration IDs and CVNs are read; nothing else | None | analysis | With backups |
 | Simulated adapter and modules (UDS, TP2.0/KWP) | Supported: `sim.py` | None | `sim.py` | J1979 answers beyond 01 00; used by tests today |
 | Bench ECU harness | Not researched | None to build; Auth for writes | hardware | The owner's bench hardware |
-| Plan format, digest, confirmation check | Supported (synthetic plans; no capability registered) | None | `plan.py`, `plan FILE` | ADR-0009 accepted |
+| Session approvals, write guard, parked check, run log (W1) | Supported (simulator) | None | `approvals.py`, `safety.py`, `writes.py` | First car run |
+| Plan format, digest, confirmation check (W2) | Supported (synthetic plans; no capability registered) | None | `plan.py`, `plan FILE` | ADR-0009 accepted |
 | Write guard, runner, run log, backup store | Unsupported: not built | None to build (simulator only) | programming | Its ADR, after ADR-0009 |
 | C tables for the ESP32 | Unsupported: not built (F6) | None | generator | When truck_computer needs it |
 
@@ -48,9 +49,9 @@ A read that needs a new service or adapter command on the read allowlists also n
 
 | Capability | Technical | Gate | Restricted operation |
 |---|---|---|---|
-| Clear codes | Unsupported: not built | Auth | RO-1 |
+| Clear codes (OBD 04, UDS 14, KWP 14) | Supported (simulator); KWP form unverified on a car | Auth | RO-1 |
 | Active tests, routines | Unsupported: not built | Auth | RO-2 |
-| Session change, security access (authorized key only) | Not researched per module | Auth | RO-3 |
+| Security access, programming sessions | Not researched per module | Auth, per module | RO-3 |
 | Coding and adaptations, configuration restore | Unsupported: not built | Auth | RO-4 |
 | Coding out a removed module | Unsupported: not built; none authorized | Auth, in a project ADR | RO-5 |
 | Replacement-module VIN initialization | Unsupported: not built | Auth | RO-6 |

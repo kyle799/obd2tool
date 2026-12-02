@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "obd2tool"
 version = "0.1.0"
-description = "Read-only OBD-II diagnostics over an ELM327-compatible adapter"
+description = "Vehicle diagnostics over an ELM327-compatible adapter; changes only with the owner's approval"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"

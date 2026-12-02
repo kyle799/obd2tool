@@ -38,16 +38,17 @@ class Target:
 
 
 class ObdLink(ABC):
-    def query(self, service: int, data: bytes = b"") -> dict[int, bytes]:
+    def query(self, service: int, data: bytes = b"", grant: safety.Grant | None = None) -> dict[int, bytes]:
         """Send one OBD request; return each responding ECU's reassembled message, keyed by its CAN
         id. An empty dict means no ECU answered. Refuses anything that isn't read-only."""
-        safety.check_obd_request(service)
+        safety.check_obd_request(service, data, grant)
         return self._query(service, data)
 
-    def uds(self, target: Target, payload: bytes, timeout_ms: int | None = None) -> bytes | None:
+    def uds(self, target: Target, payload: bytes, timeout_ms: int | None = None,
+            grant: safety.Grant | None = None) -> bytes | None:
         """Send one UDS request to one module; return its reassembled answer, or None if it didn't
         answer. Refuses anything not on the UDS read list."""
-        safety.check_uds_request(payload)
+        safety.check_uds_request(payload, grant)
         return self._physical(target.tx, _rx_filter(target.rx), payload, timeout_ms).get(target.rx)
 
     def uds_scan(self, tx: int, rx_filter: str, payload: bytes, timeout_ms: int) -> dict[int, bytes]:

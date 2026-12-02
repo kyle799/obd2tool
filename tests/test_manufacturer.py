@@ -107,7 +107,9 @@ def test_scan_tp20():
     _, link = make()
     found = discovery.scan_tp20(link, range(0x01, 0x20))
     assert [m.address for m in found] == ["tp20 01", "tp20 17"]
-    assert found[0].ident["part_number"] == "SIM906032AB" and "0x80" in found[1].error
+    assert found[0].ident["part_number"] == "SIM906032AB"
+    # 0x17 refuses 1A 9B until a session is started; discovery starts one (10 89, ADR-0010) and retries.
+    assert found[1].error is None and found[1].ident["part_number"] == "X" * 16
 
 
 def test_obd_after_tp20_restores_formatting():

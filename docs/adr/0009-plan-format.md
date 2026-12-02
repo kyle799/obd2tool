@@ -1,6 +1,9 @@
 # ADR-0009: Plan format: canonical JSON, a SHA-256 digest, and a confirmation bound to plan, target and session
 Date: 2026-12-02   Status: Proposed
 
+Scope since ADR-0011 (2026-12-02): plans are for W2 (firmware and calibration programming) only. W1
+changes use the session approval instead.
+
 ## Context
 ADR-0007 section 3 says every hardware state change runs from an immutable plan: the target and its
 identity, the exact requests and their effects, payload hashes, preconditions, backup, expected read-back

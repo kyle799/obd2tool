@@ -1,6 +1,6 @@
 # ADR-0007 — Diagnostic and programming architecture
 
-**Status** — Proposed  
+**Status** — Accepted (the owner, 2026-12-02); amended by ADR-0010 (sessions) and ADR-0011 (W1 approval)  
 **Date** — 2026-12-02  
 **Related decision** — ADR-0002 establishes the read-only baseline. This proposal adds a guarded path for supported hardware state changes.
 

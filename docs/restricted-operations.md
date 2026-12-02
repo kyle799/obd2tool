@@ -2,12 +2,13 @@
 
 Each operation that is not a plain read, on its own: its class and gate (ADR-0007 section 2), why it's
 restricted and what applies. A restriction covers only the operation named; it does not stop work on the
-general-purpose code under it. Changing an entry needs the owner's OK. Nothing here is built yet: today the
-tool only reads. Updated 2026-12-02.
+general-purpose code under it. Changing an entry needs the owner's OK. Built so far: RO-1 (clear codes,
+ADR-0012). Updated 2026-12-02.
 
-"Can be authorized" means: once its capability ADR, an approved plan and a confirmed run are all given
-(ADR-0007 section 3). Accepting ADR-0007 is not that authorization. Every run also takes its backup first and
-never happens while the vehicle moves.
+"Can be authorized" means: for W1, once its capability ADR is accepted and the owner has approved that
+capability on that vehicle for the session (ADR-0011); for W2, once its capability ADR, a hashed plan and a
+confirmed run are all given (ADR-0007 section 3, ADR-0009). Every run saves what it changes first and never
+happens while the vehicle moves.
 
 Gates: **Auth** explicit authorization; **Auth + review** also needs a regulatory review in its ADR;
 **X** prohibited.
@@ -16,9 +17,9 @@ Gates: **Auth** explicit authorization; **Auth + review** also needs a regulator
 
 | ID | Operation | Class | Gate | Why restricted | Constraints |
 |---|---|---|---|---|---|
-| RO-1 | Clear trouble codes (OBD 04, UDS 14, KWP 14) | W1 | Auth | Also erases freeze frames and resets readiness monitors: the car can fail an inspection until its drive cycles complete, and the evidence of a fault is gone | Codes and freeze frames saved first; engine off |
+| RO-1 | Clear trouble codes (OBD 04, UDS 14, KWP 14) | W1 | Auth | Also erases freeze frames and resets readiness monitors: the car can fail an inspection until its drive cycles complete, and the evidence of a fault is gone | Codes saved first; engine off unless `--idle`. Built: `clear-codes` (ADR-0012) |
 | RO-2 | Active tests and routines (OBD 08, UDS 2F, UDS 31) | W1 | Auth | Moves actuators (fans, valves, injectors) or runs procedures | Parked; engine off unless the plan is approved for idle; the plan names the stop condition |
-| RO-3 | Diagnostic session change, security access (UDS 10, 27; KWP 10, 27) | W1 | Auth | Unlocks services that can change the module | Only with the key or algorithm the manufacturer supplies through an authorized channel. Brute force, keys taken from firmware and exploits are X2 |
+| RO-3 | Programming sessions and security access (UDS 10 02, 27; KWP 10 85/86, 27) | W1 | Auth, per module | Unlocks services that can change the module | Standard and extended sessions (UDS 10 01/03, KWP 10 89) are reads (ADR-0010). Security access is decided per module: the vehicle profile names the method and its source and the owner OKs the entry (ADR-0011). Brute force, keys taken from firmware and exploits are X2 |
 | RO-4 | Coding and adaptations (UDS 2E; KWP 2E, 3B; VW long coding) | W1 | Auth | Changes how a module behaves | Every byte written has its meaning stated from a cited source; old value backed up; read back after. Not an emissions target (X1) |
 | RO-5 | Coding out a removed module | W1 | Auth, in a project ADR | Other modules stop expecting it; faults in it are no longer reported | **None authorized now** (the owner, 2026-12-02). Discovery, dependency analysis and research are R. Emissions-related modules: X1. Safety-critical systems (airbag, ABS/ESC, steering, brakes): case by case in a vehicle or swap project ADR |
 | RO-6 | Initializing a replacement module with the recipient vehicle's VIN | W1 | Auth | The module's identity changes | Only the recipient vehicle's assigned VIN, read from that vehicle. The donor module's provenance (part number, serial, software, old VIN, mileage and hours it reports) is recorded first, outside the repo. Any other VIN: X4 |

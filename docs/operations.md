@@ -1,6 +1,6 @@
 # Operations
 
-## At the car (read-only)
+## At the car: reads
 
 Parked, parking brake on; the owner present. Engine off first, then idling. Never while driving.
 
@@ -12,7 +12,7 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 4. Adapter, protocol, VIN | `make run ARGS="info"` |
 | 5. Supported PIDs per ECU | `make run ARGS="pids"` |
 | 5a. ECUs, calibration IDs, CVNs; save the baseline | `make run ARGS="ecus --save"` |
-| 5c. Modules on the standard OBD ids (UDS) | `make run ARGS="modules --save"` (needs ADR-0008 accepted) |
+| 5c. Modules on the standard OBD ids (UDS) | `make run ARGS="modules --save"` |
 | 5d. VW/Audi: modules over TP2.0 | `make run ARGS="modules --tp20 01-7F --save"`. Only on VW/Audi: it sends on CAN id 0x200 |
 | 5e. Other UDS modules | `make run ARGS="modules --uds11 700-7FF"` or `--uds29 00-FF`; these send TesterPresent to ids outside the OBD range, so use them on a car whose make uses those ids |
 | 5f. One module's codes or identifiers | `make run ARGS="module-dtc --tx 7E0"`, `module-dtc --tp20 01`, `did --tx 7E0 F187 F189` |
@@ -21,6 +21,19 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 7. Start the engine, idle; live values | `make run ARGS="live"` |
 | 8. Log a few minutes | `make run ARGS="log --count 120"` |
 | 9. Record a session for test fixtures | `make run ARGS="--record /data/q7-info.json info"` (lands in `~/.local/share/obd2tool/`) |
+
+## At the car: changes (ADR-0011)
+
+Parked, engine off (or `--idle` where the operation allows it). The first change of a kind on a vehicle asks
+for approval at the terminal; it then holds for two hours on that vehicle.
+
+| Step | Command |
+|---|---|
+| See the codes and freeze frame first | `make run ARGS="dtc"` |
+| Clear the emissions ECUs' codes | `make run ARGS="clear-codes"` |
+| Clear one module's codes | `make run ARGS="clear-codes --tx 7E0"` or `clear-codes --tp20 01` |
+| See or end the approvals in force | `make run ARGS="approvals"`, `approvals --revoke` |
+| What was done | `~/.local/share/obd2tool/runs/*.jsonl` |
 
 A recording is read by a person before it is copied into `tests/fixtures/`, with the car named in its
 `description`.

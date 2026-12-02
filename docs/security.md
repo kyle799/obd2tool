@@ -2,22 +2,25 @@
 
 ## What may be sent to a car
 
-Only what `src/obd2tool/safety.py` allows (ADR-0002, ADR-0008): OBD services 01, 02, 03, 06, 07, 09, 0A;
-UDS 22, 19 (report sub-functions), 3E; KWP2000 1A, 18, 21, 3E over TP2.0, whose frames also pass
+Only what `src/obd2tool/safety.py` allows. Reads (ADR-0002, ADR-0008, ADR-0010): OBD services 01, 02, 03,
+06, 07, 09, 0A; UDS 22, 19 (report sub-functions), 3E, 10 01/03; KWP2000 1A, 18, 21, 3E, 10 89 over TP2.0, whose frames also pass
 `tp20.check_frame`; and adapter commands that set session options in RAM or read the adapter. `ATM0` keeps
 the protocol search from saving to the adapter. Refused requests never reach the adapter
 (`tests/test_safety.py`).
 
-Planned writes (ADR-0007, proposed) go only through a write guard that runs owner-approved plans. A plan's
-format, digest and confirmation check are built (`plan.py`, ADR-0009, proposed); no capability is registered
-and no runner exists, so no plan can be run. Each
+Changes (ADR-0011): a request that is not a read passes only with a grant, the owner's approval of one
+capability on one vehicle for a session, given at a terminal, and only if the exact request is on that
+capability's list. One capability exists: `clear-codes` (OBD 04, UDS 14 FF FF FF, KWP 14 FF 00; ADR-0012).
+Programming (W2) needs a hashed plan (`plan.py`, ADR-0009, proposed); no W2 capability is registered and no
+runner exists, so nothing can be programmed. Each
 restricted or prohibited operation, with its reason: [restricted-operations.md](restricted-operations.md).
 How modules are reached, including the Ram gateway bypass cable: [access-methods.md](access-methods.md).
 A connection method never widens what may be sent.
 
 ## Must-haves
 
-- No writes without a new ADR and the owner's OK each time, engine off, change printed first.
+- No change without a registered capability (an ADR) and the owner's session approval; the change is
+  printed first, the old state saved, the run logged. Engine off unless the operation allows idle.
 - No emissions-control defeat; no immobilizer, key or security-access circumvention.
 - Nothing active while the vehicle moves.
 
@@ -29,6 +32,7 @@ A connection method never widens what may be sent.
 | Live logs | `~/.local/share/obd2tool/logs`, outside the repo; no location is recorded |
 | Recordings | Wherever `--record` points; read by a person before going into `tests/fixtures/` |
 | Module snapshots (`modules --save`) | Same place; may hold the module VIN (F190). `modules` and `did` print "(present, not shown)" for it; recordings redact it |
+| Approvals (`approvals.json`) and run logs (`runs/`) | `~/.local/share/obd2tool`; the vehicle appears as a hash of its VIN; run logs hold codes and values read |
 | ECU snapshots (`ecus --save`) | `~/.local/share/obd2tool/snapshots`; contain the VIN, calibration IDs and CVNs; not redacted (status F8) |
 
 ## Exposure
@@ -36,6 +40,10 @@ A connection method never widens what may be sent.
 None: a local CLI, no network service. The adapter is reached over USB only.
 
 ## Known weaknesses
+
+- A session approval covers every change of that capability for up to two hours (ADR-0011); a mistyped
+  value in that time is sent. The grant file is an ordinary file: anything running as the user could write
+  one.
 
 - The guard trusts that the ELM327 does what its datasheet says for allowed commands (a clone could
   misbehave).

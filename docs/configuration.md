@@ -5,7 +5,7 @@
 | Variable | Default | Meaning |
 |---|---|---|
 | `OBD2TOOL_PORT` | first entry in `/dev/serial/by-id/` | Serial device of the adapter (`--port` wins) |
-| `OBD2TOOL_DATA_DIR` | `~/.local/share/obd2tool` | Where `log` writes (`logs/YYYY-MM-DDTHHMMSS.jsonl`) and `ecus --save` writes (`snapshots/YYYY-MM-DDTHHMMSS-ecus.json`) |
+| `OBD2TOOL_DATA_DIR` | `~/.local/share/obd2tool` | Where `log` writes (`logs/YYYY-MM-DDTHHMMSS.jsonl`) and `ecus --save` writes (`snapshots/YYYY-MM-DDTHHMMSS-ecus.json`); also `approvals.json` and `runs/` (ADR-0011) |
 
 ## CLI options
 
@@ -22,6 +22,12 @@
 | `module-dtc --tx ID [--rx ID]` / `--tp20 ADDR` | rx: tx + 8, or the 29-bit pair | One module's trouble codes |
 | `did --tx ID [--rx ID] DID...` | - | Read identifiers by name or hex |
 | `compare OLD NEW` | - | Two snapshot files; needs no adapter |
+| `did/module-dtc --extended` | off | Start an extended session (UDS 10 03) before reading (ADR-0010) |
+| `clear-codes [--tx ID [--rx ID] \| --tp20 ADDR]` | OBD service 04 to the emissions ECUs | Clear codes; needs the session approval (ADR-0011, ADR-0012) |
+| `clear-codes --idle` | off | Allow an idling engine |
+| `clear-codes --parked` | off | No ECU reports speed (bench): the owner states it is parked |
+| `clear-codes --hours N` | 2 (at most 12) | How long a new approval lasts |
+| `approvals [--revoke]` | - | List or revoke the approvals in force; needs no adapter |
 | `plan FILE` | - | Check and show a plan file with its SHA-256 (ADR-0009); needs no adapter, sends nothing. Exit 0 valid, 1 not valid, 2 unreadable |
 | `ecus --save` | off | Also save the identity snapshot (contains the VIN; stays outside the repo) |
 | `live/log --pids a,b` | rpm, speed, coolant, load, module voltage (those supported) | Names or hex PIDs |

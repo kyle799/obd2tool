@@ -1,4 +1,5 @@
-"""obd2tool command line. Every command only reads (ADR-0002)."""
+"""obd2tool command line. Commands read, except those in WRITE_COMMANDS, which need the owner's approval
+of their capability for the session (ADR-0011)."""
 
 import argparse
 import json
@@ -6,7 +7,7 @@ import os
 import sys
 import time
 
-from obd2tool import __version__, discovery, kwp, obd, plan, snapshots, uds
+from obd2tool import __version__, approvals, discovery, kwp, obd, plan, safety, snapshots, uds, writes
 from obd2tool.elm327 import Elm327Link
 from obd2tool.errors import LinkError, Obd2ToolError
 from obd2tool.link import Target
@@ -231,7 +232,7 @@ def cmd_modules(s: Session) -> None:
 def cmd_module_dtc(s: Session) -> None:
     if s.args.tp20:
         with Tp20(s.link, int(s.args.tp20, 16)) as ch:
-            codes = kwp.read_dtcs(ch)
+            codes = kwp.with_session(ch, kwp.read_dtcs)
         print(f"tp20 {s.args.tp20}: {len(codes)} code(s)")
         for c in codes:
             print(f"  {c.text()}")
@@ -239,6 +240,8 @@ def cmd_module_dtc(s: Session) -> None:
     if not s.args.tx:
         raise Obd2ToolError("Give --tx (UDS) or --tp20 (VW/Audi).")
     target = _target(s)
+    if s.args.extended:
+        uds.extended_session(s.link, target)
     codes = uds.read_dtcs(s.link, target)
     print(f"{target}: {len(codes)} code(s)")
     for c in codes:
@@ -248,6 +251,8 @@ def cmd_module_dtc(s: Session) -> None:
 def cmd_did(s: Session) -> None:
     target = _target(s)
     known = {d.name: d for d in uds.load_dids()}
+    if s.args.extended:
+        uds.extended_session(s.link, target)
     for item in s.args.dids:
         d = known.get(item)
         did = d.did if d else int(item, 16)
@@ -258,6 +263,66 @@ def cmd_did(s: Session) -> None:
             continue
         shown = "(no answer)" if value is None else ("(present, not shown)" if d and d.vin else uds.text(value))
         print(f"{did:04X}  {d.name if d else '-':24} {shown}")
+
+
+def cmd_clear_codes(s: Session) -> None:
+    """Clear trouble codes (ADR-0012): the emissions ECUs with OBD service 04, or one module with --tx or
+    --tp20. Shows and saves what will be erased first; needs the session approval (ADR-0011)."""
+    a = s.args
+    cap = safety.WRITE_CAPABILITIES["clear-codes"]
+    parked = writes.check_parked(s.link, allow_idle=a.idle, assume_parked=a.parked)
+    vehicle = approvals.vehicle_key(next(iter(sorted(obd.read_vin(s.link).values())), None))
+    ch = Tp20(s.link, int(a.tp20, 16)).open() if a.tp20 else None
+    try:
+        if ch:
+            where, read = f"module tp20 {a.tp20}", lambda: writes.kwp_codes(ch)
+        elif a.tx:
+            target = _target(s)
+            where, read = f"module {target}", lambda: writes.uds_codes(s.link, target)
+        else:
+            where, read = "every emissions ECU (OBD service 04)", lambda: writes.obd_codes(s.link)
+        before = read()
+        print(f"Clear codes on {where}. Vehicle: {parked}.")
+        print(f"Codes now (saved to the run log first): {json.dumps(before)}")
+        print(f"Lasting effect: {cap.lasting}")
+        grant = approvals.Approvals().require("clear-codes", vehicle, hours=a.hours)
+        log = writes.run_log("clear-codes")
+        try:
+            log.write({"capability": "clear-codes", "vehicle": vehicle, "target": where, "parked": parked,
+                       "before": before})
+            if ch:
+                writes.clear_kwp(ch, grant)
+                confirmed = True
+            elif a.tx:
+                confirmed = writes.clear_uds(s.link, target, grant)
+            else:
+                confirmed = [ecu_name(e) for e in writes.clear_obd(s.link, grant)]
+            after = read()
+            log.write({"confirmed": confirmed, "after": after})
+        except Exception as e:
+            log.write({"error": str(e)})
+            raise
+        finally:
+            log.close()
+        print(f"Confirmed by: {confirmed if isinstance(confirmed, list) else ('the module' if confirmed else 'nobody (no answer)')}")
+        print(f"Codes after: {json.dumps(after)}")
+        print(f"Run log: {log.path}", file=sys.stderr)
+    finally:
+        if ch:
+            ch.close()
+
+
+def cmd_approvals(args: argparse.Namespace) -> int:
+    store = approvals.Approvals()
+    if args.revoke:
+        print(f"Revoked {store.revoke()} approval(s).")
+        return 0
+    grants = store.active()
+    for g in grants:
+        print(f"{g.capability:16} vehicle {g.vehicle}  until {time.strftime('%Y-%m-%d %H:%M', time.localtime(g.expires))}")
+    if not grants:
+        print("No approvals in force.")
+    return 0
 
 
 def cmd_compare(args: argparse.Namespace) -> int:
@@ -291,11 +356,12 @@ def cmd_ports(_args: argparse.Namespace) -> None:
     print("\n".join(f"{p} -> {os.path.realpath(p)}" for p in ports) or "No USB serial devices found.")
 
 
-COMMANDS = {"modules": cmd_modules, "module-dtc": cmd_module_dtc, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
+WRITE_COMMANDS = {"clear-codes": cmd_clear_codes}
+COMMANDS = {**WRITE_COMMANDS, "modules": cmd_modules, "module-dtc": cmd_module_dtc, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="obd2tool", description="Read-only OBD-II diagnostics (ELM327).")
+    p = argparse.ArgumentParser(prog="obd2tool", description="Vehicle diagnostics over an ELM327: reads, and approved changes.")
     p.add_argument("--version", action="version", version=__version__)
     p.add_argument("--port", help="serial device (default: $OBD2TOOL_PORT, else the first in /dev/serial/by-id)")
     p.add_argument("--baud", type=int, help="baud rate (default: try the common ones)")
@@ -319,6 +385,17 @@ def build_parser() -> argparse.ArgumentParser:
     didp = sub.add_parser("did", help="read UDS data identifiers from one module")
     didp.add_argument("--tx", required=True)
     didp.add_argument("--rx")
+    didp.add_argument("--extended", action="store_true", help="start an extended session (10 03) first")
+    mdtc.add_argument("--extended", action="store_true", help="start an extended session (10 03) first")
+    clr = sub.add_parser("clear-codes", help="clear trouble codes: OBD service 04, or one module (needs approval)")
+    clr.add_argument("--tx", help="one UDS module instead, by request id")
+    clr.add_argument("--rx")
+    clr.add_argument("--tp20", metavar="ADDR", help="one VW/Audi TP2.0 module instead")
+    clr.add_argument("--idle", action="store_true", help="allow the engine to be idling")
+    clr.add_argument("--parked", action="store_true", help="no ECU reports speed (bench): the owner says it is parked")
+    clr.add_argument("--hours", type=float, default=approvals.DEFAULT_HOURS, help="how long a new approval lasts (default 2)")
+    apr = sub.add_parser("approvals", help="list the approvals in force (offline)")
+    apr.add_argument("--revoke", action="store_true", help="revoke them all")
     didp.add_argument("dids", nargs="+", help="names from data/iso14229_identification.toml or hex, e.g. F187")
     cmp = sub.add_parser("compare", help="differences between two `ecus --save` snapshots (offline)")
     cmp.add_argument("old")
@@ -341,6 +418,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "compare":
         return cmd_compare(args)
+    if args.command == "approvals":
+        return cmd_approvals(args)
     if args.command == "plan":
         return cmd_plan(args)
     session = None

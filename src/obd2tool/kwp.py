@@ -1,8 +1,8 @@
 """KWP2000 reads over a VW TP2.0 channel (ADR-0008): identification, trouble codes, measuring blocks.
 
 Layouts follow VAG Blocks (jazdw/vag-blocks, kwp2000.cpp) where it parses them; where it doesn't (0x18),
-ISO 14230-3. No diagnostic session is started (10 89 is RO-3): if a module needs one to answer, it says
-so with a negative response, and that is reported.
+ISO 14230-3. A module that refuses a read without a diagnostic session gets `10 89`, as VAG Blocks sends
+it, and the read is tried once more (ADR-0010).
 """
 
 from dataclasses import dataclass
@@ -31,6 +31,25 @@ def _answer(resp: bytes, service: int, prefix: bytes = b"") -> bytes:
 
 def _ascii(raw: bytes) -> str:
     return "".join(chr(b) for b in raw if 0x20 <= b < 0x7F).strip()
+
+
+def start_session(ch: Tp20) -> None:
+    """startDiagnosticSession 10 89 (ADR-0010). It ends when the channel closes."""
+    _answer(ch.request(b"\x10\x89"), 0x10)
+
+
+def with_session(ch: Tp20, read):
+    """Run `read(ch)`; if the module refuses, start a session and try once more."""
+    try:
+        return read(ch)
+    except KwpNegative:
+        start_session(ch)
+        return read(ch)
+
+
+def clear_dtcs(ch: Tp20, grant) -> None:
+    """clearDiagnosticInformation 14 FF 00, all groups (ISO 14230-3; ADR-0012)."""
+    _answer(ch.request(b"\x14\xff\x00", grant=grant), 0x14)
 
 
 def identify(ch: Tp20) -> dict[str, str]:

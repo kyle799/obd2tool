@@ -73,6 +73,17 @@ def tester_present(link: ObdLink, target: Target) -> bool:
         return True  # it answered
 
 
+def extended_session(link: ObdLink, target: Target) -> None:
+    """DiagnosticSessionControl 10 03 (ADR-0010): some modules only answer reads in it. It lapses by
+    itself when the tester goes quiet."""
+    _answer(link.uds(target, b"\x10\x03"), 0x10, b"\x03")
+
+
+def clear_dtcs(link: ObdLink, target: Target, grant) -> bool:
+    """ClearDiagnosticInformation 14 FF FF FF, all groups (ADR-0012). True if the module confirmed."""
+    return _answer(link.uds(target, b"\x14\xff\xff\xff", timeout_ms=2000, grant=grant), 0x14) is not None
+
+
 def read_did(link: ObdLink, target: Target, did: int) -> bytes | None:
     """The value of one data identifier; None if the module didn't answer. Raises NegativeResponse
     (requestOutOfRange: the module doesn't have it)."""

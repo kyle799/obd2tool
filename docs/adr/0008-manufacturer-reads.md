@@ -1,5 +1,5 @@
 # ADR-0008: Manufacturer reads: UDS and VW TP2.0/KWP2000 services and the adapter commands they need
-Date: 2026-12-02   Status: Proposed
+Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02); amended by ADR-0010
 
 ## Context
 Roadmap phase 3 (the owner, 2026-12-02: "Proceed with roadmap phase 3") reads individual modules: UDS

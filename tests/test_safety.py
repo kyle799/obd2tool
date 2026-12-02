@@ -60,7 +60,7 @@ def test_addressing_commands_allowed(cmd):
     safety.check_at_command(cmd)
 
 
-@pytest.mark.parametrize("payload", ["1003", "1101", "14FFFFFF", "2701", "2EF19000", "2F010103", "3101FF00",
+@pytest.mark.parametrize("payload", ["1002", "1060", "10", "1101", "14FFFFFF", "2701", "2EF19000", "2F010103", "3101FF00",
                                      "3400", "3500", "3600", "3D00", "8502", "2803", "1955", "3E01", "19", ""])
 def test_uds_writes_refused_and_never_sent(payload):
     from obd2tool.link import Target
@@ -79,7 +79,7 @@ def test_uds_reads_allowed(payload):
     safety.check_uds_request(bytes.fromhex(payload))
 
 
-@pytest.mark.parametrize("payload", ["1089", "14FF00", "2701", "3B0100", "2E0100", "3101", "3000", "3400", ""])
+@pytest.mark.parametrize("payload", ["1085", "1086", "10", "108900", "14FF00", "2701", "3B0100", "2E0100", "3101", "3000", "3400", ""])
 def test_kwp_writes_refused(payload):
     with pytest.raises(WriteBlocked):
         safety.check_kwp_request(bytes.fromhex(payload))

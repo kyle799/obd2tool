@@ -6,7 +6,8 @@
 |---|---|---|
 | CLI | `cli.py` | Commands, output, the log file |
 | Decoding | `obd.py`, `pids.py`, `data/*.toml` | SAE J1979 services and scaling; nothing about adapters |
-| Guard | `safety.py` | Which services and adapter commands may be sent (ADR-0002) |
+| Guard | `safety.py` | Which reads and adapter commands may be sent (ADR-0002), and which requests each write capability may send under a grant (ADR-0011) |
+| Approval and changes | `approvals.py`, `writes.py` | The owner's session approvals; parked check, save, change, read back, run log |
 | Link | `link.py`, `elm327.py`, `isotp.py` | How a request becomes frames and frames become one message per ECU |
 | Transport | `transport/` | Moving text lines to and from the adapter |
 
@@ -47,8 +48,8 @@ lines raise `LinkError`.
 
 Built: UDS and KWP2000 read clients, the simulator (`sim.py`), discovery. Still to come: a store for snapshots and backups, manufacturer modules
 (`makes/*`) and vehicle profiles (`data/vehicles/*.toml`), and one write guard that only runs plans the
-owner approved. The plan format, its digest and the confirmation check exist (`plan.py`, ADR-0009); the guard
-and runner don't. No write capability is registered; see docs/capabilities.md and docs/roadmap.md.
+owner approved, for programming (W2). The plan format, its digest and the confirmation check exist (`plan.py`,
+ADR-0009); the runner doesn't. Everyday changes (W1) don't use plans (ADR-0011): `clear-codes` is built; see docs/capabilities.md and docs/roadmap.md.
 
 ## Parameter data format
 

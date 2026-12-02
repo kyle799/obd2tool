@@ -75,7 +75,7 @@ def edit(path, value):
     (["steps", 0, "surprise"], "x", "unknown field 'surprise'"),
     (["steps"], [], "no steps"),
     (["backup", 0, "request"], "14 FF FF FF", "not a read on the read allowlist"),
-    (["readback", 0, "request"], "10 03", "not a read on the read allowlist"),
+    (["readback", 0, "request"], "10 02", "not a read on the read allowlist"),
     (["backup"], [], "no backup"),
     (["readback"], [], "no readback"),
     (["recovery"], [], "recovery must list"),

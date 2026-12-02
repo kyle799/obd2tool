@@ -1,5 +1,5 @@
 # ADR-0002: Read-only by default, enforced by allowlists
-Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02); Amended by ADR-0007
+Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02); Amended by ADR-0007 and ADR-0011
 
 ## Context
 The tool talks to the engine and other control modules of road vehicles the owner drives. Some OBD-II and

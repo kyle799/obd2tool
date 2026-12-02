@@ -1,13 +1,16 @@
-# obd2tool: read-only vehicle diagnostics over an ELM327 adapter: OBD-II, UDS and VW TP2.0
+# obd2tool: vehicle diagnostics over an ELM327 adapter: OBD-II, UDS and VW TP2.0; changes only with the owner's approval
 
 - **Library** (`src/obd2tool`): talks to a car through an ELM327-compatible adapter, reassembles CAN (ISO-TP)
-  answers per ECU and decodes the standard SAE J1979 services. It only reads ([ADR-0002](docs/adr/0002-read-only-by-default.md)).
+  answers per ECU and decodes the standard SAE J1979 services. Reads pass an allowlist
+  ([ADR-0002](docs/adr/0002-read-only-by-default.md)); changes need the owner's approval of a capability for the
+  session ([ADR-0011](docs/adr/0011-session-approval.md)).
 - **CLI** (`obd2tool`): `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`; module reads `modules`,
-  `module-dtc`, `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); offline `compare` and `plan`.
+  `module-dtc`, `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); the first change, `clear-codes`
+  ([ADR-0012](docs/adr/0012-clear-codes.md)); offline `compare`, `plan` and `approvals`.
 - **Manufacturer reads**: UDS on 11 and 29-bit ids, KWP2000 over VW TP2.0; module discovery and
   identification. A simulated adapter with simulated modules (`sim.py`) runs them in tests.
-- **Planned** ([ADR-0007](docs/adr/0007-diagnostic-and-programming-architecture.md), accepted): manufacturer
-  protocols, backups, coding and calibration management, each write only through a plan the owner approves.
+- **Planned** ([ADR-0007](docs/adr/0007-diagnostic-and-programming-architecture.md)): coding and adaptations,
+  active tests, service resets, backups and calibration management; programming only through a hashed plan.
   See the [capability matrix](docs/capabilities.md) and the [roadmap](docs/roadmap.md).
 - **Parameter definitions as data** (`src/obd2tool/data/*.toml`), simple enough to generate C tables from for
   ESP32 firmware later ([ADR-0004](docs/adr/0004-layers-and-data-definitions.md)).
@@ -17,7 +20,7 @@
 
 ```
  CLI (cli.py) ──> decoding (obd.py, pids.py + data/*.toml)   modules: discovery.py, uds.py, kwp.py
-                        │ ObdLink.query / .uds / tp20.Tp20     <- read-only guard (safety.py, tp20.check_frame)
+                        │ ObdLink.query / .uds / tp20.Tp20     <- guard (safety.py, tp20.check_frame)
                         v
                  link: Elm327Link (elm327.py, isotp.py, tp20.py)    [later: raw CAN link, ESP32]
                         │ AT commands / hex lines
@@ -28,11 +31,11 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-02): 208 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-02): 243 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
-Nothing has run on a car yet: the adapter arrives 2026-12-03. Only CAN is handled. ADR-0007 (architecture)
-is Accepted; ADR-0008 (the read services and adapter commands for module reads) is Proposed, as is ADR-0009 (the plan format; `plan.py` checks and hashes plans offline, and no write
-capability is registered). Nothing writes. See [docs/status.md](docs/status.md).
+Nothing has run on a car yet: the adapter arrives 2026-12-03. Only CAN is handled. ADR-0007 and
+ADR-0008 are Accepted. One change is built, on the simulator only: `clear-codes`, under a session approval
+(ADR-0011, ADR-0012). ADR-0009 (the plan format for programming) is Proposed; nothing programs. See [docs/status.md](docs/status.md).
 
 ## Where to go
 
@@ -45,6 +48,7 @@ capability is registered). Nothing writes. See [docs/status.md](docs/status.md).
 | Know what may be sent to a car | [ADR-0002](docs/adr/0002-read-only-by-default.md), `src/obd2tool/safety.py` |
 | Identify a car's ECUs | `make run ARGS="ecus --save"` |
 | Find and identify modules (UDS, VW TP2.0) | `make run ARGS="modules"`; options in [docs/operations.md](docs/operations.md) |
+| Clear trouble codes | `make run ARGS="clear-codes"` ([docs/operations.md](docs/operations.md)); asks for approval once per session |
 | Check a plan file | `obd2tool plan FILE` ([ADR-0009](docs/adr/0009-plan-format.md)); offline |
 | See what changed between two snapshots | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` |
 | Know what may never be built, and why | [docs/restricted-operations.md](docs/restricted-operations.md) |
@@ -77,7 +81,9 @@ src/obd2tool/
   obd.py                    SAE J1979 services: supported PIDs, values, DTCs, freeze frame, VIN, ECU identity
   pids.py                   loads data/*.toml, decodes values
   data/sae_j1979_service01.toml   standard PID scaling
-  safety.py                 read-only allowlists (ADR-0002)
+  safety.py                 the guard: read allowlists (ADR-0002) and write capabilities under a grant (ADR-0011)
+  approvals.py              the owner's session approvals, per capability and vehicle
+  writes.py                 changes: parked check, save, send, read back, run log; clear codes (ADR-0012)
   link.py                   ObdLink: the interface decoding uses
   elm327.py                 ObdLink over an ELM327 (AT session, line parsing, protocols)
   isotp.py                  ISO-TP reassembly per sender

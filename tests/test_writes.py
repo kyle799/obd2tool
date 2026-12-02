@@ -1,0 +1,224 @@
+"""Diagnostic sessions as reads (ADR-0010), session approvals (ADR-0011) and clearing codes (ADR-0012),
+against the simulator. Every value is made up."""
+
+import json
+import time
+
+import pytest
+
+from obd2tool import approvals, cli, kwp, safety, sim, uds, writes
+from obd2tool.elm327 import Elm327Link
+from obd2tool.errors import WriteBlocked
+from obd2tool.link import Target
+from obd2tool.tp20 import Tp20
+
+T = Target(0x7E0, 0x7E8)
+FAR = time.time() + 3600
+
+
+def engine(**kw):
+    return sim.UdsModule(0x7E0, 0x7E8, obd=True, vin=b"REDACTED000000000",
+                         dtcs=[(bytes.fromhex("013300"), 0x0C), (bytes.fromhex("030100"), 0x04)], **kw)
+
+
+def tp_engine(**kw):
+    return sim.Tp20Module(0x01, 0x740, ident=b"S" * 30, dtcs=[(532, 0x23)], **kw)
+
+
+def make(uds_modules=None, tp=None):
+    s = sim.SimElm327(uds_modules if uds_modules is not None else [engine()], tp or [tp_engine()])
+    return s, Elm327Link(s)
+
+
+def grant(capability="clear-codes", expires=FAR):
+    return safety.Grant(capability, "test", expires)
+
+
+# --- sessions (ADR-0010) ---
+
+@pytest.mark.parametrize("payload", ["1001", "1003"])
+def test_uds_default_and_extended_session_are_reads(payload):
+    safety.check_uds_request(bytes.fromhex(payload))
+
+
+def test_kwp_session_89_is_a_read_and_others_are_not():
+    safety.check_kwp_request(b"\x10\x89")
+    for other in (b"\x10\x85", b"\x10\x86", b"\x10"):
+        with pytest.raises(WriteBlocked):
+            safety.check_kwp_request(other)
+
+
+def test_extended_session_unlocks_a_module_that_needs_it():
+    _, link = make([engine(needs_extended=True, dids={0xF187: b"SIM1"})])
+    with pytest.raises(uds.NegativeResponse, match="serviceNotSupportedInActiveSession"):
+        uds.read_did(link, T, 0xF187)
+    uds.extended_session(link, T)
+    assert uds.read_did(link, T, 0xF187) == b"SIM1"
+
+
+def test_kwp_read_retries_after_starting_a_session():
+    s, link = make(tp=[tp_engine(needs_session=True)])
+    with Tp20(link, 0x01) as ch:
+        assert kwp.with_session(ch, kwp.read_dtcs)[0].code == 532
+
+
+# --- the guard with grants (ADR-0011) ---
+
+@pytest.mark.parametrize("protocol, payload", [("obd", "04"), ("uds", "14FFFFFF"), ("kwp", "14FF00")])
+def test_clear_requests_need_a_grant(protocol, payload):
+    check = {"obd": lambda p, g: safety.check_obd_request(p[0], p[1:], g), "uds": safety.check_uds_request,
+             "kwp": safety.check_kwp_request}[protocol]
+    data = bytes.fromhex(payload)
+    with pytest.raises(WriteBlocked):
+        check(data, None)
+    check(data, grant())
+    with pytest.raises(WriteBlocked):
+        check(data, grant(expires=time.time() - 1))
+    with pytest.raises(WriteBlocked):
+        check(data, grant("no-such-capability"))
+
+
+@pytest.mark.parametrize("protocol, payload", [
+    ("obd", "0400"), ("obd", "08"), ("uds", "14FFFF33"), ("uds", "2EF19000"), ("uds", "1002"), ("uds", "2701"),
+    ("uds", "3101FF00"), ("uds", "3400"), ("kwp", "14FF01"), ("kwp", "3B0100"), ("kwp", "2701")])
+def test_a_grant_covers_only_its_capabilitys_exact_requests(protocol, payload):
+    check = {"obd": lambda p, g: safety.check_obd_request(p[0], p[1:], g), "uds": safety.check_uds_request,
+             "kwp": safety.check_kwp_request}[protocol]
+    with pytest.raises(WriteBlocked):
+        check(bytes.fromhex(payload), grant())
+
+
+def test_only_clear_codes_is_registered():
+    assert set(safety.WRITE_CAPABILITIES) == {"clear-codes"}
+
+
+def test_clear_without_a_grant_never_reaches_the_adapter():
+    s, link = make()
+    link.query(0x01, b"\x00")
+    before = list(s.sent)
+    with pytest.raises(WriteBlocked):
+        link.query(0x04)
+    with pytest.raises(WriteBlocked):
+        link.uds(T, b"\x14\xff\xff\xff")
+    assert s.sent == before
+
+
+# --- approvals ---
+
+def test_approval_is_asked_once_then_reused_until_it_expires(tmp_path):
+    store = approvals.Approvals(tmp_path / "a.json")
+    asked = []
+    yes = lambda prompt: asked.append(prompt) or "y"
+    g = store.require("clear-codes", "car-a", ask=yes, now=1000.0)
+    assert store.require("clear-codes", "car-a", ask=yes, now=2000.0) == g and len(asked) == 1
+    assert g.expires == 1000.0 + 2 * 3600
+    store.require("clear-codes", "car-a", ask=yes, now=g.expires + 1)
+    assert len(asked) == 2
+
+
+def test_approval_is_per_vehicle_and_per_capability_and_can_be_refused_or_revoked(tmp_path):
+    store = approvals.Approvals(tmp_path / "a.json")
+    store.require("clear-codes", "car-a", ask=lambda p: "y")
+    with pytest.raises(WriteBlocked, match="Not approved"):
+        store.require("clear-codes", "car-b", ask=lambda p: "")
+    with pytest.raises(WriteBlocked, match="not a registered capability"):
+        store.require("flash", "car-a", ask=lambda p: "y")
+    assert store.revoke() == 1 and store.find("clear-codes", "car-a") is None
+
+
+def test_no_terminal_means_no_approval(tmp_path, monkeypatch):
+    monkeypatch.setattr("sys.stdin", open("/dev/null"))
+    with pytest.raises(WriteBlocked, match="person at a terminal"):
+        approvals.Approvals(tmp_path / "a.json").require("clear-codes", "car-a")
+
+
+def test_vehicle_key_is_a_hash():
+    key = approvals.vehicle_key("REDACTED000000000")
+    assert "REDACTED" not in key and len(key) == 16 and approvals.vehicle_key(None) == "no-vin"
+
+
+# --- parked check ---
+
+def test_parked_check():
+    _, link = make()
+    assert writes.check_parked(link) == "0 km/h, engine off"
+    _, link = make([engine(speed=30, rpm=1800)])
+    with pytest.raises(WriteBlocked, match="moving"):
+        writes.check_parked(link, allow_idle=True, assume_parked=True)
+    _, link = make([engine(rpm=750)])
+    with pytest.raises(WriteBlocked, match="engine is running"):
+        writes.check_parked(link)
+    assert "idling at 750 rpm" in writes.check_parked(link, allow_idle=True)
+    _, link = make([sim.UdsModule(0x7E0, 0x7E8)])
+    with pytest.raises(WriteBlocked, match="--parked"):
+        writes.check_parked(link)
+    assert "owner's word" in writes.check_parked(link, assume_parked=True)
+
+
+# --- clearing ---
+
+def test_clear_obd_uds_and_kwp():
+    _, link = make()
+    assert writes.obd_codes(link)["stored"] == {"7E8": ["P0133"]}
+    assert writes.obd_codes(link)["pending"] == {"7E8": ["P0133", "P0301"]}
+    assert writes.clear_obd(link, grant()) == [0x7E8]
+    assert writes.obd_codes(link) == {"stored": {"7E8": []}, "pending": {"7E8": []}, "permanent": {}}
+
+    _, link = make()
+    assert [c["code"] for c in writes.uds_codes(link, T)] == ["P0133-00", "P0301-00"]
+    assert writes.clear_uds(link, T, grant()) is True and writes.uds_codes(link, T) == []
+
+    _, link = make()
+    with Tp20(link, 0x01) as ch:
+        assert writes.kwp_codes(ch) == [{"code": 532, "status": 0x23}]
+        writes.clear_kwp(ch, grant())
+        assert writes.kwp_codes(ch) == []
+
+
+# --- the command ---
+
+@pytest.fixture
+def car(monkeypatch, tmp_path):
+    s = sim.SimElm327([engine()], [tp_engine()])
+    monkeypatch.setattr(cli, "open_serial", lambda port, baud: s)
+    monkeypatch.setenv("OBD2TOOL_PORT", "/dev/sim")
+    monkeypatch.setenv("OBD2TOOL_DATA_DIR", str(tmp_path))
+    return s
+
+
+def answer(monkeypatch, text):
+    asked = []
+    monkeypatch.setattr(approvals.Approvals.require, "__defaults__",
+                        (lambda prompt: asked.append(prompt) or text, approvals.DEFAULT_HOURS, None))
+    return asked
+
+
+def test_clear_codes_command_shows_saves_asks_clears_and_logs(car, monkeypatch, capsys, tmp_path):
+    asked = answer(monkeypatch, "y")
+    assert cli.main(["clear-codes"]) == 0
+    out = capsys.readouterr().out
+    assert out.index("P0133") < out.index("Lasting effect") < out.index("Confirmed by: ['7E8']")
+    assert "REDACTED" not in out and len(asked) == 1 and car.uds[0].dtcs == []
+    records = [json.loads(ln) for ln in next((tmp_path / "runs").glob("*-clear-codes.jsonl")).read_text().splitlines()]
+    assert records[0]["before"]["stored"] == {"7E8": ["P0133"]} and records[1]["after"]["stored"] == {"7E8": []}
+    assert "REDACTED" not in json.dumps(records)
+    # a second change in the same session is not asked again
+    car.tp20[0x01].dtcs.append((1, 1))
+    assert cli.main(["clear-codes", "--tp20", "01"]) == 0 and len(asked) == 1 and car.tp20[0x01].dtcs == []
+    assert cli.main(["approvals"]) == 0 and "clear-codes" in capsys.readouterr().out
+    assert cli.main(["approvals", "--revoke"]) == 0
+    assert cli.main(["clear-codes", "--tx", "7E0"]) == 0 and len(asked) == 2
+
+
+def test_clear_codes_command_refused_sends_no_clear(car, monkeypatch, capsys):
+    answer(monkeypatch, "n")
+    assert cli.main(["clear-codes"]) == 2
+    assert "04" not in car.sent and len(car.uds[0].dtcs) == 2
+    assert "Not approved" in capsys.readouterr().err
+
+
+def test_clear_codes_command_refuses_a_moving_vehicle_before_asking(car, monkeypatch, capsys):
+    asked = answer(monkeypatch, "y")
+    car.uds[0].speed = 12
+    assert cli.main(["clear-codes"]) == 2
+    assert asked == [] and "04" not in car.sent and "moving" in capsys.readouterr().err
