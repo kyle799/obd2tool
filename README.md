@@ -35,7 +35,7 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-02): 425 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-02): 458 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 Nothing has run on a car yet: the adapter arrives 2026-12-03. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
@@ -57,7 +57,8 @@ approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015
 | Change a coding value (UDS) | `make run ARGS="write-did --tx 7E0 DID VALUE"` |
 | Drive an output or run a routine (UDS) | `make run ARGS="io-control --tx 7E0 DID STATE"`, `routine --tx 7E0 start RID` |
 | Keep the record of each module (first seen, changes, origin) | `make provenance ARGS="add /data/snapshots/NEW.json --label q7"`, then `ARGS="show"`; offline |
-| See or check the vehicle profiles | `make shell`, then `python -m obd2tool profile list`, `profile show NAME`, `profile check`; files in `src/obd2tool/data/vehicles/` |
+| See or check the vehicle profiles | `make profile ARGS=list`, `ARGS="show NAME"`, `ARGS=check`; files in `src/obd2tool/data/vehicles/` |
+| Record what was found at a car (module, block field name, identifier) | `make profile ARGS='name-field NAME --tp20 01 1 1 "TEXT" --verified'`; [docs/operations.md](docs/operations.md) "Recording what was found". Findings stay in `~/.local/share/obd2tool/vehicles/` until moved by hand ([ADR-0022](docs/adr/0022-local-profile-overlay-and-block-field-names.md)) |
 | Dump everything one module answers, to study offline | `make run ARGS="sweep --tp20 01"` or `ARGS="sweep --tx 7E0"` (practice: `make sim ARGS=...`) |
 | Check a plan file | `obd2tool plan FILE` ([ADR-0009](docs/adr/0009-plan-format.md)); offline |
 | See what changed between two snapshots | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` |
@@ -107,7 +108,7 @@ src/obd2tool/
   sweep.py                  discovery sweeps of one module, saved as a module-sweep snapshot (ADR-0021)
   snapshots.py              identity snapshots and sweeps; compare two, offline
   provenance.py             the local provenance register: modules seen, changes, VIN match, origin, notes (ADR-0018); offline
-  profiles.py               vehicle profiles: load, validate, look up what an identifier means (ADR-0019); offline
+  profiles.py               vehicle profiles: load, validate, lay the local findings over them, write the local file (ADR-0019, ADR-0022); offline
   data/vehicles/*.toml      one profile per vehicle; every row has source and verified; never a VIN
   plan.py                   plan format, validation, SHA-256 digest, confirmation check (ADR-0009); offline
   logfile.py                JSONL logs under ~/.local/share/obd2tool/logs

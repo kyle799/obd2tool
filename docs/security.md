@@ -37,6 +37,7 @@ A connection method never widens what may be sent.
 | Approvals (`approvals.json`) and run logs (`runs/`) | `~/.local/share/obd2tool`; the vehicle appears as a hash of its VIN; run logs hold codes and values read |
 | Provenance register (`provenance.json`) | `~/.local/share/obd2tool`; no VIN: the vehicle and each module's reported VIN appear as hashes. Holds part, software and serial numbers and the owner's notes |
 | Vehicle profiles (`data/vehicles/*.toml`) | In the public repo; the loader rejects a `vin` key and VIN-shaped values |
+| Local findings (`vehicles/<slug>.toml`) | `~/.local/share/obd2tool`, outside the repo; same checks as the profiles (no `vin` key, no VIN-shaped values); read by a person before rows are moved into the repo |
 | ECU snapshots (`ecus --save`) | `~/.local/share/obd2tool/snapshots`; contain the VIN, calibration IDs and CVNs; not redacted (status F8) |
 
 ## Exposure
@@ -44,6 +45,9 @@ A connection method never widens what may be sent.
 None: a local CLI, no network service. The adapter is reached over USB only.
 
 ## Known weaknesses
+
+- The VIN check on profiles and findings is by shape; a serial number or plate typed into a note is caught
+  only at review.
 
 - A VIN hash (`approvals.json`, `provenance.json`) can be reversed by someone who can guess the VIN.
 

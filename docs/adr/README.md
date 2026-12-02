@@ -40,6 +40,7 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0016](0016-kwp-supported-functions-query.md) | VW/Audi KWP2000 supported-functions query (31 B8 00 00) is a read | Accepted |
 | [0017](0017-bit-fields-in-parameter-data.md) | Bit fields in the parameter data format | Accepted |
 | [0018](0018-provenance-register.md) | The local provenance register | Accepted |
-| [0019](0019-vehicle-profiles.md) | Vehicle profiles: one TOML file per vehicle, every row with its source | Accepted |
+| [0019](0019-vehicle-profiles.md) | Vehicle profiles: one TOML file per vehicle, every row with its source | Accepted; amended by ADR-0022 |
 | [0020](0020-vag-measuring-block-formulas.md) | VW/Audi measuring block formulas as data, from public sources | Accepted |
 | [0021](0021-discovery-sweeps.md) | Discovery sweeps: everything one module answers, in one saved file | Accepted |
+| [0022](0022-local-profile-overlay-and-block-field-names.md) | Findings go to a local file first, laid over the profile; names for measuring block fields | Accepted; amends ADR-0019 |

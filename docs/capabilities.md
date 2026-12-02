@@ -37,7 +37,8 @@ A read that needs a new service or adapter command on the read allowlists also n
 | Ford EEC-IV self-test codes | Not researched | None | separate link | Its own ADR |
 | Module dependency analysis, configuration research | Unsupported: needs manufacturer reads | None | `makes/*`, profiles | Manufacturer reads |
 | Provenance register | Supported (synthetic snapshots): `provenance` | None | `provenance.py` | First snapshots from the cars |
-| Vehicle profiles | Supported: five starter profiles, no module facts yet | None | `profiles.py`, `data/vehicles/` | Fill in from the cars |
+| Measuring block field names | Supported: per vehicle, module, group and field, from the profile; none recorded yet | None | `profiles.py`, `[[block_field]]` | Name fields at the car |
+| Vehicle profiles | Supported: five starter profiles; local findings overlay and record commands (ADR-0022); the Ram has unverified module rows from public sources | None | `profiles.py`, `data/vehicles/` | Fill in from the cars |
 | Rebuild and maintenance counters kept by the tool | Unsupported: not built | None | store | Roadmap phase 5 |
 | Firmware analysis (image structure, checksums, CVN, diff) | Unsupported: not built | None | analysis | Any time: offline |
 | Configuration management (decode, diff, version coding data) | Unsupported: not built | None | config | With coding reads |

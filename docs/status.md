@@ -44,11 +44,14 @@
   identifiers (default F180-F19F). Paced (20 ms); Ctrl-C or three link errors in a row stop and still save;
   `compare` works on two sweeps. Simulator only: how a module behaves under hundreds of reads in a row is
   unverified (F11).
+- Local findings (2026-12-02, ADR-0022): `profile add-module`, `name-field` and `name-did` write
+  `~/.local/share/obd2tool/vehicles/NAME.toml`, laid over the packaged profile; `blocks --vehicle` prints
+  field names. No finding recorded yet for any car.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 425 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 458 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -68,7 +71,8 @@
 | F17 | Info | Still to build of the owner's list (2026-12-02): service resets, and the VW/Audi KWP side of coding, adaptations and output tests. Each needs an ADR, and requests from the car or a cited source | Researched 2026-12-02, see "VW/Audi KWP2000 research" below: not enough to build from. Needs a capture from the Q7 or a better source |
 | F19 | Medium | `io-control` and `routine` have only run on the simulator; no output or routine identifier is known for any car, and whether a module releases an output by itself when the link drops is unverified | Identifiers from the car or a cited source into docs/vehicles.md; first test on something harmless (a lamp, a fan) |
 | F18 | Medium | `write-did` has only run on the simulator, and no identifier's meaning is known for any of the cars | First use: read identifiers with `did`, record their meaning and source in docs/vehicles.md, then write. Identifiers also go into the vehicle profile (`data/vehicles/*.toml`) |
-| F20 | Low | `--vehicle NAME` is not checked against the connected car: the wrong name prints the wrong meaning | Bind a profile to the vehicle by the VIN hash the approvals use, kept outside the repo |
+| F20 | Low | `--vehicle NAME` (also on `blocks`) is not checked against the connected car: the wrong name prints the wrong meaning | Bind a profile to the vehicle by the VIN hash the approvals use, kept outside the repo |
+| F23 | Low | Local findings exist on one machine until moved into the repo by hand; a local row wins over a later-corrected packaged row | Move rows after each visit (docs/vehicles.md); `profile show` marks which is which |
 | F21 | Low | The register lists one ECU twice when it appears in both snapshot kinds (`7E8` from `ecus`, `7E0/7E8` from `modules`) | Merge them for 11-bit OBD ids once seen on a car |
 | F22 | Medium | Measuring block formulas (ADR-0020) are a community table published for KWP1281, never checked on a car; 17 ids are decoded from the majority of sources and marked on screen (the owner, 2026-12-02), among them air mass (49), injection quantity (39) and mass flow (25, 53); 7 stay raw (32, 37, 45, 46, 72, 127, 164); fields have a value and unit but no name. Ids 71-181 come from one MIT source that cross-checked a GPL one | First run on the Q7: check 3 known values; settle the marked ids from the car. Ids 71-181 from the one MIT source: accepted by the owner 2026-12-02 |
 | F10 | Low | Decided (ADR-0010): a module that refuses a read gets KWP `10 89` and one retry. Whether the Q7's modules need it is unverified | See on the Q7 |
