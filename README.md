@@ -2,7 +2,7 @@
 
 - **Library** (`src/obd2tool`): talks to a car through an ELM327-compatible adapter, reassembles CAN (ISO-TP)
   answers per ECU and decodes the standard SAE J1979 services. It only reads ([ADR-0002](docs/adr/0002-read-only-by-default.md)).
-- **CLI** (`obd2tool`): `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`.
+- **CLI** (`obd2tool`): `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`, and offline `compare`.
 - **Planned** ([ADR-0007](docs/adr/0007-diagnostic-and-programming-architecture.md), proposed): manufacturer
   protocols, backups, coding and calibration management, each write only through a plan the owner approves.
   See the [capability matrix](docs/capabilities.md) and the [roadmap](docs/roadmap.md).
@@ -25,7 +25,7 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-02): the library, CLI (now with `ecus`: ECU names, calibration IDs, CVNs) and 88 tests pass
+Status (2026-12-02): the library, CLI (now with `ecus`: ECU names, calibration IDs, CVNs) and 93 tests pass
 against a synthetic CAN session. Nothing has run on a car yet: the adapter arrives 2026-12-03. Only CAN
 protocols are handled. Manufacturer (Audi/VW, Ram) module diagnostics are not started. ADR-0007 (the
 programming architecture) is Proposed; nothing writes. See [docs/status.md](docs/status.md).
@@ -40,6 +40,7 @@ programming architecture) is Proposed; nothing writes. See [docs/status.md](docs
 | Add or fix a PID definition | `src/obd2tool/data/sae_j1979_service01.toml` (format in [ADR-0004](docs/adr/0004-layers-and-data-definitions.md)) |
 | Know what may be sent to a car | [ADR-0002](docs/adr/0002-read-only-by-default.md), `src/obd2tool/safety.py` |
 | Identify a car's ECUs | `make run ARGS="ecus --save"` |
+| See what changed between two snapshots | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` |
 | Know what may never be built, and why | [docs/restricted-operations.md](docs/restricted-operations.md) |
 | See what the tool can and will do | [docs/capabilities.md](docs/capabilities.md), [docs/roadmap.md](docs/roadmap.md) |
 | See what's open | [docs/status.md](docs/status.md) |
@@ -54,7 +55,7 @@ programming architecture) is Proposed; nothing writes. See [docs/status.md](docs
 | [docs/security.md](docs/security.md) | What the tool may send, privacy (VINs, logs), known weaknesses |
 | [docs/status.md](docs/status.md) | Where things stand, findings F1..., next steps |
 | [docs/vehicles.md](docs/vehicles.md) | The vehicles, what's verified and what isn't |
-| [docs/capabilities.md](docs/capabilities.md) | Capability matrix: class, layer, state, what each needs |
+| [docs/capabilities.md](docs/capabilities.md) | Capability matrix: technical state and gate per capability |
 | [docs/roadmap.md](docs/roadmap.md) | Phases from reads to programming |
 | [docs/restricted-operations.md](docs/restricted-operations.md) | Each restricted or prohibited operation, why, and its constraints |
 | [docs/access-methods.md](docs/access-methods.md) | How modules are reached (OBD port, Ram gateway unlock or bypass cable, bench, simulator): authorization and limits |
@@ -74,6 +75,7 @@ src/obd2tool/
   link.py                   ObdLink: the interface decoding uses
   elm327.py                 ObdLink over an ELM327 (AT session, line parsing, protocols)
   isotp.py                  ISO-TP reassembly per sender
+  snapshots.py              ECU identity snapshots; compare two, offline
   logfile.py                JSONL logs under ~/.local/share/obd2tool/logs
   transport/serial_port.py  USB serial, baud probing
   transport/fake.py         replays a transcript

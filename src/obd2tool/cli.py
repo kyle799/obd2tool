@@ -6,7 +6,7 @@ import os
 import sys
 import time
 
-from obd2tool import __version__, obd
+from obd2tool import __version__, obd, snapshots
 from obd2tool.elm327 import Elm327Link
 from obd2tool.errors import Obd2ToolError
 from obd2tool.logfile import JsonlLog, data_dir
@@ -153,6 +153,7 @@ def cmd_ecus(s: Session) -> None:
     ecus = obd.identify_ecus(s.link)
     if not ecus:
         print("No ECU answered services 01 or 09.")
+    odd_vin = obd.vin_disagreements(ecus)
     for e in ecus.values():
         services = ", ".join(x for x, on in (("01", e.service01), ("09", e.service09 is not None)) if on)
         print(f"ECU {ecu_name(e.can_id)}: {e.name or '(no name, 09 0A)'}  [services {services}]")
@@ -164,6 +165,8 @@ def cmd_ecus(s: Session) -> None:
             print(f"  calibration {cal:18} CVN {cvn}")
         if not cals and not cvns:
             print("  (no calibration ID or CVN reported)")
+        if e.can_id in odd_vin:
+            print("  VIN differs from the other ECUs: possibly a donor or replacement module (provenance)")
     if s.args.save:
         path = data_dir() / "snapshots" / f"{time.strftime('%Y-%m-%dT%H%M%S')}-ecus.json"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -177,6 +180,16 @@ def cmd_ecus(s: Session) -> None:
         }
         path.write_text(json.dumps(snapshot, indent=1) + "\n")
         print(f"Saved to {path} (contains the VIN: keep it out of the repo)", file=sys.stderr)
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    try:
+        changes = snapshots.compare(snapshots.load(args.old), snapshots.load(args.new))
+    except (OSError, ValueError) as e:
+        print(f"obd2tool: {e}", file=sys.stderr)
+        return 2
+    print("\n".join(changes) if changes else "No differences.")
+    return 0
 
 
 def cmd_ports(_args: argparse.Namespace) -> None:
@@ -200,6 +213,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("pids", help="supported PIDs per ECU")
     ecus = sub.add_parser("ecus", help="ECUs answering, with name, calibration IDs and CVNs (service 09)")
     ecus.add_argument("--save", action="store_true", help="also save a snapshot under $OBD2TOOL_DATA_DIR/snapshots")
+    cmp = sub.add_parser("compare", help="differences between two `ecus --save` snapshots (offline)")
+    cmp.add_argument("old")
+    cmp.add_argument("new")
     sub.add_parser("dtc", help="stored, pending and permanent codes, and the freeze frame")
     for name, help_text in (("live", "chosen PIDs, refreshing"), ("log", "log chosen PIDs to a file")):
         sp = sub.add_parser(name, help=help_text)
@@ -214,6 +230,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "ports":
         cmd_ports(args)
         return 0
+    if args.command == "compare":
+        return cmd_compare(args)
     session = None
     try:
         session = Session(args)

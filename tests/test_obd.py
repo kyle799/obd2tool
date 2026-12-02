@@ -82,3 +82,10 @@ def test_identify_ecus(link):
     assert ecm.name == "ECM-EngineControl" and ecm.vin == "REDACTED000000000" and ecm.service01
     assert ecm.service09 == {0x02, 0x04, 0x06, 0x0A}
     assert tcm.vin is None and tcm.calibration_ids == ["SYNTHTCM01"] and tcm.cvns == ["0F1E2D3C"]
+
+
+def test_vin_disagreements():
+    E = obd.EcuIdentity
+    assert obd.vin_disagreements({1: E(1, vin="A"), 2: E(2)}) == set()
+    assert obd.vin_disagreements({1: E(1, vin="A"), 2: E(2, vin="A"), 3: E(3, vin="B")}) == {3}
+    assert obd.vin_disagreements({1: E(1, vin="A"), 2: E(2, vin="B")}) == {1, 2}

@@ -5,7 +5,7 @@ DATA_DIR ?= $(HOME)/.local/share/obd2tool
 ARGS     ?= info
 DOCKER_RUN = docker run --rm -v $(CURDIR):/work:Z -w /work
 
-.PHONY: build test run shell ports
+.PHONY: build test run compare shell ports
 
 build:
 	docker build -q -t $(IMAGE) . >/dev/null
@@ -21,6 +21,10 @@ run: build
 	  --group-add $(shell stat -c %g $(realpath $(DEVICE))) --user $(shell id -u):$(shell id -g) \
 	  -v $(DATA_DIR):/data:Z -e OBD2TOOL_DATA_DIR=/data -e OBD2TOOL_PORT=/dev/obd \
 	  $(IMAGE) python -m obd2tool $(ARGS)
+
+# make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"   (no adapter needed)
+compare: build
+	$(DOCKER_RUN) -v $(DATA_DIR):/data:Z $(IMAGE) python -m obd2tool compare $(ARGS)
 
 shell: build
 	$(DOCKER_RUN) -it $(IMAGE) bash

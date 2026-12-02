@@ -1,15 +1,16 @@
 # Roadmap
 
-Phases for ADR-0007. A phase starts once the ADRs it names are Accepted. Nothing in a phase writes to real
-hardware without an approved plan. Updated 2026-12-02.
+Phases for ADR-0007. A phase starts once the ADRs it names are Accepted. Accepting an ADR permits building
+and simulator testing only; no phase runs anything physical without an approved plan and a confirmed run
+(ADR-0007 section 1). Updated 2026-12-02.
 
 | Phase | What | Class | Needs | State |
 |---|---|---|---|---|
 | 0 | Generic OBD-II reads: `info`, `pids`, `live`, `log`, `dtc` | R | ADR-0002 | Done (synthetic tests) |
-| 1 | ECU identification (`ecus`), identity snapshots; first real run on each car; vehicles.md filled in | R | - | `ecus` done 2026-12-02; car runs from 2026-12-03 |
+| 1 | ECU identification (`ecus`), snapshots and `compare`, VIN disagreement flag; provenance register; first real run on each car; vehicles.md filled in | R | - | `ecus`, `compare`, VIN flag done 2026-12-02; register not started; car runs from 2026-12-03 |
 | 2 | Decoding gaps: monitor status bits, service 06 | R | Data format ADR (F3) | Not started |
 | 3 | Manufacturer reads: UDS read client; TP2.0 link and KWP2000 for Audi/VW; module discovery per make; vehicle profiles | R | ADR: services and addressing commands on the read lists | Not started |
-| 4 | Simulated ECUs that answer UDS/KWP like a module; bench harness notes | - | - | Not started |
+| 4 | Simulated ECUs that answer UDS/KWP like a module; bench harness notes; offline firmware, configuration and calibration analysis | - | - | Not started |
 | 5 | Write infrastructure: plan format, hash and approval, write guard, runner, run log, backup store. Tested against simulators only; no write operation registered | - | ADR-0007 Accepted; plan format ADR | Not started |
 | 6 | First W1 operation: clear codes (RO-1), on a simulator, then a car with an approved plan | W1 | Its ADR | Not started |
 | 7 | Coding and adaptations, configuration backup and restore, per make (Audi/VW first) | W1 | ADR per make; vehicle profiles | Not started |

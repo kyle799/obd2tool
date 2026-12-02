@@ -187,3 +187,16 @@ def identify_ecus(link: ObdLink) -> dict[int, EcuIdentity]:
             ecus.setdefault(can_id, EcuIdentity(can_id))
             setattr(ecus[can_id], field, value)
     return ecus
+
+
+def vin_disagreements(ecus: dict[int, EcuIdentity]) -> set[int]:
+    """ECUs whose reported VIN differs from the one most ECUs report: a sign of a donor or replacement
+    module (provenance, ADR-0007). With no majority (a tie), every ECU that reports a VIN is listed."""
+    vins = [e.vin for e in ecus.values() if e.vin]
+    if len(set(vins)) <= 1:
+        return set()
+    counts = {v: vins.count(v) for v in set(vins)}
+    top = max(counts.values())
+    majority = [v for v, n in counts.items() if n == top]
+    keep = majority[0] if len(majority) == 1 else None
+    return {c for c, e in ecus.items() if e.vin and e.vin != keep}

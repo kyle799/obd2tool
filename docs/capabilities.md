@@ -1,41 +1,71 @@
 # Capability matrix
 
-What the tool can do, by capability (ADR-0007). Class: **R** read, **W1** reversible change, **W2**
-programming (docs/restricted-operations.md). Phase: docs/roadmap.md. Updated 2026-12-02.
+What the tool can do, by capability (ADR-0007). Two separate questions, two columns. Updated 2026-12-02.
 
-## Capabilities
+**Technical:** **Supported**: built and tested (against synthetic data unless a car is named).
+**Unsupported**: not built, or known not to work; the reason is given. **Not researched**: whether it can
+work here isn't known yet.
 
-| Capability | Class | Layer / where | State | Needs before it can start |
+**Gate:** **None**: a read, or offline work on files. **Auth**: explicit authorization (capability ADR, plan,
+run; ADR-0007 section 1). **Auth + review**: also a regulatory review (ADR-0007 section 5). **Prohibited**:
+on the X list; no authorization exists.
+
+A read that needs a new service or adapter command on the read allowlists also needs an ADR first; the
+"Next" column says so.
+
+## Reads, analysis and infrastructure
+
+| Capability | Technical | Gate | Where | Next |
 |---|---|---|---|---|
-| Adapter, protocol, VIN | R | `obd.py`, `info` | Works (synthetic tests) | First car run (2026-12-03 or later) |
-| Supported PIDs, live values, logging | R | `obd.py`, `pids.py`, `live`, `log` | Works (synthetic tests) | First car run |
-| Stored, pending, permanent codes; freeze frame | R | `obd.py`, `dtc` | Works (synthetic tests) | First car run |
-| ECU discovery and identification (generic): name, calibration IDs, CVNs | R | `obd.py`, `ecus` | Works (synthetic tests), 2026-12-02 | First car run |
-| Identity snapshot (`ecus --save`) | R | `cli.py`, `$OBD2TOOL_DATA_DIR/snapshots` | Works (synthetic tests), 2026-12-02 | - |
-| Bit-field PIDs (monitor status), service 06 decoding | R | data format | Not started (status F3) | ADR for the data format change |
-| K-line / J1850 | R | link | Not started (F1) | Only if a car needs it |
-| UDS read client (22 ReadDataByIdentifier, 19 ReadDTCInformation) | R | protocols | Not started | ADR: services and addressing commands (`ATSH`, `ATCRA`...) on the read lists |
-| Audi/VW module discovery and reads (KWP2000 over TP2.0, UDS) | R | link (TP2.0), `makes/vag` | Not started (F5) | Same ADR, plus a TP2.0 link |
-| Ram module reads behind the gateway | R | `makes/stellantis` | Not started | Access method (docs/access-methods.md); bypass cable bought and checked on the bench |
-| Ford EEC-IV self-test codes (Bronco II) | R | separate link | Not started | Its own ADR; separate hardware |
-| Simulated ECUs (J1979, UDS, KWP) | - | `sim/` | Partly: the transcript replayer answers fixed requests | Nothing (no hardware) |
-| Bench ECU harness | - | docs, hardware | Not started | Owner's bench hardware |
-| Change plans, approval, write guard, run log | - | plans, guards | Not started | ADR-0007 accepted |
-| Clear codes | W1 (RO-1) | operations | Not started | Write guard; its own ADR |
-| Active tests, routines | W1 (RO-2) | operations | Not started | Its own ADR |
-| Coding and adaptations | W1 (RO-4) | `makes/*`, operations | Not started | UDS/KWP reads; write guard; its own ADR per make |
-| Module dependency analysis, configuration research | R | `makes/*`, vehicle profiles | Not started | Manufacturer reads |
-| Coding out removed modules | W1 (RO-5) | `makes/*` | Not started; none authorized | A vehicle or swap project ADR |
-| Distance and hours readings (odometer A6, run time 1F/7F, since-clear 31/4E) | R | `data/*.toml`, `live` | Works (synthetic tests): 7F added 2026-12-02 | First car run |
-| Rebuild and maintenance counters kept by the tool | - | store | Not started | Store (phase 5) |
-| Service counter reset | W1 (RO-13) | `makes/*`, operations | Not started | Its own ADR per make |
-| Replacement-module init: VIN, mileage, with donor provenance | W1 (RO-6, RO-12) | `makes/*`, operations | Not started | Its own ADR; write guard |
-| Configuration backup and restore | R / W1 (RO-4) | store, operations | Not started | Coding reads |
-| Firmware / calibration backup | R or W1 (RO-7) | store, `makes/*` | Not started | Authorized security access for that module |
-| Calibration management (identify, compare, version) | R | store | Started: calibration IDs and CVNs are read | Backups |
-| Calibration or firmware write | W2 (RO-8) | operations | Not started | Backups, bench recovery, its own ADR |
-| Engine swap integration | W1/W2 (RO-9) | per project | Not started | A project ADR per swap |
-| C tables for the ESP32 | - | generator | Not started (F6) | When truck_computer needs it |
+| Adapter, protocol, VIN | Supported | None | `info` | First car run (from 2026-12-03) |
+| Supported PIDs, live values, logging | Supported | None | `pids`, `live`, `log` | First car run |
+| Stored, pending, permanent codes; freeze frame | Supported | None | `dtc` | First car run |
+| ECU discovery and identification (generic): name, calibration IDs, CVNs | Supported | None | `ecus` | First car run |
+| VIN disagreement between ECUs (provenance flag) | Supported | None | `ecus` | First car run |
+| Identity snapshots and comparing them | Supported | None | `ecus --save`, `compare` | - |
+| Distance and hours readings (PIDs A6, 1F, 7F, 31, 4E) | Supported | None | `live --pids` | First car run: which PIDs each car supports |
+| Bit-field PIDs, service 06 decoding | Unsupported: the data format has no bit fields (F3) | None | data format | ADR for the format change |
+| K-line / J1850 | Unsupported: only CAN is handled (F1) | None | link | Only if a car needs it |
+| UDS reads (22, 19), Audi/VW KWP2000 over TP2.0 | Unsupported: not built | None | protocols, `makes/vag` | ADR: services and addressing commands on the read lists |
+| Ram module reads behind the gateway | Not researched (docs/access-methods.md, F9) | None | `makes/stellantis` | First Ram session, reads only |
+| Ford EEC-IV self-test codes | Not researched | None | separate link | Its own ADR |
+| Module dependency analysis, configuration research | Unsupported: needs manufacturer reads | None | `makes/*`, profiles | Manufacturer reads |
+| Provenance register | Unsupported: snapshots and the VIN flag exist; the register doesn't | None | store | Roadmap phase 1 |
+| Rebuild and maintenance counters kept by the tool | Unsupported: not built | None | store | Roadmap phase 5 |
+| Firmware analysis (image structure, checksums, CVN, diff) | Unsupported: not built | None | analysis | Any time: offline |
+| Configuration management (decode, diff, version coding data) | Unsupported: not built | None | config | With coding reads |
+| Calibration analysis (identify, compare, record source) | Unsupported: calibration IDs and CVNs are read; nothing else | None | analysis | With backups |
+| Simulated ECUs (J1979, UDS, KWP) | Unsupported: the transcript replayer answers fixed requests only | None | `sim/` | Roadmap phase 4 |
+| Bench ECU harness | Not researched | None to build; Auth for writes | hardware | The owner's bench hardware |
+| Plan format, write guard, runner, run log | Unsupported: not built | None to build (simulator only) | programming | ADR-0007 accepted; plan format ADR |
+| C tables for the ESP32 | Unsupported: not built (F6) | None | generator | When truck_computer needs it |
+
+## Writes (each needs its own ADR before it is built)
+
+| Capability | Technical | Gate | Restricted operation |
+|---|---|---|---|
+| Clear codes | Unsupported: not built | Auth | RO-1 |
+| Active tests, routines | Unsupported: not built | Auth | RO-2 |
+| Session change, security access (authorized key only) | Not researched per module | Auth | RO-3 |
+| Coding and adaptations, configuration restore | Unsupported: not built | Auth | RO-4 |
+| Coding out a removed module | Unsupported: not built; none authorized | Auth, in a project ADR | RO-5 |
+| Replacement-module VIN initialization | Unsupported: not built | Auth | RO-6 |
+| Firmware or calibration backup | Not researched per module | Auth (if it needs RO-3) | RO-7 |
+| Firmware or calibration write: manufacturer release or own backup | Unsupported: not built | Auth | RO-8 |
+| Firmware or calibration write: any other source | Unsupported: not built | Auth + review | RO-8 |
+| Engine swap integration | Not researched | Auth + review | RO-9 |
+| Replacement-module mileage or hours initialization | Unsupported: not built | Auth (+ review if not established) | RO-12 |
+| Service counter reset | Not researched per make | Auth | RO-13 |
+| Adapter configuration writes | Unsupported: refused by `safety.py` | Auth | RO-11 |
+
+## Prohibited
+
+| Capability | Gate | Why |
+|---|---|---|
+| Emissions control or monitor defeat, on any vehicle | Prohibited | X1 |
+| Defeating security access, immobilizers or keys | Prohibited | X2 |
+| Writes or active tests while moving | Prohibited | X3 |
+| False mileage or hours; a VIN other than the recipient vehicle's | Prohibited | X4 |
 
 ## Per vehicle
 
@@ -43,8 +73,8 @@ What has been read from each car (docs/vehicles.md). Everything here is unverifi
 
 | Vehicle | Generic OBD-II | Manufacturer access | Notes |
 |---|---|---|---|
-| 2009 Audi Q7 | Expected, unverified | KWP2000/TP2.0 or UDS per module: unknown | First car to read |
-| 2011 Audi Q5 | Expected, unverified | Unknown | |
-| 2013 VW Jetta TDI | Expected, unverified | Unknown | Diesel: emissions systems are X1 |
-| 2022 Ram 2500 (6.7 Cummins) | Expected, unverified | Behind the security gateway: AutoAuth or bypass cable (docs/access-methods.md) | Diesel: emissions systems are X1 |
-| 1987 Ford Bronco II | No OBD-II | EEC-IV self-test | Doesn't start today (owner) |
+| 2009 Audi Q7 | Not researched (expected) | Not researched: KWP2000/TP2.0 or UDS per module | First car to read |
+| 2011 Audi Q5 | Not researched (expected) | Not researched | |
+| 2013 VW Jetta TDI | Not researched (expected) | Not researched | |
+| 2022 Ram 2500 (6.7 Cummins) | Not researched (expected) | Not researched: AutoAuth or bypass cable (docs/access-methods.md) | |
+| 1987 Ford Bronco II | Unsupported: no OBD-II | Not researched: EEC-IV self-test | Doesn't start today (owner) |
