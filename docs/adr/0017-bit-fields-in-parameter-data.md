@@ -1,5 +1,5 @@
 # ADR-0017: Bit fields in the parameter data format
-Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02: asked to build it)
+Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02: asked to build it); amended by ADR-0023 (flags on entries)
 
 ## Context
 ADR-0004 made parameter definitions data (`data/*.toml`) with one rule, `raw * scale + offset`, so that a

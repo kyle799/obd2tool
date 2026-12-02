@@ -59,6 +59,58 @@ def test_unknown_pid_is_an_error(capsys):
     assert code == 2 and "bogus" in err
 
 
+DIESEL = str(Path(__file__).parent / "fixtures" / "synthetic_diesel.json")
+
+
+def live_rows(out):
+    """`live` output as {name: text}."""
+    return {ln.split()[1]: " ".join(ln.split()[2:]) for ln in out.splitlines()[1:]}
+
+
+def test_live_diesel_preset(capsys):
+    """`--pids diesel` (ADR-0023): the diesel PIDs the car lists, every field, flagged ones by name."""
+    assert main(["--replay", DIESEL, "live", "--count", "1", "--pids", "diesel"]) == 0
+    rows = live_rows(capsys.readouterr().out)
+    assert rows["oil_temp"] == "100 °C" and rows["fuel_rate"] == "10.00 L/h"
+    assert rows["egt_b1s1"] == "400.0 °C" and rows["egt_b1s4"] == "not supported"
+    assert rows["egr_b_commanded"] == "not supported" and rows["egr_a_commanded"] == "20.0 %"
+    assert rows["nox_b1s1"] == "100 ppm" and rows["nox_b1s2"] == "no data" and rows["nox_b2s1"] == "not supported"
+    assert rows["dpf1_delta_pressure"] == "5.00 kPa" and rows["dpf_regen_status"] == "state in progress"
+    assert rows["def_type"] == "fluid proper DEF mixture" and rows["def_level"] == "80.0 %"
+    assert rows["boost_a_control"] == "status closed loop" and rows["transmission_gear"] == "gear 4"
+    assert rows["scr_inducement"].startswith("active no, reagent_level_low no")
+    # the car does not list 76, 79 or 7B; 0C and 7F are not part of the preset
+    assert not {"engine_rpm", "engine_run_time_total"} & set(rows)
+    assert rows["turbo_a_rpm"] == "50000 rpm" and rows["turbo_b_rpm"] == "not supported"
+    assert not [n for n in rows if n.startswith(("turbo_b_compressor", "egt_b2", "dpf2_delta"))]
+
+
+def test_live_diesel_preset_with_other_pids_and_hex(capsys):
+    assert main(["--replay", DIESEL, "live", "--count", "1", "--pids", "engine_rpm,diesel"]) == 0
+    rows = live_rows(capsys.readouterr().out)
+    assert rows["engine_rpm"] == "800 rpm" and rows["turbo_a_rpm"] == "50000 rpm"
+    assert main(["--replay", DIESEL, "live", "--count", "1", "--pids", "78,dpf1_inlet_temp"]) == 0
+    assert live_rows(capsys.readouterr().out) == {
+        "egt_b1s1": "400.0 °C", "egt_b1s2": "350.0 °C", "egt_b1s3": "310.0 °C", "egt_b1s4": "not supported",
+        "dpf1_inlet_temp": "350.0 °C"}
+
+
+def test_diesel_preset_only_takes_what_the_car_lists(capsys):
+    """The gasoline fixture lists 5C and none of the others: the preset is that one PID."""
+    code, out, _ = run(capsys, "live", "--count", "1", "--pids", "diesel,engine_rpm")
+    assert code == 0 and set(live_rows(out)) == {"engine_rpm"}
+
+
+def test_log_diesel_writes_not_supported(capsys, tmp_path, monkeypatch):
+    monkeypatch.setenv("OBD2TOOL_DATA_DIR", str(tmp_path))
+    assert main(["--replay", DIESEL, "log", "--count", "1", "--pids", "diesel"]) == 0
+    [path] = (tmp_path / "logs").glob("*.jsonl")
+    records = {r["name"]: r for r in map(json.loads, path.read_text().splitlines()) if "name" in r}
+    assert records["egt_b1s4"]["value"] == "not supported" and records["egt_b1s4"]["raw"].endswith("ffff")
+    assert records["egt_b1s1"]["value"] == 400.0 and records["egt_b1s1"]["pid"] == "78"
+    assert records["dpf_regen_type"]["value"] == {"type": "active"}
+
+
 def test_log_writes_jsonl(capsys, tmp_path, monkeypatch):
     monkeypatch.setenv("OBD2TOOL_DATA_DIR", str(tmp_path))
     code, _, err = run(capsys, "log", "--count", "2", "--interval", "0")

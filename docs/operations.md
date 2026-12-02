@@ -63,6 +63,7 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 5i. Say where a module came from | `make provenance ARGS="set-origin --label q7 7E8 original --note 'build sheet'"`. Ids with a space need quotes: `'tp20 01'` |
 | 6. Codes, freeze frame and readiness | `make run ARGS="dtc"` |
 | 7. Start the engine, idle; live values | `make run ARGS="live"` |
+| 7a. Diesel: EGR, boost, exhaust temperatures, particulate filter, NOx, DEF (the standard PIDs the car lists; ADR-0023) | `make run ARGS="live --pids diesel"`; to keep them, `log --pids diesel`. `not supported` is the ECU saying it has no such sensor. Not checked on a car yet: compare a few values with something known before trusting them |
 | 8. Log a few minutes | `make run ARGS="log --count 120"` |
 | 9. Record a session for test fixtures | `make run ARGS="--record /data/q7-info.json info"` (lands in `~/.local/share/obd2tool/`) |
 

@@ -25,6 +25,9 @@ SERVICE09_NAMES = {0x02: "vin", 0x04: "calibration_id", 0x06: "calibration_verif
                    0x08: "in_use_performance_tracking", 0x0A: "ecu_name"}
 
 DEFAULT_LIVE = ["engine_rpm", "vehicle_speed", "coolant_temp", "engine_load", "module_voltage"]
+# `--pids diesel`: the diesel and aftertreatment PIDs of the data file (ADR-0023), those the car supports.
+DIESEL_PIDS = (0x5C, 0x5E, 0x61, 0x62, 0x63, 0x69, 0x6B, 0x6D, 0x70, 0x71, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78,
+               0x79, 0x7A, 0x7B, 0x7C, 0x83, 0x85, 0x88, 0x8B, 0x9B, 0xA1, 0xA4)
 
 
 def ecu_name(can_id: int) -> str:
@@ -83,10 +86,18 @@ def cmd_pids(s: Session) -> None:
 
 def selected_pids(s: Session) -> list:
     if s.args.pids:
+        keys = [k.strip() for k in s.args.pids.split(",") if k.strip()]
         try:
-            return [s.catalog.lookup(k.strip()) for k in s.args.pids.split(",") if k.strip()]
+            picked = [d for k in keys if k != "diesel" for d in s.catalog.select(k)]
         except KeyError as e:
             raise Obd2ToolError(str(e.args[0])) from None
+        if "diesel" in keys:
+            available = set().union(*obd.supported(s.link, 0x01).values() or [set()])
+            preset = [d for pid in DIESEL_PIDS if pid in available for d in s.catalog.by_pid[pid]]
+            if not preset and not picked:
+                raise Obd2ToolError("None of the diesel PIDs is supported by this car (see `pids`).")
+            picked += [d for d in preset if d not in picked]
+        return picked
     available = set().union(*obd.supported(s.link, 0x01).values() or [set()])
     chosen = [s.catalog.by_name[n] for n in DEFAULT_LIVE if s.catalog.by_name[n].pid in available]
     if not chosen:
@@ -815,7 +826,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("dtc", help="stored, pending and permanent codes, and the freeze frame")
     for name, help_text in (("live", "chosen PIDs, refreshing"), ("log", "log chosen PIDs to a file")):
         sp = sub.add_parser(name, help=help_text)
-        sp.add_argument("--pids", help="comma-separated names or hex PIDs (see `pids`)")
+        sp.add_argument("--pids", help="comma-separated names or hex PIDs (see `pids`); `diesel`: the diesel and "
+                        "aftertreatment PIDs the car supports")
         sp.add_argument("--interval", type=float, default=1.0, help="seconds between polls (default 1)")
         sp.add_argument("--count", type=int, default=0, help="stop after N polls (default: until Ctrl-C)")
     return p
