@@ -28,3 +28,4 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0004](0004-layers-and-data-definitions.md) | Transport, link and decoding layers; parameter definitions as TOML data | Accepted |
 | [0005](0005-open-source-survey.md) | Open-source projects: what we use, with their licenses | Accepted |
 | [0006](0006-tests-replay-redacted-transcripts.md) | Tests replay ELM327 transcripts; fixtures are synthetic or VIN-redacted | Accepted |
+| [0007](0007-writes-only-with-explicit-owner-approval.md) | Writes only with the owner's explicit approval of the exact change | Proposed |

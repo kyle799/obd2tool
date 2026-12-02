@@ -18,6 +18,7 @@
 | F4 | Low | `make run` device access from the container (group, SELinux) untested on this host | Test with the adapter |
 | F5 | Info | Manufacturer module diagnostics (Audi/VW KWP2000-over-TP2.0, UDS; Ram behind its gateway) not started; needs addressing commands that ADR-0002 doesn't allow yet | Propose an ADR after the generic OBD-II run on the Q7 |
 | F6 | Info | No C table generator for the ESP32 yet (ADR-0004) | When truck_computer needs it |
+| F7 | Info | ADR-0007 (writes only with explicit approval) is Proposed; open: "deleting modules" scope, Ram gateway route | Talk through with the owner |
 
 ## Next steps
 1. Adapter arrives (2026-12-03): F2, F4.
