@@ -16,7 +16,7 @@ programming (docs/restricted-operations.md). Phase: docs/roadmap.md. Updated 202
 | K-line / J1850 | R | link | Not started (F1) | Only if a car needs it |
 | UDS read client (22 ReadDataByIdentifier, 19 ReadDTCInformation) | R | protocols | Not started | ADR: services and addressing commands (`ATSH`, `ATCRA`...) on the read lists |
 | Audi/VW module discovery and reads (KWP2000 over TP2.0, UDS) | R | link (TP2.0), `makes/vag` | Not started (F5) | Same ADR, plus a TP2.0 link |
-| Ram module reads behind the gateway | R | `makes/stellantis` | Not started | Gateway route decided (F7) |
+| Ram module reads behind the gateway | R | `makes/stellantis` | Not started | Access method (docs/access-methods.md); bypass cable bought and checked on the bench |
 | Ford EEC-IV self-test codes (Bronco II) | R | separate link | Not started | Its own ADR; separate hardware |
 | Simulated ECUs (J1979, UDS, KWP) | - | `sim/` | Partly: the transcript replayer answers fixed requests | Nothing (no hardware) |
 | Bench ECU harness | - | docs, hardware | Not started | Owner's bench hardware |
@@ -24,7 +24,12 @@ programming (docs/restricted-operations.md). Phase: docs/roadmap.md. Updated 202
 | Clear codes | W1 (RO-1) | operations | Not started | Write guard; its own ADR |
 | Active tests, routines | W1 (RO-2) | operations | Not started | Its own ADR |
 | Coding and adaptations | W1 (RO-4) | `makes/*`, operations | Not started | UDS/KWP reads; write guard; its own ADR per make |
-| Coding out removed modules | W1 (RO-5) | `makes/*` | Not started | Scope decided (F7) |
+| Module dependency analysis, configuration research | R | `makes/*`, vehicle profiles | Not started | Manufacturer reads |
+| Coding out removed modules | W1 (RO-5) | `makes/*` | Not started; none authorized | A vehicle or swap project ADR |
+| Distance and hours readings (odometer A6, run time 1F/7F, since-clear 31/4E) | R | `data/*.toml`, `live` | Works (synthetic tests): 7F added 2026-12-02 | First car run |
+| Rebuild and maintenance counters kept by the tool | - | store | Not started | Store (phase 5) |
+| Service counter reset | W1 (RO-13) | `makes/*`, operations | Not started | Its own ADR per make |
+| Replacement-module init: VIN, mileage, with donor provenance | W1 (RO-6, RO-12) | `makes/*`, operations | Not started | Its own ADR; write guard |
 | Configuration backup and restore | R / W1 (RO-4) | store, operations | Not started | Coding reads |
 | Firmware / calibration backup | R or W1 (RO-7) | store, `makes/*` | Not started | Authorized security access for that module |
 | Calibration management (identify, compare, version) | R | store | Started: calibration IDs and CVNs are read | Backups |
@@ -41,5 +46,5 @@ What has been read from each car (docs/vehicles.md). Everything here is unverifi
 | 2009 Audi Q7 | Expected, unverified | KWP2000/TP2.0 or UDS per module: unknown | First car to read |
 | 2011 Audi Q5 | Expected, unverified | Unknown | |
 | 2013 VW Jetta TDI | Expected, unverified | Unknown | Diesel: emissions systems are X1 |
-| 2022 Ram 2500 (6.7 Cummins) | Expected, unverified | Behind the security gateway (F7) | Diesel: emissions systems are X1 |
+| 2022 Ram 2500 (6.7 Cummins) | Expected, unverified | Behind the security gateway: AutoAuth or bypass cable (docs/access-methods.md) | Diesel: emissions systems are X1 |
 | 1987 Ford Bronco II | No OBD-II | EEC-IV self-test | Doesn't start today (owner) |

@@ -1,8 +1,9 @@
 # ADR-0007: A modular diagnostic and programming architecture; reads by default, each write only with the owner's approval of the exact change
 Date: 2026-12-02   Status: Proposed (amends ADR-0002 if accepted)
 
-Revised 2026-12-02 at the owner's request, before acceptance: the first draft covered only the approval of
-writes; this version sets the architecture the writes sit in.
+Revised twice on 2026-12-02 at the owner's request, before acceptance. The first draft covered only the
+approval of writes; the second set the architecture the writes sit in; the third records the owner's
+answers on module removal, the Ram gateway, distance and VIN records, and engine swap ADRs.
 
 ## Context
 ADR-0002 makes the tool read-only and says each write capability needs a new ADR. The owner (2026-12-02)
@@ -114,11 +115,54 @@ layers can send on its own.
   module's recovery procedure (bootloader or manufacturer recovery), proven first on a simulator and a
   bench ECU.
 
+### Module removal
+Module discovery, dependency analysis (which modules expect which others, what each reports when one is
+missing) and configuration research are reads and are built. **No module removal is authorized now.**
+Removing an emissions-related module is X1. Removing a safety-critical system (airbag, ABS/ESC, steering,
+brakes) is decided case by case inside a vehicle or engine swap project ADR, never in general.
+
+### Access methods
+How the tool reaches a vehicle's modules (the OBD port, a manufacturer gateway, an authorized unlock, a
+bypass cable, a bench harness) is documented per method in **docs/access-methods.md**: what it reaches, the
+authorization it needs, its technical limits, what's verified.
+- **An access method decides what can be reached, never what may be sent.** Every write still needs its
+  capability's ADR and an approved plan, whatever the connection.
+- **Ram security gateway:** the owner (2026-12-02) plans to buy a diagnostic bypass cable. A bypass cable
+  connected by the vehicle's owner, to the owner's vehicle, is a supported access method. It changes only the
+  wiring path. No module's security access, immobilizer or keys are defeated by it. The authorized
+  unlock (AutoAuth) stays a supported method. Owning the cable authorizes nothing by itself.
+- **X2 means, precisely:** defeating a module's own protection: seed/key security access, immobilizer, key
+  programming. Brute force, keys taken from firmware, exploits, emulators and deletes stay X2 on every
+  access method.
+
+### Distance, hours and identity records
+The tool keeps these apart, each with its own source and rules:
+
+| Record | Where it lives | Rule |
+|---|---|---|
+| Chassis mileage (the vehicle's odometer) | Cluster and other body modules; OBD PID A6 where supported | Never falsified (X4). A replacement module is initialized only to the vehicle's true mileage (RO-12) |
+| Engine mileage | Engine ECU, where it keeps one | Belongs to the engine: travels with it in a swap; never falsified (X4) |
+| Engine operating hours | Engine ECU; OBD PID 7F where supported | As engine mileage |
+| Mileage and hours since rebuild | The tool's own records in the store, never written to a module | Kept by the tool, starting from the chassis and engine readings at the rebuild |
+| Service counters (oil change, inspection intervals) | Cluster or engine ECU | Reset after the service is done (W1, RO-13); this changes no history |
+
+Replacement modules are initialized with the **recipient vehicle's assigned VIN** (RO-6). Before anything is
+written, the donor module's provenance (part number, serial, software, its old VIN, mileage and hours it
+reports) is read and kept with the run. Writing any other VIN is X4.
+
+### Engine swap projects
+Each swap gets its own ADR stating: intended use, the vehicle's classification (road or not, model year,
+weight class, emissions certification of vehicle and engine), the legal requirements that apply with their
+sources, the technical dependencies (modules, networks, immobilizer, gauges, calibrations) and the open
+questions. **An open regulatory question blocks only the physical operations it affects**, until it is
+answered; general-purpose work (protocols, simulators, CAN translation, research) goes on.
+
 ### Lines that no approval moves (unchanged from ADR-0002)
 Nothing that disables, removes or defeats emissions controls (EGR, DPF, catalyst, NOx/SCR/DEF, emissions
 monitors) on any road vehicle; no immobilizer, key or security-access circumvention; nothing writes or runs
-an active test while the vehicle is moving. Details and the other restricted operations:
-docs/restricted-operations.md.
+an active test while the vehicle is moving. Added by this ADR (the owner, 2026-12-02): no distance or hours
+record is set to anything but its true value, and no module gets a VIN other than its recipient vehicle's
+(X4). Details and the other restricted operations: docs/restricted-operations.md.
 
 ## Consequences
 - ADR-0002 stays in force for everything outside an approved plan; its status becomes "Amended by ADR-0007".
@@ -127,9 +171,12 @@ docs/restricted-operations.md.
   it must provide. So do new read services (manufacturer reads need addressing commands such as `ATSH`).
 - The write guard is a second route to the adapter. It gets its own tests (unapproved, edited, unconfirmed,
   wrong-identity and prohibited-target plans never reach the adapter) and its own section in docs/security.md.
-- New docs: docs/capabilities.md (capability matrix), docs/roadmap.md (phases), docs/restricted-operations.md.
+- New docs: docs/capabilities.md (capability matrix), docs/roadmap.md (phases), docs/restricted-operations.md,
+  docs/access-methods.md.
+- ADR-0002's "circumventing ... security access" is read as defined above (X2): a gateway bypass cable on the
+  owner's vehicle is not covered by it. This is part of the amendment to ADR-0002.
 - Some engine-swap or tuning paths will be blocked by the X list (an immobilizer delete, say). Those are
   recorded as blocked; the rest of the swap work goes ahead.
-- Open with the owner (status F7): which modules may be coded out once removed; whether the Ram's gateway
-  is reached only through the authorized unlock (AutoAuth) or also through a bypass cable; the proposed
-  additions to the X list (odometer, another vehicle's VIN).
+- Settled with the owner 2026-12-02: module removal (none now; safety-critical case by case), the Ram
+  bypass cable (a supported access method), distance and VIN records (X4, RO-6, RO-12, RO-13), swap ADRs.
+  Open: the owner's acceptance of this ADR.

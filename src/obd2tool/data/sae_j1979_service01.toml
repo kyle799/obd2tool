@@ -307,3 +307,21 @@ description = "Odometer"
 bytes = 4
 scale = 0.1
 unit = "km"
+
+# PID 7F: byte A says which counters are supported (bit 0 total, bit 1 idle, bit 2 PTO), then three
+# 4-byte counters in seconds. A counter whose bit is clear is not meaningful.
+[[pid]]
+pid = 0x7F
+name = "engine_run_time_total"
+description = "Total engine run time (valid if bit 0 of byte A is set)"
+start = 1
+bytes = 4
+unit = "s"
+
+[[pid]]
+pid = 0x7F
+name = "engine_run_time_idle"
+description = "Total engine idle run time (valid if bit 1 of byte A is set)"
+start = 5
+bytes = 4
+unit = "s"

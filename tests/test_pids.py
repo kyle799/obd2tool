@@ -14,6 +14,8 @@ from obd2tool.pids import load_catalog
     ("commanded_lambda", "8000", 1.0),
     ("fuel_rate", "0014", 1.0),
     ("odometer", "000003E8", 100.0),
+    ("engine_run_time_total", "03" "00015180" "00000E10" "00000000", 86400),
+    ("engine_run_time_idle", "03" "00015180" "00000E10" "00000000", 3600),
 ])
 def test_standard_scaling(catalog, name, data, expected):
     assert catalog.by_name[name].decode(bytes.fromhex(data)) == pytest.approx(expected)

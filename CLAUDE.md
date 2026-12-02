@@ -2,7 +2,7 @@
 
 Read README.md, then docs/status.md, docs/vehicles.md and ADR-0002 (read-only) before changing anything.
 ADR-0004 explains the layers and the data file format. Before any write or programming work: ADR-0007
-(proposed), docs/restricted-operations.md and docs/roadmap.md.
+(proposed), docs/restricted-operations.md, docs/access-methods.md and docs/roadmap.md.
 
 ## Rules
 - **Read-only.** Every request goes through `src/obd2tool/safety.py`. Never add a service or adapter command to

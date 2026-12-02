@@ -8,6 +8,8 @@ commands that configure the session or read the adapter. Refused requests never 
 
 Planned writes (ADR-0007, proposed) go only through a write guard that runs owner-approved plans. Each
 restricted or prohibited operation, with its reason: [restricted-operations.md](restricted-operations.md).
+How modules are reached, including the Ram gateway bypass cable: [access-methods.md](access-methods.md).
+A connection method never widens what may be sent.
 
 ## Must-haves
 

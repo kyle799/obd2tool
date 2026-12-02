@@ -25,7 +25,7 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-02): the library, CLI (now with `ecus`: ECU names, calibration IDs, CVNs) and 86 tests pass
+Status (2026-12-02): the library, CLI (now with `ecus`: ECU names, calibration IDs, CVNs) and 88 tests pass
 against a synthetic CAN session. Nothing has run on a car yet: the adapter arrives 2026-12-03. Only CAN
 protocols are handled. Manufacturer (Audi/VW, Ram) module diagnostics are not started. ADR-0007 (the
 programming architecture) is Proposed; nothing writes. See [docs/status.md](docs/status.md).
@@ -57,6 +57,7 @@ programming architecture) is Proposed; nothing writes. See [docs/status.md](docs
 | [docs/capabilities.md](docs/capabilities.md) | Capability matrix: class, layer, state, what each needs |
 | [docs/roadmap.md](docs/roadmap.md) | Phases from reads to programming |
 | [docs/restricted-operations.md](docs/restricted-operations.md) | Each restricted or prohibited operation, why, and its constraints |
+| [docs/access-methods.md](docs/access-methods.md) | How modules are reached (OBD port, Ram gateway unlock or bypass cable, bench, simulator): authorization and limits |
 | [docs/adr/](docs/adr/README.md) | Decisions |
 
 ## Layout
