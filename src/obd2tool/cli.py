@@ -9,6 +9,7 @@ import time
 
 from obd2tool import __version__, approvals, discovery, kwp, obd, plan, profiles, safety, snapshots, uds, writes
 from obd2tool import blocks, provenance, sim
+from obd2tool import sweep
 from obd2tool.elm327 import Elm327Link
 from obd2tool.errors import LinkError, Obd2ToolError
 from obd2tool.link import Target
@@ -621,6 +622,7 @@ WRITE_COMMANDS = {"clear-codes": cmd_clear_codes, "write-did": cmd_write_did, "a
                   "io-control": cmd_io_control, "routine": cmd_routine}
 COMMANDS = {**WRITE_COMMANDS, "baseline": cmd_baseline, "module-functions": cmd_module_functions, "modules": cmd_modules, "module-dtc": cmd_module_dtc, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
 COMMANDS["blocks"] = cmd_blocks
+COMMANDS["sweep"] = sweep.command   # ADR-0021
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -700,7 +702,9 @@ def build_parser() -> argparse.ArgumentParser:
     apr = sub.add_parser("approvals", help="list the approvals in force (offline)")
     apr.add_argument("--revoke", action="store_true", help="revoke them all")
     didp.add_argument("dids", nargs="+", help="names from data/iso14229_identification.toml or hex, e.g. F187")
-    cmp = sub.add_parser("compare", help="differences between two `ecus --save` snapshots (offline)")
+    sweep.add_parser(sub)
+    cmp = sub.add_parser("compare", help="differences between two snapshots of one kind: `ecus --save`, "
+                         "`modules --save`, or `sweep` of the same module (offline)")
     cmp.add_argument("old")
     cmp.add_argument("new")
     pr = sub.add_parser("profile", help="vehicle profiles: what is known about each vehicle (offline)")

@@ -32,6 +32,7 @@ class UdsModule:
     readiness: bytes = b""        # bytes B, C, D of PID 01 (monitors); empty: no answer to 01 01
     advertise: bool = False       # list what it answers in the 01 00 and 09 00 bitmaps (else all zero, no 09 00)
     needs_extended: bool = False  # refuse 22 until 10 03
+    refuse_read: dict[int, int] = field(default_factory=dict)   # identifier -> the code it refuses a read with
     locked: set[int] = field(default_factory=set)   # identifiers that want security access to be written
     outputs: dict[int, bytes] = field(default_factory=dict)    # controllable outputs: id -> the module's own state
     driven: dict[int, bytes] = field(default_factory=dict)     # outputs under tester control right now
@@ -112,6 +113,8 @@ class UdsModule:
             return b"\x7f\x22\x7f"
         if sid == 0x22 and len(req) == 3:
             did = int.from_bytes(req[1:3], "big")
+            if did in self.refuse_read:
+                return bytes([0x7F, 0x22, self.refuse_read[did]])
             if did in self.dids:
                 return b"\x62" + req[1:3] + self.dids[did]
             return b"\x7f\x22\x31"
@@ -304,7 +307,9 @@ def practice_car() -> SimElm327:
         dtcs=[(bytes.fromhex("013300"), 0x0C), (bytes.fromhex("030100"), 0x04)],   # one stored, both pending
         dids={0xF187: b"SIM-ENGINE-0001", 0xF189: b"SIM-SW-0001", 0xF18C: b"SIM-SERIAL-0001",
               0xF190: PRACTICE_VIN, 0xF197: b"SIM PRACTICE ENGINE",
+              0xF186: b"\x01", 0xF18A: b"SIM SUPPLIER", 0xF191: b"SIM-HW-0001",   # more for `sweep` to find
               0x0600: bytes.fromhex("0A0B0C"), 0x0601: b"\x01", 0x0602: b"\x00\x10"},
+        refuse_read={0xF198: 0x33},            # refuses a read: wants security access
         locked={0x0601},                       # refuses a write: wants security access
         outputs={0x0100: b"\x00"}, routines={0x0203: b"\x00\x2a"})
     gateway = UdsModule(
@@ -313,7 +318,11 @@ def practice_car() -> SimElm327:
               0x0600: b"\x01\x02"})
     tp_engine = Tp20Module(
         0x01, 0x740, ident=b"SIM-TP-ENGINE-01" + bytes(10) + b"SIM PRACTICE ENGINE",
-        dtcs=[(60001, 0x23), (60002, 0x35)], blocks={0x01: bytes.fromhex("01C8640732FF")},
+        dtcs=[(60001, 0x23), (60002, 0x35)],
+        blocks={0x01: bytes.fromhex("01C8640732FF"),
+                0x02: bytes.fromhex("01C800050A6E06647C250000"),    # ids 1, 5, 6, and 37 (no formula: raw)
+                0x03: bytes.fromhex("115349114D20C80102"),          # two text fields ("SIM "), an unknown id
+                0x7D: bytes.fromhex("0A0101")},                     # one far up the range, for `sweep` to find
         functions=bytes.fromhex("010601070118"))
     tp_body = Tp20Module(                      # refuses reads until the 10 89 session
         0x17, 0x741, ident=b"SIM-TP-BODY-17  " + bytes(10) + b"SIM PRACTICE BODY", needs_session=True,
