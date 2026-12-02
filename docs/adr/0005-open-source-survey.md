@@ -12,7 +12,7 @@ otherwise). Licenses below were read from each repo on 2026-12-02 via the GitHub
 | OVMS3 (openvehicles/Open-Vehicle-Monitoring-System-3) | ESP32 vehicle module with per-vehicle drivers, incl. VW TP2.0 | MIT for most code; files under other licenses are marked | Reference for TP2.0 and VW/Audi drivers; check each file's header before reusing any |
 | isotp-c (SimonCahill/isotp-c, a maintained fork of lishen2/isotp-c) | ISO-TP in C | MIT (both) | Candidate for the ESP32 CAN link |
 | iso14229 (driftregion/iso14229) | UDS client/server in C | MIT | Candidate for UDS on the ESP32 |
-| "VAG Blocks" | Older VW/Audi measuring blocks | Not identified yet | Ask the owner which project or source is meant |
+| VAG Blocks (jazdw/vag-blocks) | C++/Qt app reading VW/Audi measuring blocks through an ELM327: VW TP2.0 and KWP2000 over CAN (`tp20.cpp`, `kwp2000.cpp`). Archived; last push 2020-10-19 | GPL-3.0 | Reference only for how it talks to the modules; no code copied |
 | Ross-Tech wiki | VW/Audi fault code and module reference | Copyrighted site; VCDS itself is proprietary | Read and cite as a reference; don't copy content |
 
 ## Decision (proposed)
