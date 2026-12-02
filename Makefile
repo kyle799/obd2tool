@@ -5,7 +5,7 @@ DATA_DIR ?= $(HOME)/.local/share/obd2tool
 ARGS     ?= info
 DOCKER_RUN = docker run --rm -v $(CURDIR):/work:Z -w /work
 
-.PHONY: build test run compare shell ports
+.PHONY: build test run compare provenance shell ports
 
 build:
 	docker build -q -t $(IMAGE) . >/dev/null
@@ -25,6 +25,12 @@ run: build
 # make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"   (no adapter needed)
 compare: build
 	$(DOCKER_RUN) -v $(DATA_DIR):/data:Z $(IMAGE) python -m obd2tool compare $(ARGS)
+
+# make provenance ARGS="add /data/snapshots/NEW.json --label q7"   (no adapter needed; ARGS="show")
+provenance: build
+	@mkdir -p $(DATA_DIR)
+	$(DOCKER_RUN) --user $(shell id -u):$(shell id -g) -v $(DATA_DIR):/data:Z -e OBD2TOOL_DATA_DIR=/data \
+	  $(IMAGE) python -m obd2tool provenance $(ARGS)
 
 shell: build
 	$(DOCKER_RUN) -it $(IMAGE) bash

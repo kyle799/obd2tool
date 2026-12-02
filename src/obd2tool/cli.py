@@ -8,6 +8,7 @@ import sys
 import time
 
 from obd2tool import __version__, approvals, discovery, kwp, obd, plan, safety, snapshots, uds, writes
+from obd2tool import provenance
 from obd2tool.elm327 import Elm327Link
 from obd2tool.errors import LinkError, Obd2ToolError
 from obd2tool.link import Target
@@ -564,6 +565,7 @@ def build_parser() -> argparse.ArgumentParser:
     cmp.add_argument("new")
     pl = sub.add_parser("plan", help="check and show a plan file (offline; nothing is sent or run)")
     pl.add_argument("file")
+    provenance.add_parser(sub)
     sub.add_parser("dtc", help="stored, pending and permanent codes, and the freeze frame")
     for name, help_text in (("live", "chosen PIDs, refreshing"), ("log", "log chosen PIDs to a file")):
         sp = sub.add_parser(name, help=help_text)
@@ -584,6 +586,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_approvals(args)
     if args.command == "plan":
         return cmd_plan(args)
+    if args.command == "provenance":
+        return provenance.command(args)
     session = None
     try:
         session = Session(args)
