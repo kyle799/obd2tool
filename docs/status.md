@@ -37,12 +37,13 @@
   (`sim.practice_car()`), data kept in the `sim` subfolder. It models no vehicle: it rehearses the commands
   and the approval flow, and verifies nothing about any car.
 - `blocks` (2026-12-02, ADR-0020): VW/Audi measuring blocks decoded from a formula table kept as data
-  (144 formula ids decoded, 24 left raw). Simulator only.
+  (161 formula ids decoded, 17 of them marked "sources disagree" and decoded from the majority; 7 left
+  raw). Simulator only.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 405 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 406 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -64,7 +65,7 @@
 | F18 | Medium | `write-did` has only run on the simulator, and no identifier's meaning is known for any of the cars | First use: read identifiers with `did`, record their meaning and source in docs/vehicles.md, then write. Identifiers also go into the vehicle profile (`data/vehicles/*.toml`) |
 | F20 | Low | `--vehicle NAME` is not checked against the connected car: the wrong name prints the wrong meaning | Bind a profile to the vehicle by the VIN hash the approvals use, kept outside the repo |
 | F21 | Low | The register lists one ECU twice when it appears in both snapshot kinds (`7E8` from `ecus`, `7E0/7E8` from `modules`) | Merge them for 11-bit OBD ids once seen on a car |
-| F22 | Medium | Measuring block formulas (ADR-0020) are a community table published for KWP1281, never checked on a car; 24 ids stay raw because sources disagree or none has them, among them air mass (49), injection quantity (39) and mass flow (25, 53); fields have a value and unit but no name. Ids 71-181 come from one MIT source that cross-checked a GPL one | First run on the Q7: check 3 known values; settle disputed ids from the car. Owner's call: accept a majority of sources for the disputed ids, or keep them raw |
+| F22 | Medium | Measuring block formulas (ADR-0020) are a community table published for KWP1281, never checked on a car; 17 ids are decoded from the majority of sources and marked on screen (the owner, 2026-12-02), among them air mass (49), injection quantity (39) and mass flow (25, 53); 7 stay raw (32, 37, 45, 46, 72, 127, 164); fields have a value and unit but no name. Ids 71-181 come from one MIT source that cross-checked a GPL one | First run on the Q7: check 3 known values; settle the marked ids from the car. Ids 71-181 from the one MIT source: accepted by the owner 2026-12-02 |
 | F10 | Low | Decided (ADR-0010): a module that refuses a read gets KWP `10 89` and one retry. Whether the Q7's modules need it is unverified | See on the Q7 |
 | F11 | Medium | TP2.0 through an ELM327 depends on the adapter's timing (ATST, 100 ms default here); untested on hardware. Waiting answers are polled with channel tests (A3) | First run on the Q7: `modules --tp20 01-01`, then wider |
 | F12 | Low | VW module address names (01 engine, ...) aren't shown: no source was readable on 2026-12-02 | Add from a cited list, or from the car's gateway list (KWP 1A 9F, used by VAG Blocks) |

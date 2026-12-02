@@ -1,5 +1,5 @@
 # ADR-0020: VW/Audi measuring block formulas as data, from public sources
-Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02: asked to build it)
+Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02: asked to build it). Later the same day the owner chose to decode ids where most sources agree, marked as disputed in the data file and on screen, and accepted ids 71-181 from the MIT source
 
 ## Context
 `kwp.read_block` reads a VW/Audi measuring block (KWP2000 readDataByLocalIdentifier `21 nn` over TP2.0,

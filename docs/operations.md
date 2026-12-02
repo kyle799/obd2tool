@@ -87,7 +87,8 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 
 | Symptom | Likely cause | Do |
 |---|---|---|
-| `blocks` shows "raw a=.. b=.." | The formula id is disputed between sources or unknown | See the entry's reason in `data/vag_measuring_blocks.toml` (ADR-0020) |
+| `blocks` shows "SOURCES DISAGREE" | The value uses the formula most sources give | Check it against a known value; the other versions are in `data/vag_measuring_blocks.toml` |
+| `blocks` shows "raw a=.. b=.." | The sources are split, or no formula is known | See the entry's reason in `data/vag_measuring_blocks.toml` (ADR-0020) |
 | `No adapter found in /dev/serial/by-id/` | Not plugged in, or no driver | `dmesg | tail`; pass `DEVICE=/dev/ttyUSB0` (or ttyACM0) |
 | `No ELM327 answer on ... baud` | Wrong rate, or a different command set | Try `--baud`; check the adapter's docs |
 | `Permission denied` on the device | Container user not in the device's group | The Makefile adds the device's group; check `ls -l` on the real device and SELinux (`ausearch -m avc`) |

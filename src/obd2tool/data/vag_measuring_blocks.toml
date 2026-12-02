@@ -11,8 +11,10 @@
 # below. No table, comment or code was copied from a GPL project: the two GPL projects were read only to
 # compare results (ADR-0003, ADR-0005).
 #
-# An id is decoded only if every source that has it gives the same arithmetic. Where two sources differ
-# the entry is `form = "raw"` with the reason, and the tool shows the bytes. An id with no entry here
+# An id is decoded when every source that has it gives the same arithmetic, or (the owner, 2026-12-02:
+# "get it close") when most do or the versions differ only slightly: those entries carry `disputed`, saying
+# what the other sources give, and the tool marks the value. Where the sources are split with really
+# different arithmetic the entry is `form = "raw"` with the reason, and the tool shows the bytes. An id with no entry here
 # appeared in no permissively licensed or plain-documentation source; it is shown raw too.
 #
 # Format, kept to a few fixed forms so that a generator can emit a C table (ADR-0004). Per [[formula]]:
@@ -23,6 +25,7 @@
 #   sources   keys of the [source.*] tables: every source that has this id. For a decoded entry they all
 #             agree and the first is the one the tool names. For a "raw" entry they are the ones compared.
 #   note      for people: something a reader of the value should know
+#   disputed  decoded entries only: the sources do not all agree; what the others say
 #   reason    "raw" entries only: why the id is not decoded, with what each source says
 #
 # Forms (a and b are unsigned bytes, 0..255; keys not given take the default):
@@ -139,9 +142,11 @@ sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blo
 
 [[formula]]
 id = 8
-form = "raw"
-sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib", "vag-blocks"]
-reason = "Sources disagree: 0.1*a*b without a unit (blafusel, nefmoto-list, kw1281test, klinekwp1281lib); a 16-bit binary value (vag-blocks)."
+form = "ab"
+scale = 0.1
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+disputed = "one source (vag-blocks) reads a 16-bit binary value instead"
 
 [[formula]]
 id = 9
@@ -231,9 +236,13 @@ sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
 
 [[formula]]
 id = 20
-form = "raw"
-sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib", "vag-blocks"]
-reason = "Sources disagree: a*(b-128)/128 % (blafusel, nefmoto-list, kw1281test, klinekwp1281lib); a*b/128 - 1 % (vag-blocks)."
+form = "ab"
+center = 128
+scale = 0.0078125
+unit = "%"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+disputed = "one source (vag-blocks) gives a*b/128 - 1"
 
 [[formula]]
 id = 21
@@ -269,9 +278,13 @@ sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
 
 [[formula]]
 id = 25
-form = "raw"
-sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
-reason = "Sources disagree: b*1.421 + a/182 g/s (blafusel, kw1281test); (256*b + a)/182 (second form in nefmoto-list); (256*b + a)/180 (klinekwp1281lib)."
+form = "linear"
+ka = 0.0054945
+kb = 1.421
+unit = "g/s"
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+disputed = "three near-equal versions: b*1.421 + a/182 (used here), (256*b + a)/182, (256*b + a)/180; they differ by about 1 %"
 
 [[formula]]
 id = 26
@@ -379,9 +392,12 @@ sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
 
 [[formula]]
 id = 39
-form = "raw"
-sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib", "vag-blocks"]
-reason = "Sources disagree: a*b/256 (blafusel, nefmoto-list, kw1281test, vag-blocks); a*b/255 (klinekwp1281lib). Unit mg/h, or mg/stroke in vag-blocks."
+form = "ab"
+scale = 0.00390625
+unit = "mg/h"
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+disputed = "one source (klinekwp1281lib) divides by 255 instead of 256; vag-blocks gives the unit as mg/stroke"
 
 [[formula]]
 id = 40
@@ -422,9 +438,9 @@ sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
 
 [[formula]]
 id = 44
-form = "raw"
-sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
-reason = "Sources disagree: the two numbers as hours:minutes (blafusel, kw1281test, klinekwp1281lib); two characters (nefmoto-list)."
+form = "time"
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+disputed = "one source (nefmoto-list) reads two characters instead of hours:minutes"
 
 [[formula]]
 id = 45
@@ -456,9 +472,12 @@ sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
 
 [[formula]]
 id = 49
-form = "raw"
-sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib", "vag-blocks"]
-reason = "Sources disagree: a*b/40 (blafusel, kw1281test, klinekwp1281lib, vag-blocks); a*b/4 (nefmoto-list). Unit mg/h, or mg/stroke in vag-blocks."
+form = "ab"
+scale = 0.025
+unit = "mg/h"
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+disputed = "one source (nefmoto-list) divides by 4 instead of 40; vag-blocks gives the unit as mg/stroke"
 
 [[formula]]
 id = 50
@@ -490,9 +509,14 @@ sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
 
 [[formula]]
 id = 53
-form = "raw"
-sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
-reason = "Sources disagree: (b-128)*1.4222 + 0.006*a g/s (blafusel, nefmoto-list, kw1281test); ((b-128)*256 + a)/180 (klinekwp1281lib)."
+form = "linear"
+ka = 0.006
+kb = 1.4222
+offset = -182.0416
+unit = "g/s"
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+disputed = "one source (klinekwp1281lib) writes it as ((b-128)*256 + a)/180, which differs by under 1 %"
 
 [[formula]]
 id = 54
@@ -511,21 +535,26 @@ sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blo
 
 [[formula]]
 id = 56
-form = "raw"
-sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
-reason = "Sources disagree: 256*a + b (blafusel, nefmoto-list, kw1281test); a different expression in klinekwp1281lib. A workshop code."
+form = "word"
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+disputed = "one source (klinekwp1281lib) has a different expression; a workshop code"
 
 [[formula]]
 id = 57
-form = "raw"
-sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
-reason = "Sources disagree: 256*a + b + 65536 (blafusel, nefmoto-list, kw1281test); a different expression in klinekwp1281lib. A workshop code."
+form = "word"
+offset = 65536
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+disputed = "one source (klinekwp1281lib) has a different expression; a workshop code"
 
 [[formula]]
 id = 58
-form = "raw"
-sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
-reason = "Sources disagree: 1.0225*b, or 1.0225*(256-b) when b > 128 (blafusel, nefmoto-list); 1.023 * b as a signed byte (kw1281test, klinekwp1281lib). Per second."
+form = "linear"
+kb = 1.023
+signed_b = true
+unit = "1/s"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+disputed = "two sources give 1.0225*b with the magnitude of 256-b above 128 (sign not stated); the signed form of the other two is used"
 
 [[formula]]
 id = 59
@@ -585,33 +614,51 @@ sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
 
 [[formula]]
 id = 66
-form = "raw"
-sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
-reason = "Sources disagree: a*b/511.12 V (blafusel, nefmoto-list, kw1281test); a*b/512 (klinekwp1281lib)."
+form = "ab"
+scale = 0.0019565
+unit = "V"
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+disputed = "one source (klinekwp1281lib) divides by 512 instead of 511.12"
 
 [[formula]]
 id = 67
-form = "raw"
-sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
-reason = "Sources disagree: 2.5*(256*a + b) deg unsigned (blafusel, nefmoto-list); signed (kw1281test, klinekwp1281lib)."
+form = "word"
+signed = true
+scale = 2.5
+unit = "deg"
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+disputed = "two sources read the word unsigned; identical below 32768"
 
 [[formula]]
 id = 68
-form = "raw"
-sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
-reason = "Sources disagree: (256*a + b)/7.365 deg/s unsigned (blafusel, nefmoto-list); 0.1358 * the signed word (kw1281test, klinekwp1281lib)."
+form = "word"
+signed = true
+scale = 0.1358
+unit = "deg/s"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+disputed = "two sources read the word unsigned (and write the factor as 1/7.365); identical below 32768"
 
 [[formula]]
 id = 69
-form = "raw"
-sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
-reason = "Sources disagree: (256*a + b)*0.3254 bar unsigned (blafusel, nefmoto-list); 0.3255 * the signed word (kw1281test, klinekwp1281lib)."
+form = "word"
+signed = true
+scale = 0.3255
+unit = "bar"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+disputed = "two sources read the word unsigned with 0.3254; identical below 32768"
 
 [[formula]]
 id = 70
-form = "raw"
-sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
-reason = "Sources disagree: (256*a + b)*0.192 m/s^2 unsigned (blafusel, nefmoto-list); signed (kw1281test, klinekwp1281lib)."
+form = "word"
+signed = true
+scale = 0.192
+unit = "m/s^2"
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+disputed = "two sources read the word unsigned; identical below 32768"
 
 [[formula]]
 id = 71
@@ -694,9 +741,13 @@ sources = ["kw1281test", "klinekwp1281lib"]
 
 [[formula]]
 id = 81
-form = "raw"
+form = "word"
+signed = true
+scale = 0.04375
+unit = "deg"
+decimals = 2
 sources = ["kw1281test", "klinekwp1281lib", "vag-blocks"]
-reason = "Sources disagree: 0.04375 * the signed word, deg (kw1281test, klinekwp1281lib); 112*a + 0.436*b (vag-blocks, marked 'check formula')."
+disputed = "one source (vag-blocks) gives 112*a + 0.436*b, itself marked 'check formula'"
 
 [[formula]]
 id = 82
@@ -801,9 +852,13 @@ sources = ["kw1281test", "klinekwp1281lib"]
 
 [[formula]]
 id = 94
-form = "raw"
+form = "ab"
+center = 128
+scale = 0.1
+unit = "Nm"
+decimals = 1
 sources = ["kw1281test", "klinekwp1281lib", "vag-blocks"]
-reason = "Sources disagree: a*(b-128)*0.1 Nm (kw1281test, klinekwp1281lib); a*(b/50 - 1) (vag-blocks, marked 'check formula')."
+disputed = "one source (vag-blocks) gives a*(b/50 - 1), itself marked 'check formula'"
 
 [[formula]]
 id = 96

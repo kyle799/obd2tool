@@ -32,6 +32,7 @@ class Formula:
     texts: tuple[str, ...] = ()
     base: int = 16               # "bytes"
     note: str = ""
+    disputed: str = ""           # decoded, but the sources do not all agree: what the others say
     reason: str = ""             # "raw": why it is not decoded
 
     def value(self, a: int, b: int) -> float | str | None:
@@ -115,7 +116,7 @@ def load_table(text: str | None = None) -> Table:
                or any(s not in sources for s in f.sources) or f.high not in ("a", "b") or f.base not in (2, 16)
                or (f.form == "compare" and (f.test not in TESTS or len(f.texts) != 2))
                or (f.form == "linear" and not (f.ka or f.kb))
-               or (f.form == "raw") != bool(f.reason))
+               or (f.form == "raw") != bool(f.reason) or (f.form == "raw" and f.disputed))
         if bad:
             raise ValueError(f"Bad measuring block formula {f.id}")
         formulas[f.id] = f

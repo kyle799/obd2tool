@@ -75,7 +75,7 @@ def test_unknown_and_disputed_ids_are_shown_raw(table):
     unknown = table.decode(200, 0x01, 0x02)
     assert not unknown.decoded and unknown.formula is None and unknown.source == ""
     assert unknown.text() == "raw a=0x01 b=0x02 (no formula known)"
-    disputed = table.decode(49, 0x01, 0x02)      # the sources give two different scales
+    disputed = table.decode(45, 0x01, 0x02)      # the sources give two different scales
     assert not disputed.decoded and "disagree" in disputed.formula.reason
     assert disputed.text() == "raw a=0x01 b=0x02 (sources disagree or no form)"
 
@@ -93,8 +93,8 @@ def test_loader_refuses_bad_entries():
             blocks.load_table(src + bad)
 
 
-# id 1, id 5, id 49 (disputed) and id 200 (unknown); group 3 has two fields
-SIM_BLOCKS = {1: bytes.fromhex("01C864" "050A78" "310102" "C80102"), 3: bytes.fromhex("11534D" "A30905")}
+# id 1, id 5, id 45 (disputed) and id 200 (unknown); group 3 has two fields
+SIM_BLOCKS = {1: bytes.fromhex("01C864" "050A78" "2D0102" "C80102"), 3: bytes.fromhex("11534D" "A30905")}
 
 
 def modules():
@@ -123,7 +123,7 @@ def test_cli_blocks(sim_port, capsys):
     assert out[1].split() == ["1", "id", "1", "4000", "rpm", "formula", "from", "kw1281test", "(MIT),",
                               "unverified", "on", "a", "car"]
     assert "20.0 °C" in out[2] and out[2].endswith("formula from kw1281test (MIT), unverified on a car")
-    assert out[3].split() == ["3", "id", "49", "raw", "a=0x01", "b=0x02", "(sources", "disagree", "or", "no", "form)"]
+    assert out[3].split() == ["3", "id", "45", "raw", "a=0x01", "b=0x02", "(sources", "disagree", "or", "no", "form)"]
     assert out[4].split()[:3] == ["4", "id", "200"] and out[4].endswith("(no formula known)")
     assert out[5] == "tp20 01 group 003:" and "SM" in out[6] and "09:05" in out[7]
     assert out[8].startswith("tp20 01 group 002: refused:")
@@ -139,3 +139,18 @@ def test_cli_blocks_repeats_and_starts_a_session_when_refused(sim_port, capsys):
 def test_cli_blocks_refuses_a_group_out_of_range(sim_port, capsys):
     assert cli.main(["blocks", "--tp20", "01", "256"]) == 2
     assert "0 to 255" in capsys.readouterr().err
+
+
+def test_majority_formulas_are_decoded_and_marked(table):
+    air = table.decode(49, 40, 100)
+    assert air.decoded and air.value == pytest.approx(100.0) and air.formula.unit == "mg/h"
+    assert "divides by 4 instead of 40" in air.formula.disputed
+    assert table.decode(20, 100, 192).value == pytest.approx(50.0)
+    assert table.decode(53, 0, 128).value == pytest.approx(0.0, abs=0.01)
+    assert table.decode(67, 0xFF, 0xFF).value == pytest.approx(-2.5)
+    assert table.decode(44, 9, 5).text() == "09:05"
+    marked = sorted(f.id for f in table.formulas.values() if f.disputed)
+    assert marked == [8, 20, 25, 39, 44, 49, 53, 56, 57, 58, 66, 67, 68, 69, 70, 81, 94]
+    assert all(f.form != "raw" for f in table.formulas.values() if f.disputed)
+    still_raw = sorted(f.id for f in table.formulas.values() if f.form == "raw")
+    assert still_raw == [32, 37, 45, 46, 72, 127, 164]

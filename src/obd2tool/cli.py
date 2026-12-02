@@ -310,7 +310,8 @@ def cmd_blocks(s: Session) -> None:
                     continue
                 print(f"tp20 {s.args.tp20} group {group:03d}:" + ("" if fields else " (empty)"))
                 for i, v in enumerate(table.decode_block(fields), 1):
-                    mark = f"formula from {table.credit(v.source)}, unverified on a car" if v.decoded else ""
+                    mark = (f"formula from {table.credit(v.source)}, unverified on a car"
+                            + ("; SOURCES DISAGREE: " + v.formula.disputed if v.formula.disputed else "")) if v.decoded else ""
                     print(f"  {i}  id {v.formula_id:<3d}  {v.text():24}  {mark}".rstrip())
             n += 1
             wait_until = time.monotonic() + s.args.interval
