@@ -14,6 +14,7 @@
 | `--port DEV` | see `OBD2TOOL_PORT` | Serial device |
 | `--baud N` | try 38400, 115200, 9600, 230400, 500000 | Baud rate; the first that answers `ATI` with "ELM" is used |
 | `--replay FILE` | none | Use a transcript instead of an adapter |
+| `--sim` | off | Practice: the built-in made-up car (`sim.practice_car()`) instead of an adapter, new on every run. The data directory becomes its `sim` subfolder (approvals, run logs, snapshots, logs, provenance register), and the first line on stderr says it is the simulator. Not with `--replay` or `--port` (exit 2) |
 | `--record FILE` | none | Record the session to FILE, VIN redacted |
 | `baseline [--label NAME] [--uds11/--uds29/--tp20 RANGE]` | OBD ids only | `info`, `ecus --save`, `pids`, `dtc`, `modules --save` in one run; the snapshots go into the provenance register under NAME. Reads only |
 | `dtc` | - | MIL, stored/pending/permanent codes, freeze frame 0, readiness monitors per ECU (PID 01, ADR-0017) |
@@ -56,6 +57,6 @@
 | Variable | Default | Meaning |
 |---|---|---|
 | `DEVICE` | first entry in `/dev/serial/by-id/` | Adapter passed into the container as `/dev/obd` |
-| `ARGS` | `info` | Arguments to `obd2tool` for `make run` |
-| `DATA_DIR` | `~/.local/share/obd2tool` | Mounted at `/data` for logs and snapshots (`run`, `compare`, `provenance`) |
+| `ARGS` | `info` | Arguments to `obd2tool` for `make run`. For `make sim` (practice, no adapter): `baseline --label practice --uds11 700-7FF --tp20 01-7F` when not given |
+| `DATA_DIR` | `~/.local/share/obd2tool` | Mounted at `/data` for logs and snapshots (`run`, `sim`, `compare`, `provenance`); `make sim` writes only to its `sim` subfolder |
 | `IMAGE` | `obd2tool-dev` | Image name |

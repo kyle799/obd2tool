@@ -30,6 +30,7 @@ class UdsModule:
     rpm: int = 0                  # PID 0C
     vin: bytes = b""              # 09 02
     readiness: bytes = b""        # bytes B, C, D of PID 01 (monitors); empty: no answer to 01 01
+    advertise: bool = False       # list what it answers in the 01 00 and 09 00 bitmaps (else all zero, no 09 00)
     needs_extended: bool = False  # refuse 22 until 10 03
     locked: set[int] = field(default_factory=set)   # identifiers that want security access to be written
     outputs: dict[int, bytes] = field(default_factory=dict)    # controllable outputs: id -> the module's own state
@@ -42,8 +43,11 @@ class UdsModule:
     def handle_obd(self, req: bytes) -> bytes | None:
         """SAE J1979 broadcast requests, from the same made-up state."""
         two = lambda bit: b"".join(c[:2] for c, st in self.dtcs if st & bit)
-        if req == b"\x01\x00":
-            return b"\x41\x00\x00\x00\x00\x00"
+        if req == b"\x01\x00":      # PIDs 0C and 0D, and 01 when there is readiness
+            bits = (0x00180000 | (0x80000000 if self.readiness else 0)) if self.advertise else 0
+            return b"\x41\x00" + bits.to_bytes(4, "big")
+        if req == b"\x09\x00" and self.advertise and self.vin:
+            return b"\x49\x00\x40\x00\x00\x00"   # infotype 02
         if req == b"\x01\x01" and self.readiness:
             stored = len(two(0x08)) // 2
             return bytes([0x41, 0x01, (0x80 if stored else 0) | stored]) + self.readiness
@@ -285,3 +289,34 @@ class SimElm327:
             if not k & 0x2:           # this frame wants an ACK: wait for it
                 break
         return frames
+
+
+PRACTICE_VIN = b"SIMVIN00000000000"   # not a possible VIN: real ones never contain the letter I
+
+
+def practice_car() -> SimElm327:
+    """The made-up car behind `--sim` (docs/operations.md, "Practice without an adapter"). It models no
+    real vehicle: every identification value starts with "SIM", and the addresses, identifiers and codes
+    follow the examples in the docs, not any car. A new one is made for every run."""
+    engine = UdsModule(
+        0x7E0, 0x7E8, obd=True, advertise=True, vin=PRACTICE_VIN,
+        readiness=bytes.fromhex("076504"),     # spark ignition, 7 monitors, one not complete
+        dtcs=[(bytes.fromhex("013300"), 0x0C), (bytes.fromhex("030100"), 0x04)],   # one stored, both pending
+        dids={0xF187: b"SIM-ENGINE-0001", 0xF189: b"SIM-SW-0001", 0xF18C: b"SIM-SERIAL-0001",
+              0xF190: PRACTICE_VIN, 0xF197: b"SIM PRACTICE ENGINE",
+              0x0600: bytes.fromhex("0A0B0C"), 0x0601: b"\x01", 0x0602: b"\x00\x10"},
+        locked={0x0601},                       # refuses a write: wants security access
+        outputs={0x0100: b"\x00"}, routines={0x0203: b"\x00\x2a"})
+    gateway = UdsModule(
+        0x710, 0x718, dtcs=[(bytes.fromhex("C10000"), 0x08)],
+        dids={0xF187: b"SIM-GATEWAY-0001", 0xF189: b"SIM-SW-0002", 0xF197: b"SIM PRACTICE GATEWAY",
+              0x0600: b"\x01\x02"})
+    tp_engine = Tp20Module(
+        0x01, 0x740, ident=b"SIM-TP-ENGINE-01" + bytes(10) + b"SIM PRACTICE ENGINE",
+        dtcs=[(60001, 0x23), (60002, 0x35)], blocks={0x01: bytes.fromhex("01C8640732FF")},
+        functions=bytes.fromhex("010601070118"))
+    tp_body = Tp20Module(                      # refuses reads until the 10 89 session
+        0x17, 0x741, ident=b"SIM-TP-BODY-17  " + bytes(10) + b"SIM PRACTICE BODY", needs_session=True,
+        dtcs=[(60003, 0x23)], blocks={0x01: bytes.fromhex("0100000100FF")},
+        functions=bytes.fromhex("01060118"))
+    return SimElm327([engine, gateway], [tp_engine, tp_body])
