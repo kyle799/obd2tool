@@ -288,8 +288,8 @@ def cmd_clear_codes(s: Session) -> None:
         grant = approvals.Approvals().require("clear-codes", vehicle, hours=a.hours)
         log = writes.run_log("clear-codes")
         try:
-            log.write({"capability": "clear-codes", "vehicle": vehicle, "target": where, "parked": parked,
-                       "before": before})
+            log.write({"capability": "clear-codes", "vehicle": vehicle, "approval": grant.source, "target": where,
+                       "parked": parked, "before": before})
             if ch:
                 writes.clear_kwp(ch, grant)
                 confirmed = True
@@ -312,6 +312,63 @@ def cmd_clear_codes(s: Session) -> None:
             ch.close()
 
 
+def _vehicle(s: Session) -> str:
+    return approvals.vehicle_key(next(iter(sorted(obd.read_vin(s.link).values())), None))
+
+
+def cmd_approve(s: Session) -> None:
+    """Record the owner's approval of a capability on the connected vehicle (ADR-0011, ADR-0013)."""
+    a = s.args
+    store, vehicle = approvals.Approvals(), _vehicle(s)
+    if a.owner_said is None:
+        grant = store.require(a.capability, vehicle, hours=a.hours)
+    elif not a.owner_said.strip():
+        raise Obd2ToolError("--owner-said needs the owner's own words.")
+    else:
+        grant = store.grant(a.capability, vehicle, a.hours, f"relayed: {a.owner_said.strip()}")
+    print(f"'{grant.capability}' approved on vehicle {vehicle} until "
+          f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(grant.expires))} ({grant.source})")
+
+
+def cmd_write_did(s: Session) -> None:
+    """Write one UDS data identifier in one module (ADR-0014): old value read, shown and saved first; read
+    back after. Needs the session approval for `coding`."""
+    a = s.args
+    cap = safety.WRITE_CAPABILITIES["coding"]
+    target, did, value = _target(s), int(a.did, 16), bytes.fromhex(a.value)
+    parked = writes.check_parked(s.link, allow_idle=a.idle, assume_parked=a.parked)
+    vehicle = _vehicle(s)
+    if a.extended:
+        uds.extended_session(s.link, target)
+    old = uds.read_did(s.link, target, did)
+    if old is None:
+        raise Obd2ToolError(f"Module {target} didn't answer for {did:04X}; nothing was sent.")
+    show = lambda b: b.hex(" ").upper()
+    print(f"Write {did:04X} in module {target}. Vehicle: {parked}.")
+    print(f"  now: {show(old)}\n  new: {show(value)}")
+    print(f"Lasting effect: {cap.lasting}")
+    if old == value:
+        print("Already that value; nothing was sent.")
+        return
+    grant = approvals.Approvals().require("coding", vehicle, hours=a.hours)
+    log = writes.run_log("coding")
+    try:
+        log.write({"capability": "coding", "vehicle": vehicle, "approval": grant.source, "target": str(target),
+                   "parked": parked, "did": f"{did:04X}", "before": show(old), "new": show(value)})
+        try:
+            after = writes.write_did(s.link, target, did, value, old, grant)
+        except Exception as e:
+            log.write({"error": str(e)})
+            raise
+        log.write({"after": show(after) if after is not None else None, "verified": after == value})
+    finally:
+        log.close()
+    print(f"  read back: {show(after) if after is not None else '(no answer)'}"
+          f"  {'OK' if after == value else 'DOES NOT MATCH the new value'}")
+    print(f"To undo: write-did --tx {a.tx} {did:04X} {old.hex().upper()}")
+    print(f"Run log: {log.path}", file=sys.stderr)
+
+
 def cmd_approvals(args: argparse.Namespace) -> int:
     store = approvals.Approvals()
     if args.revoke:
@@ -319,7 +376,7 @@ def cmd_approvals(args: argparse.Namespace) -> int:
         return 0
     grants = store.active()
     for g in grants:
-        print(f"{g.capability:16} vehicle {g.vehicle}  until {time.strftime('%Y-%m-%d %H:%M', time.localtime(g.expires))}")
+        print(f"{g.capability:16} vehicle {g.vehicle}  until {time.strftime('%Y-%m-%d %H:%M', time.localtime(g.expires))}  ({g.source})")
     if not grants:
         print("No approvals in force.")
     return 0
@@ -356,7 +413,7 @@ def cmd_ports(_args: argparse.Namespace) -> None:
     print("\n".join(f"{p} -> {os.path.realpath(p)}" for p in ports) or "No USB serial devices found.")
 
 
-WRITE_COMMANDS = {"clear-codes": cmd_clear_codes}
+WRITE_COMMANDS = {"clear-codes": cmd_clear_codes, "write-did": cmd_write_did, "approve": cmd_approve}
 COMMANDS = {**WRITE_COMMANDS, "modules": cmd_modules, "module-dtc": cmd_module_dtc, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
 
 
@@ -394,6 +451,20 @@ def build_parser() -> argparse.ArgumentParser:
     clr.add_argument("--idle", action="store_true", help="allow the engine to be idling")
     clr.add_argument("--parked", action="store_true", help="no ECU reports speed (bench): the owner says it is parked")
     clr.add_argument("--hours", type=float, default=approvals.DEFAULT_HOURS, help="how long a new approval lasts (default 2)")
+    wd = sub.add_parser("write-did", help="write one UDS data identifier in one module (needs approval)")
+    wd.add_argument("--tx", required=True)
+    wd.add_argument("--rx")
+    wd.add_argument("did", help="identifier, hex, e.g. 0600")
+    wd.add_argument("value", help="new value, hex, same length as the current one")
+    wd.add_argument("--extended", action="store_true", help="start an extended session (10 03) first")
+    for w in (wd,):
+        w.add_argument("--idle", action="store_true", help="allow the engine to be idling")
+        w.add_argument("--parked", action="store_true", help="no ECU reports speed (bench): the owner says it is parked")
+        w.add_argument("--hours", type=float, default=approvals.DEFAULT_HOURS, help="how long a new approval lasts (default 2)")
+    ap = sub.add_parser("approve", help="record the owner's approval of a capability on the connected vehicle")
+    ap.add_argument("capability", choices=sorted(safety.WRITE_CAPABILITIES))
+    ap.add_argument("--hours", type=float, default=approvals.DEFAULT_HOURS)
+    ap.add_argument("--owner-said", metavar="TEXT", help="the owner's own words approving it, when relayed by an agent (ADR-0013)")
     apr = sub.add_parser("approvals", help="list the approvals in force (offline)")
     apr.add_argument("--revoke", action="store_true", help="revoke them all")
     didp.add_argument("dids", nargs="+", help="names from data/iso14229_identification.toml or hex, e.g. F187")

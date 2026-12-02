@@ -30,6 +30,7 @@ class UdsModule:
     rpm: int = 0                  # PID 0C
     vin: bytes = b""              # 09 02
     needs_extended: bool = False  # refuse 22 until 10 03
+    locked: set[int] = field(default_factory=set)   # identifiers that want security access to be written
     extended: bool = False
 
     def handle_obd(self, req: bytes) -> bytes | None:
@@ -61,6 +62,14 @@ class UdsModule:
         if sid == 0x14 and req[1:] == b"\xff\xff\xff":
             self.dtcs.clear()
             return b"\x54"
+        if sid == 0x2E and len(req) > 3:
+            did = int.from_bytes(req[1:3], "big")
+            if did not in self.dids:
+                return b"\x7f\x2e\x31"
+            if did in self.locked:
+                return b"\x7f\x2e\x33"
+            self.dids[did] = req[3:]
+            return b"\x6e" + req[1:3]
         if sid == 0x22 and self.needs_extended and not self.extended:
             return b"\x7f\x22\x7f"
         if sid == 0x22 and len(req) == 3:

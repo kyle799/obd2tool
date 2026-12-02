@@ -25,13 +25,16 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 ## At the car: changes (ADR-0011)
 
 Parked, engine off (or `--idle` where the operation allows it). The first change of a kind on a vehicle asks
-for approval at the terminal; it then holds for two hours on that vehicle.
+for approval at the terminal; it then holds for two hours on that vehicle. From a phone: tell the agent what
+to do; it records your words with `approve` and runs the change (ADR-0013).
 
 | Step | Command |
 |---|---|
 | See the codes and freeze frame first | `make run ARGS="dtc"` |
 | Clear the emissions ECUs' codes | `make run ARGS="clear-codes"` |
 | Clear one module's codes | `make run ARGS="clear-codes --tx 7E0"` or `clear-codes --tp20 01` |
+| Approve ahead of time | `make run ARGS="approve coding"` |
+| Change one UDS identifier (coding) | `make run ARGS="write-did --tx 7E0 0600 0A0BFF"`: shows now and new, reads back, prints the undo command |
 | See or end the approvals in force | `make run ARGS="approvals"`, `approvals --revoke` |
 | What was done | `~/.local/share/obd2tool/runs/*.jsonl` |
 

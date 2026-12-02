@@ -32,5 +32,7 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0008](0008-manufacturer-reads.md) | Manufacturer reads: UDS and VW TP2.0/KWP2000 services and the adapter commands they need | Accepted; amended by ADR-0010 |
 | [0009](0009-plan-format.md) | Plan format: canonical JSON, a SHA-256 digest, and a confirmation bound to plan, target and session (W2 only since ADR-0011) | Proposed |
 | [0010](0010-diagnostic-sessions-as-reads.md) | Starting a standard or extended diagnostic session is part of a read | Accepted |
-| [0011](0011-session-approval.md) | Everyday changes are approved once per session; hashed plans are for programming only | Accepted |
+| [0011](0011-session-approval.md) | Everyday changes are approved once per session; hashed plans are for programming only | Accepted; amended by ADR-0013 |
 | [0012](0012-clear-codes.md) | Clearing trouble codes (RO-1), the first registered capability | Accepted |
+| [0013](0013-relayed-approval.md) | The owner can give a session approval through an agent | Accepted |
+| [0014](0014-coding-write-did.md) | Coding, first part: writing one UDS data identifier (RO-4) | Accepted |

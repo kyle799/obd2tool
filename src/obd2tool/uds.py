@@ -84,6 +84,12 @@ def clear_dtcs(link: ObdLink, target: Target, grant) -> bool:
     return _answer(link.uds(target, b"\x14\xff\xff\xff", timeout_ms=2000, grant=grant), 0x14) is not None
 
 
+def write_did(link: ObdLink, target: Target, did: int, value: bytes, grant) -> bool:
+    """WriteDataByIdentifier 2E (ADR-0014). True if the module confirmed; raises NegativeResponse."""
+    request = bytes([0x2E, did >> 8, did & 0xFF]) + value
+    return _answer(link.uds(target, request, timeout_ms=2000, grant=grant), 0x2E, did.to_bytes(2, "big")) is not None
+
+
 def read_did(link: ObdLink, target: Target, did: int) -> bytes | None:
     """The value of one data identifier; None if the module didn't answer. Raises NegativeResponse
     (requestOutOfRange: the module doesn't have it)."""

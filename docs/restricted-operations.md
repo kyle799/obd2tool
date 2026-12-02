@@ -3,7 +3,7 @@
 Each operation that is not a plain read, on its own: its class and gate (ADR-0007 section 2), why it's
 restricted and what applies. A restriction covers only the operation named; it does not stop work on the
 general-purpose code under it. Changing an entry needs the owner's OK. Built so far: RO-1 (clear codes,
-ADR-0012). Updated 2026-12-02.
+ADR-0012) and the UDS part of RO-4 (`write-did`, ADR-0014). Updated 2026-12-02.
 
 "Can be authorized" means: for W1, once its capability ADR is accepted and the owner has approved that
 capability on that vehicle for the session (ADR-0011); for W2, once its capability ADR, a hashed plan and a

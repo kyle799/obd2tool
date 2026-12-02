@@ -88,8 +88,22 @@ def test_a_grant_covers_only_its_capabilitys_exact_requests(protocol, payload):
         check(bytes.fromhex(payload), grant())
 
 
-def test_only_clear_codes_is_registered():
-    assert set(safety.WRITE_CAPABILITIES) == {"clear-codes"}
+def test_registered_capabilities():
+    assert set(safety.WRITE_CAPABILITIES) == {"clear-codes", "coding"}
+
+
+@pytest.mark.parametrize("payload, ok", [("2E060001", True), ("2E0600010203", True), ("2E0600", False),
+                                         ("2EF19000", False), ("2EF18711", False), ("2EF1A001", True),
+                                         ("14FFFFFF", False), ("3101FF00", False), ("2701", False)])
+def test_coding_grant_covers_write_did_but_not_identification(payload, ok):
+    data = bytes.fromhex(payload)
+    if ok:
+        safety.check_uds_request(data, grant("coding"))
+    else:
+        with pytest.raises(WriteBlocked):
+            safety.check_uds_request(data, grant("coding"))
+    with pytest.raises(WriteBlocked):
+        safety.check_uds_request(data, grant("clear-codes") if payload != "14FFFFFF" else None)
 
 
 def test_clear_without_a_grant_never_reaches_the_adapter():
@@ -222,3 +236,65 @@ def test_clear_codes_command_refuses_a_moving_vehicle_before_asking(car, monkeyp
     car.uds[0].speed = 12
     assert cli.main(["clear-codes"]) == 2
     assert asked == [] and "04" not in car.sent and "moving" in capsys.readouterr().err
+
+
+# --- relayed approval (ADR-0013) ---
+
+def test_relayed_approval_keeps_the_owners_words_and_replaces_the_old_grant(tmp_path):
+    store = approvals.Approvals(tmp_path / "a.json")
+    store.grant("coding", "car-a", 1, "relayed: yes, code the Q7")
+    g = store.grant("coding", "car-a", 99, "relayed: again", now=1000.0)
+    assert [x.source for x in store.active(1001.0)] == ["relayed: again"]
+    assert g.expires == 1000.0 + approvals.MAX_HOURS * 3600
+    with pytest.raises(WriteBlocked):
+        store.grant("flash", "car-a", 1, "relayed: x")
+
+
+def test_approve_command_relayed_then_change_runs_without_a_terminal(car, monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr("sys.stdin", open("/dev/null"))
+    assert cli.main(["clear-codes"]) == 2 and len(car.uds[0].dtcs) == 2      # no approval, no terminal
+    assert cli.main(["approve", "clear-codes", "--owner-said", " "]) == 2
+    assert cli.main(["approve", "clear-codes", "--owner-said", "clear the codes on the test car"]) == 0
+    assert "relayed: clear the codes on the test car" in capsys.readouterr().out
+    assert cli.main(["clear-codes"]) == 0 and car.uds[0].dtcs == []
+    log = next((tmp_path / "runs").glob("*-clear-codes.jsonl")).read_text()
+    assert "relayed: clear the codes on the test car" in log
+    assert cli.main(["write-did", "--tx", "7E0", "0600", "01"]) == 2          # coding was not approved
+
+
+# --- write-did (ADR-0014) ---
+
+@pytest.fixture
+def coded(car):
+    car.uds[0].dids.update({0x0600: bytes.fromhex("0A0B0C"), 0x0601: b"\x01"})
+    car.uds[0].locked = {0x0601}
+    return car
+
+
+def test_write_did_shows_saves_writes_reads_back_and_can_be_undone(coded, monkeypatch, capsys, tmp_path):
+    asked = answer(monkeypatch, "y")
+    assert cli.main(["write-did", "--tx", "7E0", "0600", "0A0BFF"]) == 0
+    out = capsys.readouterr().out
+    assert "now: 0A 0B 0C" in out and "new: 0A 0B FF" in out and "read back: 0A 0B FF  OK" in out
+    assert "To undo: write-did --tx 7E0 0600 0A0B0C" in out and coded.uds[0].dids[0x0600] == bytes.fromhex("0A0BFF")
+    records = [json.loads(x) for x in next((tmp_path / "runs").glob("*-coding.jsonl")).read_text().splitlines()]
+    assert records[0]["before"] == "0A 0B 0C" and records[1] == {**records[1], "after": "0A 0B FF", "verified": True}
+    assert cli.main(["write-did", "--tx", "7E0", "0600", "0A0B0C"]) == 0 and len(asked) == 1
+    assert coded.uds[0].dids[0x0600] == bytes.fromhex("0A0B0C")
+
+
+def test_write_did_refusals(coded, monkeypatch, capsys):
+    asked = answer(monkeypatch, "y")
+    sent = lambda: [c for c in coded.sent if c.startswith("2E")]
+    assert cli.main(["write-did", "--tx", "7E0", "0600", "0A0B0C"]) == 0      # already that value
+    assert "nothing was sent" in capsys.readouterr().out and asked == [] and sent() == []
+    assert cli.main(["write-did", "--tx", "7E0", "0600", "0A"]) == 2          # wrong length
+    assert "Nothing was sent" in capsys.readouterr().err and sent() == []
+    assert cli.main(["write-did", "--tx", "7E0", "F190", "00" * 17]) == 2     # no answer for it here
+    coded.uds[0].dids[0xF190] = b"REDACTED000000000"
+    assert cli.main(["write-did", "--tx", "7E0", "F190", "00" * 17]) == 2     # identification: not coding
+    assert sent() == [] and coded.uds[0].dids[0xF190] == b"REDACTED000000000"
+    assert cli.main(["write-did", "--tx", "7E0", "0601", "02"]) == 2          # module wants security access
+    assert "security access" in capsys.readouterr().err and coded.uds[0].dids[0x0601] == b"\x01"
+    coded.uds[0].speed = 5
+    assert cli.main(["write-did", "--tx", "7E0", "0600", "000000"]) == 2 and "moving" in capsys.readouterr().err

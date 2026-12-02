@@ -59,6 +59,21 @@ def clear_uds(link: ObdLink, target: Target, grant: Grant) -> bool:
     return uds.clear_dtcs(link, target, grant)
 
 
+def write_did(link: ObdLink, target: Target, did: int, value: bytes, old: bytes, grant: Grant) -> bytes | None:
+    """Write one identifier and read it back (ADR-0014). `old` is the value read just before, already
+    shown and logged by the caller. Returns the value read back."""
+    if len(value) != len(old):
+        raise WriteBlocked(f"The new value is {len(value)} bytes; the module holds {len(old)}. Nothing was sent.")
+    try:
+        uds.write_did(link, target, did, value, grant)
+    except uds.NegativeResponse as e:
+        if e.code in (0x33, 0x34):
+            raise WriteBlocked(f"The module wants security access for {did:04X} ({e}). That is decided per "
+                               "module (ADR-0011); nothing was changed.") from e
+        raise
+    return uds.read_did(link, target, did)
+
+
 def kwp_codes(ch: Tp20) -> list[dict]:
     return [{"code": c.code, "status": c.status} for c in kwp.with_session(ch, kwp.read_dtcs)]
 

@@ -12,7 +12,7 @@ Changing a list needs a new ADR and a test (see CLAUDE.md).
 
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from obd2tool.errors import WriteBlocked
 
@@ -129,6 +129,7 @@ class WriteCapability:
     effect: str
     lasting: str
     requests: dict[str, frozenset[bytes]]
+    patterns: dict[str, tuple[re.Pattern, ...]] = field(default_factory=dict)  # over the request as hex
 
 
 WRITE_CAPABILITIES = {
@@ -140,6 +141,13 @@ WRITE_CAPABILITIES = {
         "the drive cycles complete. Permanent codes stay until the fault is gone.",
         {"obd": frozenset({b"\x04"}), "uds": frozenset({b"\x14\xff\xff\xff"}),
          "kwp": frozenset({b"\x14\xff\x00"})}),
+    # ADR-0014. UDS WriteDataByIdentifier to one module. Identifiers F180-F19F (ISO 14229-1: VIN, serial
+    # and part numbers, software identification) are not coding and are left out (RO-6 is separate).
+    "coding": WriteCapability(
+        "coding", "RO-4", "Writes one data identifier (coding or adaptation value) in one module",
+        "The module behaves differently until the old value is written back. The old value is saved in "
+        "the run log first.",
+        {}, {"uds": (re.compile(r"2E(?!F1[89])[0-9A-F]{4}(?:[0-9A-F]{2})+"),)}),
 }
 
 
@@ -150,13 +158,17 @@ class Grant:
     capability: str
     vehicle: str
     expires: float
+    source: str = "terminal"   # or "relayed: <the owner's words>" (ADR-0013)
 
 
 def _granted(grant: Grant | None, protocol: str, payload: bytes) -> bool:
     if grant is None or time.time() >= grant.expires:
         return False
     cap = WRITE_CAPABILITIES.get(grant.capability)
-    return cap is not None and payload in cap.requests.get(protocol, ())
+    if cap is None:
+        return False
+    text = payload.hex().upper()
+    return payload in cap.requests.get(protocol, ()) or any(p.fullmatch(text) for p in cap.patterns.get(protocol, ()))
 
 
 def check_obd_request(service: int, data: bytes = b"", grant: Grant | None = None) -> None:

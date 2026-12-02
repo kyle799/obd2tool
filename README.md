@@ -5,8 +5,9 @@
   ([ADR-0002](docs/adr/0002-read-only-by-default.md)); changes need the owner's approval of a capability for the
   session ([ADR-0011](docs/adr/0011-session-approval.md)).
 - **CLI** (`obd2tool`): `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`; module reads `modules`,
-  `module-dtc`, `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); the first change, `clear-codes`
-  ([ADR-0012](docs/adr/0012-clear-codes.md)); offline `compare`, `plan` and `approvals`.
+  `module-dtc`, `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); changes `clear-codes`
+  ([ADR-0012](docs/adr/0012-clear-codes.md)) and `write-did` ([ADR-0014](docs/adr/0014-coding-write-did.md));
+  `approve`; offline `compare`, `plan` and `approvals`.
 - **Manufacturer reads**: UDS on 11 and 29-bit ids, KWP2000 over VW TP2.0; module discovery and
   identification. A simulated adapter with simulated modules (`sim.py`) runs them in tests.
 - **Planned** ([ADR-0007](docs/adr/0007-diagnostic-and-programming-architecture.md)): coding and adaptations,
@@ -31,11 +32,11 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-02): 243 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-02): 256 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 Nothing has run on a car yet: the adapter arrives 2026-12-03. Only CAN is handled. ADR-0007 and
-ADR-0008 are Accepted. One change is built, on the simulator only: `clear-codes`, under a session approval
-(ADR-0011, ADR-0012). ADR-0009 (the plan format for programming) is Proposed; nothing programs. See [docs/status.md](docs/status.md).
+ADR-0008 are Accepted. Two changes are built, on the simulator only: `clear-codes` and `write-did`, under a session
+approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0014). ADR-0009 (the plan format for programming) is Proposed; nothing programs. See [docs/status.md](docs/status.md).
 
 ## Where to go
 
@@ -49,6 +50,7 @@ ADR-0008 are Accepted. One change is built, on the simulator only: `clear-codes`
 | Identify a car's ECUs | `make run ARGS="ecus --save"` |
 | Find and identify modules (UDS, VW TP2.0) | `make run ARGS="modules"`; options in [docs/operations.md](docs/operations.md) |
 | Clear trouble codes | `make run ARGS="clear-codes"` ([docs/operations.md](docs/operations.md)); asks for approval once per session |
+| Change a coding value (UDS) | `make run ARGS="write-did --tx 7E0 DID VALUE"` |
 | Check a plan file | `obd2tool plan FILE` ([ADR-0009](docs/adr/0009-plan-format.md)); offline |
 | See what changed between two snapshots | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` |
 | Know what may never be built, and why | [docs/restricted-operations.md](docs/restricted-operations.md) |
