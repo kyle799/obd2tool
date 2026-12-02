@@ -1,0 +1,31 @@
+# Vehicle profile (ADR-0019). Only what docs/vehicles.md states; add rows as they are read from the car.
+# Every row needs `source` (the car + date, the owner + date, or a citation) and `verified` (true only if
+# read from the car or confirmed by the owner). Never a VIN, plate or location: the repo is public.
+# Tables: [vehicle], [[fact]], [[module]], [[identifier]], [[output]], [[routine]], [[security_access]].
+
+[vehicle]
+slug = "audi-q5-2011"
+name = "2011 Audi Q5"
+make = "Audi"
+model = "Q5"
+year = 2011
+source = "the owner, 2026-12-02 (docs/vehicles.md)"
+verified = true
+
+[[fact]]
+about = "engine"
+text = "Unknown: read from the car"
+source = "docs/vehicles.md"
+verified = false
+
+[[fact]]
+about = "module protocols"
+text = "Protocol per module: unknown"
+source = "docs/vehicles.md"
+verified = false
+
+[[fact]]
+about = "obd-ii with the vLinker FS"
+text = "Generic OBD-II expected; verify"
+source = "docs/vehicles.md (expectation, not read from the car)"
+verified = false

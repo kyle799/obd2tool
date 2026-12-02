@@ -1,0 +1,31 @@
+# Vehicle profile (ADR-0019). Only what docs/vehicles.md states; add rows as they are read from the car.
+# Every row needs `source` (the car + date, the owner + date, or a citation) and `verified` (true only if
+# read from the car or confirmed by the owner). Never a VIN, plate or location: the repo is public.
+# Tables: [vehicle], [[fact]], [[module]], [[identifier]], [[output]], [[routine]], [[security_access]].
+
+[vehicle]
+slug = "ford-bronco-ii-1987"
+name = "1987 Ford Bronco II, manual"
+make = "Ford"
+model = "Bronco II"
+year = 1987
+source = "the owner (docs/vehicles.md)"
+verified = true
+
+[[fact]]
+about = "engine control"
+text = "Ford EEC-IV, no OBD-II port"
+source = "the owner (docs/vehicles.md)"
+verified = true
+
+[[fact]]
+about = "condition"
+text = "Doesn't start; fuel pressure good, likely no spark (as recorded 2026-12-02)"
+source = "the owner (docs/vehicles.md)"
+verified = true
+
+[[fact]]
+about = "obd-ii with the vLinker FS"
+text = "No. EEC-IV has its own self-test connector that flashes codes; a later, separate feature"
+source = "docs/vehicles.md (no source given there)"
+verified = false

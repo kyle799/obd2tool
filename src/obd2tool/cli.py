@@ -7,7 +7,7 @@ import os
 import sys
 import time
 
-from obd2tool import __version__, approvals, discovery, kwp, obd, plan, safety, snapshots, uds, writes
+from obd2tool import __version__, approvals, discovery, kwp, obd, plan, profiles, safety, snapshots, uds, writes
 from obd2tool.elm327 import Elm327Link
 from obd2tool.errors import LinkError, Obd2ToolError
 from obd2tool.link import Target
@@ -195,6 +195,14 @@ def _target(s: Session) -> Target:
     return Target(tx, int(s.args.rx, 16)) if s.args.rx else Target.from_tx(tx)
 
 
+def _meaning(s: Session, kind: str, number: int) -> None:
+    """With `--vehicle NAME`: print what the profile says the identifier, output or routine is (ADR-0019).
+    Information only; it changes nothing that is sent."""
+    profile = getattr(s.args, "profile", None)
+    if profile:
+        print(profile.describe(kind, int(s.args.tx, 16), number))
+
+
 def cmd_modules(s: Session) -> None:
     a = s.args
     dids = [d for d in uds.load_dids() if d.default]
@@ -275,6 +283,7 @@ def cmd_did(s: Session) -> None:
             continue
         shown = "(no answer)" if value is None else ("(present, not shown)" if d and d.vin else uds.text(value))
         print(f"{did:04X}  {d.name if d else '-':24} {shown}")
+        _meaning(s, "identifier", did)
 
 
 def cmd_clear_codes(s: Session) -> None:
@@ -358,6 +367,7 @@ def cmd_write_did(s: Session) -> None:
         raise Obd2ToolError(f"Module {target} didn't answer for {did:04X}; nothing was sent.")
     show = lambda b: b.hex(" ").upper()
     print(f"Write {did:04X} in module {target}. Vehicle: {parked}.")
+    _meaning(s, "identifier", did)
     print(f"  now: {show(old)}\n  new: {show(value)}")
     print(f"Lasting effect: {cap.lasting}")
     if old == value:
@@ -422,6 +432,7 @@ def cmd_io_control(s: Session) -> None:
         log.write({"during": _hex(during), "after": _hex(after)})
         print(f"  while driven: {_hex(during)}\n  control returned, module reports: {_hex(after)}")
 
+    _meaning(s, "output", did)
     _change(s, "active-test", f"Drive output {did:04X} of module {target} to {_hex(state)} for {seconds:g} s, "
             "then return control", {"target": str(target), "did": f"{did:04X}", "state": _hex(state),
                                     "seconds": seconds}, run)
@@ -440,6 +451,7 @@ def cmd_routine(s: Session) -> None:
         log.write({"answer": _hex(answer)})
         print(f"  module answered: {_hex(answer)}")
 
+    _meaning(s, "routine", rid)
     _change(s, "active-test", f"Routine {rid:04X} in module {target}: {a.action}"
             + (f" with {_hex(data)}" if data else ""),
             {"target": str(target), "routine": f"{rid:04X}", "action": a.action, "data": _hex(data)}, run)
@@ -482,6 +494,35 @@ def cmd_plan(args: argparse.Namespace) -> int:
         return 1
     print("\n".join(plan.describe(doc)))
     return 0
+
+
+def cmd_profile(args: argparse.Namespace) -> int:
+    """Vehicle profiles (ADR-0019): list, show one, check them all. Offline; sends nothing."""
+    try:
+        if args.action == "show":
+            print(profiles.load(args.name).show())
+            return 0
+        if args.action == "list":
+            for name in profiles.names():
+                try:
+                    print(f"{name:24} {profiles.load(name).name}")
+                except profiles.ProfileError:
+                    print(f"{name:24} NOT VALID (see `profile check`)")
+            return 0
+        results = profiles.check_all()
+        for path in args.files:
+            try:
+                with open(path, encoding="utf-8") as f:
+                    profiles.parse(f.read(), os.path.basename(path).removesuffix(".toml"))
+                results[path] = []
+            except profiles.ProfileError as e:
+                results[path] = e.errors
+    except (OSError, Obd2ToolError) as e:
+        print(f"obd2tool: {e}", file=sys.stderr)
+        return 2
+    for name, errors in results.items():
+        print(f"{name}: " + (f"not valid ({len(errors)})" if errors else "ok"), *[f"  {e}" for e in errors], sep="\n")
+    return 1 if any(results.values()) else 0
 
 
 def cmd_ports(_args: argparse.Namespace) -> None:
@@ -562,6 +603,15 @@ def build_parser() -> argparse.ArgumentParser:
     cmp = sub.add_parser("compare", help="differences between two `ecus --save` snapshots (offline)")
     cmp.add_argument("old")
     cmp.add_argument("new")
+    pr = sub.add_parser("profile", help="vehicle profiles: what is known about each vehicle (offline)")
+    prsub = pr.add_subparsers(dest="action", required=True)
+    prsub.add_parser("list", help="the profiles")
+    prsub.add_parser("show", help="one profile, each row with its source").add_argument("name")
+    prsub.add_parser("check", help="validate every profile; exit 1 if one is not valid").add_argument(
+        "files", nargs="*", help="also check these profile files (a draft, before it is added)")
+    for w in (didp, wd, io, rt):
+        w.add_argument("--vehicle", metavar="NAME", help="a vehicle profile (see `profile list`): print what it "
+                       "says the identifier means; changes nothing that is sent")
     pl = sub.add_parser("plan", help="check and show a plan file (offline; nothing is sent or run)")
     pl.add_argument("file")
     sub.add_parser("dtc", help="stored, pending and permanent codes, and the freeze frame")
@@ -584,8 +634,12 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_approvals(args)
     if args.command == "plan":
         return cmd_plan(args)
+    if args.command == "profile":
+        return cmd_profile(args)
     session = None
     try:
+        if getattr(args, "vehicle", None):
+            args.profile = profiles.load(args.vehicle)
         session = Session(args)
         COMMANDS[args.command](session)
         return 0
