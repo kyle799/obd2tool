@@ -18,6 +18,8 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 5g. VW/Audi: what one module supports | `make run ARGS="module-functions --tp20 01"`; note the raw answer in docs/vehicles.md |
 | 5f. One module's codes or identifiers | `make run ARGS="module-dtc --tx 7E0"`, `module-dtc --tp20 01`, `did --tx 7E0 F187 F189` |
 | 5b. Later visits: what changed since the baseline | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` (no adapter needed) |
+| 5h. Add the new snapshots to the register | `make provenance ARGS="add /data/snapshots/NEW-ecus.json /data/snapshots/NEW-modules.json --label q7"`, then `ARGS="show"` (no adapter needed) |
+| 5i. Say where a module came from | `make provenance ARGS="set-origin --label q7 7E8 original --note 'build sheet'"`. Ids with a space need quotes: `'tp20 01'` |
 | 6. Codes and freeze frame | `make run ARGS="dtc"` |
 | 7. Start the engine, idle; live values | `make run ARGS="live"` |
 | 8. Log a few minutes | `make run ARGS="log --count 120"` |

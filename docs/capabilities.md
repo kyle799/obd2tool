@@ -34,7 +34,8 @@ A read that needs a new service or adapter command on the read allowlists also n
 | Ram module reads behind the gateway | Not researched (docs/access-methods.md, F9) | None | `makes/stellantis` | First Ram session, reads only |
 | Ford EEC-IV self-test codes | Not researched | None | separate link | Its own ADR |
 | Module dependency analysis, configuration research | Unsupported: needs manufacturer reads | None | `makes/*`, profiles | Manufacturer reads |
-| Provenance register | Unsupported: snapshots and the VIN flag exist; the register doesn't | None | store | Roadmap phase 1 |
+| Provenance register | Supported (synthetic snapshots): `provenance` | None | `provenance.py` | First snapshots from the cars |
+| Vehicle profiles | Supported: five starter profiles, no module facts yet | None | `profiles.py`, `data/vehicles/` | Fill in from the cars |
 | Rebuild and maintenance counters kept by the tool | Unsupported: not built | None | store | Roadmap phase 5 |
 | Firmware analysis (image structure, checksums, CVN, diff) | Unsupported: not built | None | analysis | Any time: offline |
 | Configuration management (decode, diff, version coding data) | Unsupported: not built | None | config | With coding reads |

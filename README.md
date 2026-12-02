@@ -8,7 +8,8 @@
   `module-dtc`, `module-functions`, `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); changes `clear-codes`
   ([ADR-0012](docs/adr/0012-clear-codes.md)) `write-did` ([ADR-0014](docs/adr/0014-coding-write-did.md)), `io-control` and `routine`
   ([ADR-0015](docs/adr/0015-active-tests.md));
-  `approve`; offline `compare`, `plan` and `approvals`.
+  `approve`; offline `compare`, `plan`, `approvals`, `provenance`
+  ([ADR-0018](docs/adr/0018-provenance-register.md)) and `profile` ([ADR-0019](docs/adr/0019-vehicle-profiles.md)).
 - **Manufacturer reads**: UDS on 11 and 29-bit ids, KWP2000 over VW TP2.0; module discovery and
   identification. A simulated adapter with simulated modules (`sim.py`) runs them in tests.
 - **Planned** ([ADR-0007](docs/adr/0007-diagnostic-and-programming-architecture.md)): coding and adaptations,
@@ -53,6 +54,8 @@ approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015
 | Clear trouble codes | `make run ARGS="clear-codes"` ([docs/operations.md](docs/operations.md)); asks for approval once per session |
 | Change a coding value (UDS) | `make run ARGS="write-did --tx 7E0 DID VALUE"` |
 | Drive an output or run a routine (UDS) | `make run ARGS="io-control --tx 7E0 DID STATE"`, `routine --tx 7E0 start RID` |
+| Keep the record of each module (first seen, changes, origin) | `make provenance ARGS="add /data/snapshots/NEW.json --label q7"`, then `ARGS="show"`; offline |
+| See or check the vehicle profiles | `make shell`, then `python -m obd2tool profile list`, `profile show NAME`, `profile check`; files in `src/obd2tool/data/vehicles/` |
 | Check a plan file | `obd2tool plan FILE` ([ADR-0009](docs/adr/0009-plan-format.md)); offline |
 | See what changed between two snapshots | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` |
 | Know what may never be built, and why | [docs/restricted-operations.md](docs/restricted-operations.md) |
@@ -98,6 +101,9 @@ src/obd2tool/
   sim.py                    simulated ELM327 with simulated UDS and TP2.0 modules (tests, development)
   data/iso14229_identification.toml   standard UDS identification identifiers
   snapshots.py              ECU identity snapshots; compare two, offline
+  provenance.py             the local provenance register: modules seen, changes, VIN match, origin, notes (ADR-0018); offline
+  profiles.py               vehicle profiles: load, validate, look up what an identifier means (ADR-0019); offline
+  data/vehicles/*.toml      one profile per vehicle; every row has source and verified; never a VIN
   plan.py                   plan format, validation, SHA-256 digest, confirmation check (ADR-0009); offline
   logfile.py                JSONL logs under ~/.local/share/obd2tool/logs
   transport/serial_port.py  USB serial, baud probing

@@ -22,6 +22,13 @@
   Simulator only.
 - Diagnostic sessions as reads (2026-12-02, ADR-0010): KWP `10 89` when a module refuses a read; UDS `10 03`
   with `--extended`.
+- `provenance` (2026-12-02, ADR-0018): the local register. `provenance add` takes `ecus --save` and
+  `modules --save` snapshots into `$OBD2TOOL_DATA_DIR/provenance.json`: per vehicle (VIN hash, optional label)
+  and module, first and last seen, identifiers, dated changes, VIN match or mismatch (no VIN stored), origin
+  set by the owner, notes. Offline. Not built: mileage and hours records (ADR-0007 section 4).
+- Vehicle profiles (2026-12-02, ADR-0019): five starter profiles holding only what docs/vehicles.md states;
+  no module, identifier, output or routine is known yet. `--vehicle NAME` on `did`, `write-did`, `io-control`
+  and `routine` prints what the profile says an identifier is.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
@@ -45,7 +52,9 @@
 | F15 | Medium | `clear-codes` has only run on the simulator. The KWP2000 form (`14 FF 00`, answer `54 FF 00`) agrees with a TP2.0 module emulator built against real diagnostic software (domnulvlad/KWP1281-VWTP2.0_converter_ESP32, `responses.h`), but has not been sent to a car | First use on the Q7: one module with `--tp20`, then check with `module-dtc` |
 | F17 | Info | Still to build of the owner's list (2026-12-02): service resets, and the VW/Audi KWP side of coding, adaptations and output tests. Each needs an ADR, and requests from the car or a cited source | Researched 2026-12-02, see "VW/Audi KWP2000 research" below: not enough to build from. Needs a capture from the Q7 or a better source |
 | F19 | Medium | `io-control` and `routine` have only run on the simulator; no output or routine identifier is known for any car, and whether a module releases an output by itself when the link drops is unverified | Identifiers from the car or a cited source into docs/vehicles.md; first test on something harmless (a lamp, a fan) |
-| F18 | Medium | `write-did` has only run on the simulator, and no identifier's meaning is known for any of the cars | First use: read identifiers with `did`, record their meaning and source in docs/vehicles.md, then write |
+| F18 | Medium | `write-did` has only run on the simulator, and no identifier's meaning is known for any of the cars | First use: read identifiers with `did`, record their meaning and source in docs/vehicles.md, then write. Identifiers also go into the vehicle profile (`data/vehicles/*.toml`) |
+| F20 | Low | `--vehicle NAME` is not checked against the connected car: the wrong name prints the wrong meaning | Bind a profile to the vehicle by the VIN hash the approvals use, kept outside the repo |
+| F21 | Low | The register lists one ECU twice when it appears in both snapshot kinds (`7E8` from `ecus`, `7E0/7E8` from `modules`) | Merge them for 11-bit OBD ids once seen on a car |
 | F10 | Low | Decided (ADR-0010): a module that refuses a read gets KWP `10 89` and one retry. Whether the Q7's modules need it is unverified | See on the Q7 |
 | F11 | Medium | TP2.0 through an ELM327 depends on the adapter's timing (ATST, 100 ms default here); untested on hardware. Waiting answers are polled with channel tests (A3) | First run on the Q7: `modules --tp20 01-01`, then wider |
 | F12 | Low | VW module address names (01 engine, ...) aren't shown: no source was readable on 2026-12-02 | Add from a cited list, or from the car's gateway list (KWP 1A 9F, used by VAG Blocks) |

@@ -38,3 +38,5 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0014](0014-coding-write-did.md) | Coding, first part: writing one UDS data identifier (RO-4) | Accepted |
 | [0015](0015-active-tests.md) | Active tests (RO-2): UDS output control and routines | Accepted |
 | [0016](0016-kwp-supported-functions-query.md) | VW/Audi KWP2000 supported-functions query (31 B8 00 00) is a read | Accepted |
+| [0018](0018-provenance-register.md) | The local provenance register | Accepted |
+| [0019](0019-vehicle-profiles.md) | Vehicle profiles: one TOML file per vehicle, every row with its source | Accepted |

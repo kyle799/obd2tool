@@ -5,7 +5,7 @@
 | Variable | Default | Meaning |
 |---|---|---|
 | `OBD2TOOL_PORT` | first entry in `/dev/serial/by-id/` | Serial device of the adapter (`--port` wins) |
-| `OBD2TOOL_DATA_DIR` | `~/.local/share/obd2tool` | Where `log` writes (`logs/YYYY-MM-DDTHHMMSS.jsonl`) and `ecus --save` writes (`snapshots/YYYY-MM-DDTHHMMSS-ecus.json`); also `approvals.json` and `runs/` (ADR-0011) |
+| `OBD2TOOL_DATA_DIR` | `~/.local/share/obd2tool` | Where `log` writes (`logs/YYYY-MM-DDTHHMMSS.jsonl`) and `ecus --save` writes (`snapshots/YYYY-MM-DDTHHMMSS-ecus.json`); also `approvals.json` and `runs/` (ADR-0011), and `provenance.json` (ADR-0018) |
 
 ## CLI options
 
@@ -36,6 +36,13 @@
 | `approve CAPABILITY [--hours N]` | terminal prompt | Approve `clear-codes`, `coding` or `active-test` on the connected vehicle |
 | `approve CAPABILITY --owner-said TEXT` | - | Record an approval the owner gave in conversation, with the owner's words (ADR-0013) |
 | `approvals [--revoke]` | - | List or revoke the approvals in force; needs no adapter |
+| `provenance add SNAPSHOT... [--label NAME]` | - | Take snapshots into the register; needs no adapter. `--label` names the vehicle (needed when the snapshot has no single VIN) |
+| `provenance show [--label NAME]` | all vehicles | Print the register; never a VIN |
+| `provenance set-origin --label NAME MODULE_ID ORIGIN [--note TEXT]` | origin `unknown` | `original`, `replacement`, `donor` or `unknown`; adds a dated note |
+| `provenance note --label NAME MODULE_ID TEXT` | - | Add a dated note to a module |
+| `profile list` / `profile show NAME` | - | The vehicle profiles (ADR-0019), each row with its source and verified/UNVERIFIED; needs no adapter |
+| `profile check [FILE...]` | all shipped profiles | Validate them and any draft files. Exit 0 valid, 1 not valid, 2 unreadable |
+| `did/write-did/io-control/routine --vehicle NAME` | off | Print what the profile says the identifier, output or routine is; what is sent is unchanged. An unknown NAME exits 2 before the adapter is opened |
 | `plan FILE` | - | Check and show a plan file with its SHA-256 (ADR-0009); needs no adapter, sends nothing. Exit 0 valid, 1 not valid, 2 unreadable |
 | `ecus --save` | off | Also save the identity snapshot (contains the VIN; stays outside the repo) |
 | `live/log --pids a,b` | rpm, speed, coolant, load, module voltage (those supported) | Names or hex PIDs |
@@ -48,5 +55,5 @@
 |---|---|---|
 | `DEVICE` | first entry in `/dev/serial/by-id/` | Adapter passed into the container as `/dev/obd` |
 | `ARGS` | `info` | Arguments to `obd2tool` for `make run` |
-| `DATA_DIR` | `~/.local/share/obd2tool` | Mounted at `/data` for logs and snapshots (`run`, `compare`) |
+| `DATA_DIR` | `~/.local/share/obd2tool` | Mounted at `/data` for logs and snapshots (`run`, `compare`, `provenance`) |
 | `IMAGE` | `obd2tool-dev` | Image name |

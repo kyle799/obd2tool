@@ -35,6 +35,8 @@ A connection method never widens what may be sent.
 | Recordings | Wherever `--record` points; read by a person before going into `tests/fixtures/` |
 | Module snapshots (`modules --save`) | Same place; may hold the module VIN (F190). `modules` and `did` print "(present, not shown)" for it; recordings redact it |
 | Approvals (`approvals.json`) and run logs (`runs/`) | `~/.local/share/obd2tool`; the vehicle appears as a hash of its VIN; run logs hold codes and values read |
+| Provenance register (`provenance.json`) | `~/.local/share/obd2tool`; no VIN: the vehicle and each module's reported VIN appear as hashes. Holds part, software and serial numbers and the owner's notes |
+| Vehicle profiles (`data/vehicles/*.toml`) | In the public repo; the loader rejects a `vin` key and VIN-shaped values |
 | ECU snapshots (`ecus --save`) | `~/.local/share/obd2tool/snapshots`; contain the VIN, calibration IDs and CVNs; not redacted (status F8) |
 
 ## Exposure
@@ -42,6 +44,8 @@ A connection method never widens what may be sent.
 None: a local CLI, no network service. The adapter is reached over USB only.
 
 ## Known weaknesses
+
+- A VIN hash (`approvals.json`, `provenance.json`) can be reversed by someone who can guess the VIN.
 
 - A session approval covers every change of that capability for up to two hours (ADR-0011); a mistyped
   value in that time is sent. The grant file is an ordinary file: anything running as the user could write

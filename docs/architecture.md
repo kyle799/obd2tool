@@ -46,8 +46,10 @@ lines raise `LinkError`.
 
 ## Planned layers (ADR-0007)
 
-Built: UDS and KWP2000 read clients, the simulator (`sim.py`), discovery. Still to come: a store for snapshots and backups, manufacturer modules
-(`makes/*`) and vehicle profiles (`data/vehicles/*.toml`), and one write guard that only runs plans the
+Built: UDS and KWP2000 read clients, the simulator (`sim.py`), discovery. Also built: the provenance register (`provenance.py`, ADR-0018) and
+vehicle profiles (`profiles.py`, `data/vehicles/*.toml`, ADR-0019; every row has `source` and `verified`, and
+profiles only describe: what may be sent is decided in `safety.py`). Still to come: a backup store,
+manufacturer modules (`makes/*`), and one write guard that only runs plans the
 owner approved, for programming (W2). The plan format, its digest and the confirmation check exist (`plan.py`,
 ADR-0009); the runner doesn't. Everyday changes (W1) don't use plans (ADR-0011): `clear-codes` is built; see docs/capabilities.md and docs/roadmap.md.
 

@@ -7,7 +7,7 @@ section 3). Updated 2026-12-02.
 | Phase | What | Class | Needs | State |
 |---|---|---|---|---|
 | 0 | Generic OBD-II reads: `info`, `pids`, `live`, `log`, `dtc` | R | ADR-0002 | Done (synthetic tests) |
-| 1 | ECU identification (`ecus`), snapshots and `compare`, VIN disagreement flag; provenance register; first real run on each car; vehicles.md filled in | R | - | `ecus`, `compare`, VIN flag done 2026-12-02; register not started; car runs from 2026-12-03 |
+| 1 | ECU identification (`ecus`), snapshots and `compare`, VIN disagreement flag; provenance register; first real run on each car; vehicles.md filled in | R | - | `ecus`, `compare`, VIN flag, register (ADR-0018) and starter profiles (ADR-0019) done 2026-12-02; car runs from 2026-12-03 |
 | 2 | Decoding gaps: monitor status bits, service 06 | R | Data format ADR (F3) | Not started |
 | 3 | Manufacturer reads: UDS read client; TP2.0 link and KWP2000 for Audi/VW; module discovery; vehicle profiles | R | ADR-0008 | Built and tested on the simulator 2026-12-02; ADR-0008 and ADR-0010 accepted; car runs and vehicle profiles next |
 | 4 | Simulated ECUs that answer UDS/KWP like a module; bench harness notes; offline firmware, configuration and calibration analysis | - | - | Not started |
