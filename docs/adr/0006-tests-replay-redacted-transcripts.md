@@ -1,5 +1,5 @@
 # ADR-0006: Tests replay ELM327 transcripts; fixtures are synthetic or VIN-redacted
-Date: 2026-12-02   Status: Proposed
+Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02)
 
 ## Context
 Tests must run without a car or an adapter, in CI and in the container. The repo is public: a VIN, or a log

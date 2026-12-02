@@ -25,6 +25,6 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0001](0001-python-library-and-cli.md) | A Python library plus a CLI, MIT licensed, run in a container | Accepted |
 | [0002](0002-read-only-by-default.md) | Read-only by default, enforced by allowlists | Accepted |
 | [0003](0003-own-elm327-layer.md) | Our own ELM327 layer; python-OBD as a reference only | Accepted |
-| [0004](0004-layers-and-data-definitions.md) | Transport, link and decoding layers; parameter definitions as TOML data | Proposed |
-| [0005](0005-open-source-survey.md) | Open-source projects: what we use, with their licenses | Proposed |
-| [0006](0006-tests-replay-redacted-transcripts.md) | Tests replay ELM327 transcripts; fixtures are synthetic or VIN-redacted | Proposed |
+| [0004](0004-layers-and-data-definitions.md) | Transport, link and decoding layers; parameter definitions as TOML data | Accepted |
+| [0005](0005-open-source-survey.md) | Open-source projects: what we use, with their licenses | Accepted |
+| [0006](0006-tests-replay-redacted-transcripts.md) | Tests replay ELM327 transcripts; fixtures are synthetic or VIN-redacted | Accepted |

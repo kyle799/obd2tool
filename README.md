@@ -71,4 +71,22 @@ tests/                      pytest; fixtures/ holds transcripts and make_synthet
 docs/                       see Documentation
 ```
 
+## Thanks
+
+Thank you to the projects this tool uses or learns from:
+
+- [pyserial](https://github.com/pyserial/pyserial): the serial port this tool talks through.
+- [pytest](https://github.com/pytest-dev/pytest): the tests.
+- [python-OBD](https://github.com/brendan-w/python-OBD): the reference for how an ELM327 library behaves.
+- [VAG Blocks](https://github.com/jazdw/vag-blocks): the reference for reading VW/Audi measuring blocks over
+  an ELM327 (VW TP2.0, KWP2000).
+- [OVMS3](https://github.com/openvehicles/Open-Vehicle-Monitoring-System-3): the reference for embedded vehicle
+  drivers and VW TP2.0.
+- [isotp-c](https://github.com/SimonCahill/isotp-c) (and the original
+  [lishen2/isotp-c](https://github.com/lishen2/isotp-c)) and [iso14229](https://github.com/driftregion/iso14229):
+  ISO-TP and UDS in C, for the ESP32 work ahead.
+- The [Ross-Tech wiki](https://wiki.ross-tech.com/): the reference for VW/Audi modules and fault codes.
+- Elm Electronics, for the ELM327 datasheet, and the editors of Wikipedia's
+  [OBD-II PIDs](https://en.wikipedia.org/wiki/OBD-II_PIDs) table.
+
 License: MIT ([LICENSE](LICENSE)).
