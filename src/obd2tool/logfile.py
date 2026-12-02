@@ -7,9 +7,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
+_practice = False
+
+
+def set_practice(on: bool) -> None:
+    """Practice mode (`--sim`): everything is kept in the `sim` subfolder, apart from real vehicles' data."""
+    global _practice
+    _practice = bool(on)
+
+
 def data_dir() -> Path:
     env = os.environ.get("OBD2TOOL_DATA_DIR")
-    return Path(env) if env else Path.home() / ".local/share/obd2tool"
+    base = Path(env) if env else Path.home() / ".local/share/obd2tool"
+    return base / "sim" if _practice else base
 
 
 class JsonlLog:

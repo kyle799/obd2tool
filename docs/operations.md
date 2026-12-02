@@ -1,5 +1,40 @@
 # Operations
 
+## Practice without an adapter (`--sim`)
+
+`make sim ARGS="..."` runs any command against a made-up car built into the tool (`sim.practice_car()`).
+No adapter, nothing connected, no vehicle touched; every run says so on its first line. It models no real
+vehicle: what it answers teaches the commands, not any car.
+
+| Practice car | What it has |
+|---|---|
+| Engine ECU, `7E0/7E8` | OBD: 0 km/h, engine off, a VIN (`SIMVIN00000000000`), P0133 stored, P0133 and P0301 pending, 7 readiness monitors (6 complete). UDS: identification, identifiers `0600` (3 bytes) and `0602` (2 bytes) writable, `0601` refuses (wants security access), output `0100`, routine `0203` |
+| Gateway, `710/718` | UDS only, outside the OBD ids (found with `--uds11 700-7FF`): identification, one code, identifier `0600` (2 bytes) |
+| TP2.0 `01` | Identification, two codes, measuring block 01, supported functions |
+| TP2.0 `17` | The same with one code; refuses reads until the `10 89` session, which the tool starts by itself |
+
+| Step | Command |
+|---|---|
+| 1. A first visit in one run | `make sim` (the same as `ARGS="baseline --label practice --uds11 700-7FF --tp20 01-7F"`) |
+| 2. Codes, freeze frame, readiness | `make sim ARGS="dtc"` |
+| 3. Clear the codes: answer `y` at the prompt; see the readiness monitors reset | `make sim ARGS="clear-codes"` |
+| 4. One module's codes and what it supports | `make sim ARGS="module-dtc --tp20 17"`, `make sim ARGS="module-functions --tp20 01"` |
+| 5. Read identifiers, then change one; undo it with the command it prints | `make sim ARGS="did --tx 7E0 F187 0600"`, `make sim ARGS="write-did --tx 7E0 0600 0A0BFF"` |
+| 6. A write the module refuses | `make sim ARGS="write-did --tx 7E0 0601 02"` |
+| 7. Drive an output, run a routine | `make sim ARGS="io-control --tx 7E0 0100 FF --seconds 3"`, `make sim ARGS="routine --tx 7E0 start 0203"` |
+| 8. Approval as an agent records it from a phone (ADR-0013) | `make sim ARGS='approve active-test --owner-said "practice: run the output test"'` |
+| 9. The approvals in force; end them | `make sim ARGS="approvals"`, `make sim ARGS="approvals --revoke"` |
+| 10. What was done | `ls ~/.local/share/obd2tool/sim/runs/`, `make sim ARGS="provenance show"` |
+
+- Practice data is kept apart: approvals, run logs, snapshots, logs and the provenance register go to
+  `~/.local/share/obd2tool/sim/`. An approval given in practice does not hold on a car, and the other way
+  round. Delete that folder to start over.
+- The car is new on every run: codes cleared or a value written in one command are back in the next, so
+  the undo command of step 5 finds the old value already there. Approvals last between runs (two hours),
+  as on a car.
+- `--sim` cannot be combined with `--replay` or `--port`. Without `--sim` nothing falls back to the
+  simulator: no adapter is an error.
+
 ## At the car: reads
 
 Parked, parking brake on; the owner present. Engine off first, then idling. Never while driving.

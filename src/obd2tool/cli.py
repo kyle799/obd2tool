@@ -8,12 +8,12 @@ import sys
 import time
 
 from obd2tool import __version__, approvals, discovery, kwp, obd, plan, profiles, safety, snapshots, uds, writes
-from obd2tool import provenance
+from obd2tool import provenance, sim
 from obd2tool.elm327 import Elm327Link
 from obd2tool.errors import LinkError, Obd2ToolError
 from obd2tool.link import Target
 from obd2tool.tp20 import Tp20
-from obd2tool.logfile import JsonlLog, data_dir
+from obd2tool.logfile import JsonlLog, data_dir, set_practice
 from obd2tool.pids import Catalog, load_catalog
 from obd2tool.transport.fake import FakeElm327
 from obd2tool.transport.recorder import RecordingTransport
@@ -33,7 +33,9 @@ def ecu_name(can_id: int) -> str:
 class Session:
     def __init__(self, args: argparse.Namespace):
         self.args = args
-        if args.replay:
+        if args.sim:
+            transport = sim.practice_car()
+        elif args.replay:
             transport = FakeElm327.from_file(args.replay)
         else:
             port = args.port or os.environ.get("OBD2TOOL_PORT") or next(iter(list_ports()), None)
@@ -597,6 +599,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--port", help="serial device (default: $OBD2TOOL_PORT, else the first in /dev/serial/by-id)")
     p.add_argument("--baud", type=int, help="baud rate (default: try the common ones)")
     p.add_argument("--replay", metavar="FILE", help="use a recorded transcript instead of an adapter")
+    p.add_argument("--sim", action="store_true", help="practice: a built-in simulated car instead of an adapter; "
+                   "data goes to the `sim` subfolder of the data directory")
     p.add_argument("--record", metavar="FILE", help="record the session to FILE (VIN redacted)")
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("ports", help="list USB serial devices")
@@ -687,6 +691,21 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.sim and (args.replay or args.port):
+        print("obd2tool: --sim is the built-in simulated car; it can't be combined with --replay or --port.",
+              file=sys.stderr)
+        return 2
+    set_practice(args.sim)
+    try:
+        if args.sim:
+            print("SIMULATOR: a made-up practice car. Nothing is connected and no vehicle is touched. "
+                  f"Data: {data_dir()}", file=sys.stderr)
+        return _dispatch(args)
+    finally:
+        set_practice(False)
+
+
+def _dispatch(args: argparse.Namespace) -> int:
     if args.command == "ports":
         cmd_ports(args)
         return 0

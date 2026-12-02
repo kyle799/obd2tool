@@ -5,7 +5,10 @@ DATA_DIR ?= $(HOME)/.local/share/obd2tool
 ARGS     ?= info
 DOCKER_RUN = docker run --rm -v $(CURDIR):/work:Z -w /work
 
-.PHONY: build test run compare provenance shell ports
+# `make sim` with no ARGS: a baseline of the practice car, every module of it.
+SIM_ARGS = $(if $(filter undefined file,$(origin ARGS)),baseline --label practice --uds11 700-7FF --tp20 01-7F,$(ARGS))
+
+.PHONY: build test run sim compare provenance shell ports
 
 build:
 	docker build -q -t $(IMAGE) . >/dev/null
@@ -21,6 +24,14 @@ run: build
 	  --group-add $(shell stat -c %g $(realpath $(DEVICE))) --user $(shell id -u):$(shell id -g) \
 	  -v $(DATA_DIR):/data:Z -e OBD2TOOL_DATA_DIR=/data -e OBD2TOOL_PORT=/dev/obd \
 	  $(IMAGE) python -m obd2tool $(ARGS)
+
+# make sim ARGS="clear-codes"   Practice on the built-in simulated car: no adapter, nothing connected.
+# Everything it writes goes to $(DATA_DIR)/sim, apart from real vehicles' data.
+sim: build
+	@mkdir -p $(DATA_DIR)/sim
+	$(DOCKER_RUN) -i $$([ -t 0 ] && echo -t) --user $(shell id -u):$(shell id -g) \
+	  -v $(DATA_DIR):/data:Z -e OBD2TOOL_DATA_DIR=/data \
+	  $(IMAGE) python -m obd2tool --sim $(SIM_ARGS)
 
 # make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"   (no adapter needed)
 compare: build
