@@ -35,7 +35,7 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-02): 458 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-02): 534 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 Nothing has run on a car yet: the adapter arrives 2026-12-03. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
@@ -53,6 +53,7 @@ approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015
 | Know what may be sent to a car | [ADR-0002](docs/adr/0002-read-only-by-default.md), `src/obd2tool/safety.py` |
 | Identify a car's ECUs | `make run ARGS="ecus --save"` |
 | Find and identify modules (UDS, VW TP2.0) | `make run ARGS="modules"`; options in [docs/operations.md](docs/operations.md) |
+| Watch a diesel's boost, exhaust temperatures, DPF, NOx and DEF | `make run ARGS="live --pids diesel"` (the standard PIDs the car lists; [ADR-0023](docs/adr/0023-supported-field-flags-for-multi-field-pids.md)) |
 | Clear trouble codes | `make run ARGS="clear-codes"` ([docs/operations.md](docs/operations.md)); asks for approval once per session |
 | Change a coding value (UDS) | `make run ARGS="write-did --tx 7E0 DID VALUE"` |
 | Drive an output or run a routine (UDS) | `make run ARGS="io-control --tx 7E0 DID STATE"`, `routine --tx 7E0 start RID` |
@@ -139,6 +140,8 @@ Thank you to the projects this tool uses or learns from:
 - [KLineKWP1281Lib](https://github.com/domnulvlad/KLineKWP1281Lib): a second cross-check for the measuring block formulas.
 - [opendbc](https://github.com/commaai/opendbc): the reference for Ram HD module addresses and the Chrysler
   answer-id offset.
+- [OBDb SAEJ1979 signal set](https://github.com/OBDb/SAEJ1979) (CC BY-SA 4.0): the cross-check for the byte and
+  bit layouts of the diesel and aftertreatment PIDs.
 - [OVMS3](https://github.com/openvehicles/Open-Vehicle-Monitoring-System-3): the reference for embedded vehicle
   drivers and VW TP2.0.
 - [isotp-c](https://github.com/SimonCahill/isotp-c) (and the original

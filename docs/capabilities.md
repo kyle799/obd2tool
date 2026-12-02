@@ -24,6 +24,7 @@ A read that needs a new service or adapter command on the read allowlists also n
 | VIN disagreement between ECUs (provenance flag) | Supported | None | `ecus` | First car run |
 | Identity snapshots and comparing them | Supported | None | `ecus --save`, `compare` | - |
 | Distance and hours readings (PIDs A6, 1F, 7F, 31, 4E) | Supported | None | `live --pids` | First car run: which PIDs each car supports |
+| Diesel and aftertreatment readings (EGR, boost and VGT, exhaust pressure and temperatures, DPF, NOx, DEF; standard PIDs) | Supported (synthetic) | None | `live --pids diesel`, `log --pids diesel` | First diesel run: which PIDs each car supports |
 | Readiness monitors, fuel system status (bit-field PIDs 01, 41, 03) | Supported (synthetic) | None | `dtc`, `live` | First car run |
 | Service 06 decoding | Unsupported: needs its own format | None | data format | When needed |
 | K-line / J1850 | Unsupported: only CAN is handled (F1) | None | link | Only if a car needs it |
