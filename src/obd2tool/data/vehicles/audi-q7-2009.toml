@@ -1,0 +1,43 @@
+# Vehicle profile (ADR-0019). Only what docs/vehicles.md states; add rows as they are read from the car.
+# Every row needs `source` (the car + date, the owner + date, or a citation) and `verified` (true only if
+# read from the car or confirmed by the owner). Never a VIN, plate or location: the repo is public.
+# Tables: [vehicle], [[fact]], [[module]], [[identifier]], [[output]], [[routine]], [[security_access]].
+
+[vehicle]
+slug = "audi-q7-2009"
+name = "2009 Audi Q7 (4L)"
+make = "Audi"
+model = "Q7"
+year = 2009
+source = "the owner (docs/vehicles.md)"
+verified = true
+
+[[fact]]
+about = "immobilizer"
+text = "Factory immobilizer"
+source = "the owner (docs/vehicles.md)"
+verified = true
+
+[[fact]]
+about = "engine and options"
+text = "Unknown: read from the car (`info`, door label)"
+source = "docs/vehicles.md"
+verified = false
+
+[[fact]]
+about = "protocol"
+text = "Expected ISO 15765-4 CAN if US-market MY2008+; check with `info`"
+source = "docs/vehicles.md (expectation, not read from the car)"
+verified = false
+
+[[fact]]
+about = "module protocols"
+text = "Which modules use KWP2000 over VW TP2.0 and which UDS: unknown"
+source = "docs/vehicles.md"
+verified = false
+
+[[fact]]
+about = "obd-ii with the vLinker FS"
+text = "Generic OBD-II expected; verify on 2026-12-03 or later"
+source = "docs/vehicles.md (expectation, not read from the car)"
+verified = false

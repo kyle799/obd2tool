@@ -3,6 +3,10 @@
 Only facts from the owner, from the car or from a cited source. Everything else is marked **unverified**
 or **unknown**. Update this page with what `info` and `pids` show at each car (no VINs: the page is public).
 
+The same facts, in the form the tool reads, are the vehicle profiles in `src/obd2tool/data/vehicles/*.toml`
+(ADR-0019): `profile list`, `profile show NAME`, `profile check`. Module addresses, identifiers, outputs and
+routines learned at a car go there, each row with its `source` and `verified`; keep this page in step.
+
 | Vehicle | Known (source) | Unverified / unknown | OBD-II with the vLinker FS |
 |---|---|---|---|
 | 1987 Ford Bronco II, manual | Ford EEC-IV, no OBD-II port; currently doesn't start (fuel pressure good, likely no spark) (owner) | | No. EEC-IV has its own self-test connector that flashes codes; a later, separate feature |

@@ -1,0 +1,37 @@
+# Vehicle profile (ADR-0019). Only what docs/vehicles.md states; add rows as they are read from the car.
+# Every row needs `source` (the car + date, the owner + date, or a citation) and `verified` (true only if
+# read from the car or confirmed by the owner). Never a VIN, plate or location: the repo is public.
+# Tables: [vehicle], [[fact]], [[module]], [[identifier]], [[output]], [[routine]], [[security_access]].
+
+[vehicle]
+slug = "vw-jetta-tdi-2013"
+name = "2013 VW Jetta TDI"
+make = "VW"
+model = "Jetta TDI"
+year = 2013
+source = "the owner (docs/vehicles.md)"
+verified = true
+
+[[fact]]
+about = "fuel"
+text = "Diesel"
+source = "the owner (docs/vehicles.md)"
+verified = true
+
+[[fact]]
+about = "engine code"
+text = "Unknown: read from the car"
+source = "docs/vehicles.md"
+verified = false
+
+[[fact]]
+about = "module protocols"
+text = "Protocol per module: unknown"
+source = "docs/vehicles.md"
+verified = false
+
+[[fact]]
+about = "obd-ii with the vLinker FS"
+text = "Generic OBD-II expected; verify"
+source = "docs/vehicles.md (expectation, not read from the car)"
+verified = false
