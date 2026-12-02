@@ -5,7 +5,7 @@
 | Variable | Default | Meaning |
 |---|---|---|
 | `OBD2TOOL_PORT` | first entry in `/dev/serial/by-id/` | Serial device of the adapter (`--port` wins) |
-| `OBD2TOOL_DATA_DIR` | `~/.local/share/obd2tool` | Where `log` writes (`logs/YYYY-MM-DDTHHMMSS.jsonl`) and `ecus --save` writes (`snapshots/YYYY-MM-DDTHHMMSS-ecus.json`); also `approvals.json` and `runs/` (ADR-0011), and `provenance.json` (ADR-0018) |
+| `OBD2TOOL_DATA_DIR` | `~/.local/share/obd2tool` | Where `log` writes (`logs/YYYY-MM-DDTHHMMSS.jsonl`) and `ecus --save` writes (`snapshots/YYYY-MM-DDTHHMMSS-ecus.json`), `modules --save` and `sweep` (`snapshots/...-sweep-TARGET.json`, ADR-0021); also `approvals.json` and `runs/` (ADR-0011), and `provenance.json` (ADR-0018) |
 
 ## CLI options
 
@@ -24,9 +24,13 @@
 | `modules --save` | off | Save a `module-scan` snapshot (`snapshots/...-modules.json`); `compare` works on two of them |
 | `module-dtc --tx ID [--rx ID]` / `--tp20 ADDR` | rx: tx + 8, or the 29-bit pair | One module's trouble codes |
 | `blocks --tp20 ADDR GROUP [GROUP...] [--count N] [--interval S]` | count 1 (0: until Ctrl-C), interval 1 s; groups decimal 0-255 | VW/Audi measuring blocks of one module, each field decoded by its formula id (KWP 21 nn, ADR-0020); formulas unverified on a car |
+| `sweep --tp20 ADDR [--groups LO-HI]` | groups `1-255` (decimal, within 0-255) | VW/Audi: identification (1A 9B), trouble codes (18) and every measuring block group of the range (21 nn) of one module, raw and decoded, saved to `snapshots/YYYY-MM-DDTHHMMSS-sweep-tp20-ADDR.json` (kind `module-sweep`). Reads only (ADR-0021). The `10 89` session is started once per channel if the module refuses |
+| `sweep --tx ID [--rx ID] [--dids LO-HI]` | dids `F180-F19F` (hex; the ISO 14229-1 identification range); rx: tx + 8, or the 29-bit pair | UDS: every data identifier of the range (22) of one module, as hex and text, saved to `snapshots/...-sweep-TX-RX.json`; refusals counted per negative response code. Reads only |
+| `sweep --extended` | off | With `--tx`: start an extended session (10 03) first (ADR-0010); TesterPresent (3E 00) is sent when the module has heard nothing for 2 s |
+| `sweep --delay MS` | 20 (0 to 10000) | Pause between two requests, in milliseconds: 255 groups add about 5 s of pauses. Raise it if a module answers with errors or `busyRepeatRequest` |
 | `module-functions --tp20 ADDR` | - | What one VW/Audi module says it supports (KWP 31 B8 00 00, ADR-0016) |
 | `did --tx ID [--rx ID] DID...` | - | Read identifiers by name or hex |
-| `compare OLD NEW` | - | Two snapshot files; needs no adapter |
+| `compare OLD NEW` | - | Two snapshot files of one kind (`ecus --save`, `modules --save`, or two `sweep` files of the same module); needs no adapter. For sweeps: groups or identifiers that appeared, disappeared or changed, over the range both tried; a VIN is never printed |
 | `did/module-dtc --extended` | off | Start an extended session (UDS 10 03) before reading (ADR-0010) |
 | `clear-codes [--tx ID [--rx ID] \| --tp20 ADDR]` | OBD service 04 to the emissions ECUs | Clear codes; needs the session approval (ADR-0011, ADR-0012) |
 | `clear-codes --idle` | off | Allow an idling engine |
@@ -40,7 +44,7 @@
 | `approve CAPABILITY [--hours N]` | terminal prompt | Approve `clear-codes`, `coding` or `active-test` on the connected vehicle |
 | `approve CAPABILITY --owner-said TEXT` | - | Record an approval the owner gave in conversation, with the owner's words (ADR-0013) |
 | `approvals [--revoke]` | - | List or revoke the approvals in force; needs no adapter |
-| `provenance add SNAPSHOT... [--label NAME]` | - | Take snapshots into the register; needs no adapter. `--label` names the vehicle (needed when the snapshot has no single VIN) |
+| `provenance add SNAPSHOT... [--label NAME]` | - | Take `ecus --save` and `modules --save` snapshots into the register (a `sweep` file is refused, exit 2); needs no adapter. `--label` names the vehicle (needed when the snapshot has no single VIN) |
 | `provenance show [--label NAME]` | all vehicles | Print the register; never a VIN |
 | `provenance set-origin --label NAME MODULE_ID ORIGIN [--note TEXT]` | origin `unknown` | `original`, `replacement`, `donor` or `unknown`; adds a dated note |
 | `provenance note --label NAME MODULE_ID TEXT` | - | Add a dated note to a module |

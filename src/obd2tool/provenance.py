@@ -89,6 +89,9 @@ class Register:
         """Take one snapshot in. Returns what it did: the vehicle key and label, and the module ids that
         were new, changed (an observation was added) or already there; `mismatch` lists the modules of
         this snapshot whose VIN is not the vehicle's."""
+        if snapshot.get("kind") == snapshots.SWEEP:
+            raise ValueError("a discovery sweep (`sweep`), not an identity snapshot: the register takes "
+                             "`ecus --save` and `modules --save` files. Compare two sweeps with `compare`")
         list_key, id_key = snapshots.KINDS[snapshot["kind"]]
         taken = snapshot.get("taken")
         if not taken:

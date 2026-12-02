@@ -8,9 +8,9 @@ vehicle: what it answers teaches the commands, not any car.
 
 | Practice car | What it has |
 |---|---|
-| Engine ECU, `7E0/7E8` | OBD: 0 km/h, engine off, a VIN (`SIMVIN00000000000`), P0133 stored, P0133 and P0301 pending, 7 readiness monitors (6 complete). UDS: identification, identifiers `0600` (3 bytes) and `0602` (2 bytes) writable, `0601` refuses (wants security access), output `0100`, routine `0203` |
+| Engine ECU, `7E0/7E8` | OBD: 0 km/h, engine off, a VIN (`SIMVIN00000000000`), P0133 stored, P0133 and P0301 pending, 7 readiness monitors (6 complete). UDS: identification (8 identifiers in `F180-F19F`, one more that refuses a read), identifiers `0600` (3 bytes) and `0602` (2 bytes) writable, `0601` refuses (wants security access), output `0100`, routine `0203` |
 | Gateway, `710/718` | UDS only, outside the OBD ids (found with `--uds11 700-7FF`): identification, one code, identifier `0600` (2 bytes) |
-| TP2.0 `01` | Identification, two codes, measuring block 01, supported functions |
+| TP2.0 `01` | Identification, two codes, measuring blocks 001, 002, 003 and 125, supported functions |
 | TP2.0 `17` | The same with one code; refuses reads until the `10 89` session, which the tool starts by itself |
 
 | Step | Command |
@@ -22,6 +22,7 @@ vehicle: what it answers teaches the commands, not any car.
 | 5. Read identifiers, then change one; undo it with the command it prints | `make sim ARGS="did --tx 7E0 F187 0600"`, `make sim ARGS="write-did --tx 7E0 0600 0A0BFF"` |
 | 6. A write the module refuses | `make sim ARGS="write-did --tx 7E0 0601 02"` |
 | 7. Drive an output, run a routine | `make sim ARGS="io-control --tx 7E0 0100 FF --seconds 3"`, `make sim ARGS="routine --tx 7E0 start 0203"` |
+| 7a. Everything one module answers, saved to one file; twice, then what changed (nothing) | `make sim ARGS="sweep --tp20 01"`, `make sim ARGS="sweep --tx 7E0 --dids F180-F19F"`, `make compare ARGS="/data/sim/snapshots/OLD-sweep-tp20-01.json /data/sim/snapshots/NEW-sweep-tp20-01.json"` |
 | 8. Approval as an agent records it from a phone (ADR-0013) | `make sim ARGS='approve active-test --owner-said "practice: run the output test"'` |
 | 9. The approvals in force; end them | `make sim ARGS="approvals"`, `make sim ARGS="approvals --revoke"` |
 | 10. What was done | `ls ~/.local/share/obd2tool/sim/runs/`, `make sim ARGS="provenance show"` |
@@ -52,6 +53,8 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 5d. VW/Audi: modules over TP2.0 | `make run ARGS="modules --tp20 01-7F --save"`. Only on VW/Audi: it sends on CAN id 0x200 |
 | 5e. Other UDS modules | `make run ARGS="modules --uds11 700-7FF"` or `--uds29 00-FF`; these send TesterPresent to ids outside the OBD range, so use them on a car whose make uses those ids |
 | 5j. VW/Audi: live data of one module | `make run ARGS="blocks --tp20 01 1 2 3"`; add `--count 0` to keep reading. Compare a few values with something known (battery voltage, coolant temperature cold, idle speed) and note the result in docs/vehicles.md |
+| 5k. Everything one module answers, to study later (ADR-0021) | VW/Audi: `make run ARGS="sweep --tp20 01"` (identification, codes, groups 1-255; a few hundred reads to one module). UDS: `make run ARGS="sweep --tx 7E0"` (identifiers F180-F19F); a wider range with `--dids 0000-FFFF` is 65536 reads and takes long: start with a part of it. Engine off, ignition on, the first time. Ctrl-C stops and still saves. The file is in `~/.local/share/obd2tool/snapshots/` and may hold the VIN; the screen does not show it |
+| 5l. Two sweeps of one module: what changed | `make compare ARGS="/data/snapshots/OLD-sweep-tp20-01.json /data/snapshots/NEW-sweep-tp20-01.json"`. Measuring block values are live data, so most differ; groups and identifiers that appeared or disappeared are the finding |
 | 5g. VW/Audi: what one module supports | `make run ARGS="module-functions --tp20 01"`; note the raw answer in docs/vehicles.md |
 | 5f. One module's codes or identifiers | `make run ARGS="module-dtc --tx 7E0"`, `module-dtc --tp20 01`, `did --tx 7E0 F187 F189` |
 | 5b. Later visits: what changed since the baseline | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` (no adapter needed) |
@@ -89,6 +92,11 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 |---|---|---|
 | `blocks` shows "SOURCES DISAGREE" | The value uses the formula most sources give | Check it against a known value; the other versions are in `data/vag_measuring_blocks.toml` |
 | `blocks` shows "raw a=.. b=.." | The sources are split, or no formula is known | See the entry's reason in `data/vag_measuring_blocks.toml` (ADR-0020) |
+| `sweep`: "The sweep stopped early: 3 link errors in a row" | The link to the module broke (timing, the module went quiet, ignition off) | What was read is saved. Try `--delay 100`, a smaller range, or `--record` the run for analysis (status F11) |
+| `sweep --tx`: everything refused with `0x7F serviceNotSupportedInActiveSession` | The module answers identifiers only in an extended session | Add `--extended` |
+| `sweep --tx`: "does not answer" | No module at that request id, or it stopped answering | Check the id with `modules`; the file holds what was read |
+| `sweep`: `(present, not shown)` | The value is a VIN, or shaped like one (17 letters and digits) | It is in the saved file |
+| `provenance add`: "a discovery sweep, not an identity snapshot" | A `sweep` file was given to the register | The register takes `ecus --save` and `modules --save` files; use `compare` for sweeps |
 | `No adapter found in /dev/serial/by-id/` | Not plugged in, or no driver | `dmesg | tail`; pass `DEVICE=/dev/ttyUSB0` (or ttyACM0) |
 | `No ELM327 answer on ... baud` | Wrong rate, or a different command set | Try `--baud`; check the adapter's docs |
 | `Permission denied` on the device | Container user not in the device's group | The Makefile adds the device's group; check `ls -l` on the real device and SELinux (`ausearch -m avc`) |
