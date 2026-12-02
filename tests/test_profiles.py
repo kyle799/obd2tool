@@ -78,6 +78,14 @@ method = "made-up method B"
 owner_ok = "2026-12-02"
 source = "synthetic, for tests"
 verified = false
+
+[[block_field]]
+module = "dash"
+group = 3
+field = 2
+name = "made-up field"
+source = "synthetic, for tests"
+verified = false
 """
 
 
@@ -94,7 +102,8 @@ def test_the_example_parses():
     assert (p.slug, p.year, len(p.modules), len(p.identifiers)) == ("test-car", 2000, 2, 1)
 
 
-@pytest.mark.parametrize("table", ["vehicle", "fact", "module", "identifier", "output", "routine", "security_access"])
+@pytest.mark.parametrize("table", ["vehicle", "fact", "module", "identifier", "output", "routine", "security_access",
+                                   "block_field"])
 @pytest.mark.parametrize("key", ["source", "verified"])
 def test_every_row_needs_source_and_verified(table, key):
     head, sep, rest = EXAMPLE.partition(f"[{table}]")
@@ -134,6 +143,13 @@ def test_other_schema_errors():
     assert "duplicate of an earlier" in errors_of(EXAMPLE.replace("did = 0x0100", "did = 0x0600").replace(
         "[[output]]", "[[identifier]]").replace("does =", "meaning =").replace(
         'safe_state = "00 (off)"\nduration = "a few seconds"\n', ""))
+    assert "`group` must be 1 to 255" in errors_of(EXAMPLE.replace("group = 3", "group = 0"))
+    assert "`group` must be 1 to 255" in errors_of(EXAMPLE.replace("group = 3", "group = 256"))
+    assert "`field` counts from 1" in errors_of(EXAMPLE.replace("field = 2", "field = 0"))
+    assert "is not a kwp-tp20 module" in errors_of(EXAMPLE.replace('module = "dash"\ngroup', 'module = "engine"\ngroup'))
+    assert "is not a [[module]] id" in errors_of(EXAMPLE.replace('module = "dash"\ngroup', 'module = "abs"\ngroup'))
+    block = EXAMPLE[EXAMPLE.index("[[block_field]]"):]
+    assert "duplicate of an earlier [[block_field]] row" in errors_of(EXAMPLE + block)
     assert "missing [vehicle]" in errors_of("")
     assert "not valid TOML" in errors_of("[vehicle")
 
@@ -142,7 +158,7 @@ def test_all_problems_are_reported_together():
     text = EXAMPLE.replace('source = "synthetic, for tests"\n', "")
     with pytest.raises(profiles.ProfileError) as e:
         profiles.parse(text, "test-car")
-    assert len(e.value.errors) == 9 and all("missing `source`" in x for x in e.value.errors)
+    assert len(e.value.errors) == 10 and all("missing `source`" in x for x in e.value.errors)
 
 
 # --- lookups ---
@@ -154,6 +170,9 @@ def test_lookups_by_module_id_request_id_and_address():
     assert p.identifier(0x7E0, 0x0601) is None and p.identifier("dash", 0x0600) is None and p.identifier(0x999, 0x0600) is None
     assert p.output(0x7E0, 0x0100).safe_state == "00 (off)" and p.output(0x7E0, 0x0600) is None
     assert p.routine(0x7E0, 0x0203).does == "a made-up self test" and p.routine(0x7E0, 0x0100) is None
+    assert p.tp20_module(0x17).id == "dash" and p.tp20_module(0x7E0) is None and p.tp20_module(0x01) is None
+    assert p.block_field(0x17, 3, 2).label() == "made-up field (UNVERIFIED)"
+    assert p.block_field(0x17, 3, 1) is None and p.block_field(0x01, 3, 2) is None
 
 
 def test_security_access_without_owner_ok_is_not_usable():
@@ -202,6 +221,7 @@ def test_starter_profiles_hold_only_what_docs_vehicles_md_states():
             assert (p.modules, p.identifiers) == ((), ())
     ram = profiles.load("ram-2500-2022")
     assert ram.module(0x742).rx == 0x4C2 and all("opendbc" in m.source for m in ram.modules)
+    assert all(profiles.load(n).block_fields == () for n in profiles.names())
     q7 = profiles.load("audi-q7-2009")
     assert {f.about: f.verified for f in q7.facts}["immobilizer"] is True
     assert {f.about: f.verified for f in q7.facts}["protocol"] is False
@@ -242,9 +262,9 @@ def test_profile_check_fails_on_a_bad_file(capsys, tmp_path):
 @pytest.fixture
 def car(monkeypatch, tmp_path):
     """The simulator as the adapter, and the example profile as the only shipped one."""
-    (tmp_path / "vehicles").mkdir()
-    (tmp_path / "vehicles" / "test-car.toml").write_text(EXAMPLE)
-    monkeypatch.setattr(profiles, "_dir", lambda: tmp_path / "vehicles")
+    (tmp_path / "packaged").mkdir()      # not `vehicles`: that is where local findings go (ADR-0022)
+    (tmp_path / "packaged" / "test-car.toml").write_text(EXAMPLE)
+    monkeypatch.setattr(profiles, "_dir", lambda: tmp_path / "packaged")
     s = sim.SimElm327([sim.UdsModule(0x7E0, 0x7E8, obd=True, vin=b"REDACTED000000000",
                                      dids={0x0600: bytes.fromhex("0A0B0C"), 0x0601: b"\x01"},
                                      outputs={0x0100: b"\x00"}, routines={0x0203: b"\x01\x02"})], [])

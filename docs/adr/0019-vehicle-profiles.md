@@ -1,5 +1,5 @@
 # ADR-0019: Vehicle profiles: one TOML file per vehicle, every row with its source
-Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02: asked to build it)
+Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02: asked to build it); amended by ADR-0022
 
 ## Context
 `write-did`, `io-control` and `routine` send an identifier the tool knows nothing about (ADR-0014,

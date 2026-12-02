@@ -5,7 +5,7 @@
 | Variable | Default | Meaning |
 |---|---|---|
 | `OBD2TOOL_PORT` | first entry in `/dev/serial/by-id/` | Serial device of the adapter (`--port` wins) |
-| `OBD2TOOL_DATA_DIR` | `~/.local/share/obd2tool` | Where `log` writes (`logs/YYYY-MM-DDTHHMMSS.jsonl`) and `ecus --save` writes (`snapshots/YYYY-MM-DDTHHMMSS-ecus.json`), `modules --save` and `sweep` (`snapshots/...-sweep-TARGET.json`, ADR-0021); also `approvals.json` and `runs/` (ADR-0011), and `provenance.json` (ADR-0018) |
+| `OBD2TOOL_DATA_DIR` | `~/.local/share/obd2tool` | Where `log` writes (`logs/YYYY-MM-DDTHHMMSS.jsonl`) and `ecus --save` writes (`snapshots/YYYY-MM-DDTHHMMSS-ecus.json`), `modules --save` and `sweep` (`snapshots/...-sweep-TARGET.json`, ADR-0021); also `approvals.json` and `runs/` (ADR-0011), and `provenance.json` (ADR-0018); the local findings `vehicles/<slug>.toml` (ADR-0022) |
 
 ## CLI options
 
@@ -14,7 +14,7 @@
 | `--port DEV` | see `OBD2TOOL_PORT` | Serial device |
 | `--baud N` | try 38400, 115200, 9600, 230400, 500000 | Baud rate; the first that answers `ATI` with "ELM" is used |
 | `--replay FILE` | none | Use a transcript instead of an adapter |
-| `--sim` | off | Practice: the built-in made-up car (`sim.practice_car()`) instead of an adapter, new on every run. The data directory becomes its `sim` subfolder (approvals, run logs, snapshots, logs, provenance register), and the first line on stderr says it is the simulator. Not with `--replay` or `--port` (exit 2) |
+| `--sim` | off | Practice: the built-in made-up car (`sim.practice_car()`) instead of an adapter, new on every run. The data directory becomes its `sim` subfolder (approvals, run logs, snapshots, logs, provenance register, local findings files), and the first line on stderr says it is the simulator. Not with `--replay` or `--port` (exit 2) |
 | `--record FILE` | none | Record the session to FILE, VIN redacted |
 | `baseline [--label NAME] [--uds11/--uds29/--tp20 RANGE]` | OBD ids only | `info`, `ecus --save`, `pids`, `dtc`, `modules --save` in one run; the snapshots go into the provenance register under NAME. Reads only |
 | `dtc` | - | MIL, stored/pending/permanent codes, freeze frame 0, readiness monitors per ECU (PID 01, ADR-0017) |
@@ -29,6 +29,7 @@
 | `sweep --tx ID [--rx ID] [--dids LO-HI]` | dids `F180-F19F` (hex; the ISO 14229-1 identification range); rx: tx + 8, or the 29-bit pair | UDS: every data identifier of the range (22) of one module, as hex and text, saved to `snapshots/...-sweep-TX-RX.json`; refusals counted per negative response code. Reads only |
 | `sweep --extended` | off | With `--tx`: start an extended session (10 03) first (ADR-0010); TesterPresent (3E 00) is sent when the module has heard nothing for 2 s |
 | `sweep --delay MS` | 20 (0 to 10000) | Pause between two requests, in milliseconds: 255 groups add about 5 s of pauses. Raise it if a module answers with errors or `busyRepeatRequest` |
+| `blocks --vehicle NAME` | off | Print `= name` next to each field the profile names (`[[block_field]]`, ADR-0022), with `(UNVERIFIED)` when the row is not verified. The module is the profile's `kwp-tp20` module at ADDR; if it has none, one line says so. What is sent is unchanged; other lines are as without it |
 | `module-functions --tp20 ADDR` | - | What one VW/Audi module says it supports (KWP 31 B8 00 00, ADR-0016) |
 | `did --tx ID [--rx ID] DID...` | - | Read identifiers by name or hex |
 | `compare OLD NEW` | - | Two snapshot files of one kind (`ecus --save`, `modules --save`, or two `sweep` files of the same module); needs no adapter. For sweeps: groups or identifiers that appeared, disappeared or changed, over the range both tried; a VIN is never printed |
@@ -49,9 +50,14 @@
 | `provenance show [--label NAME]` | all vehicles | Print the register; never a VIN |
 | `provenance set-origin --label NAME MODULE_ID ORIGIN [--note TEXT]` | origin `unknown` | `original`, `replacement`, `donor` or `unknown`; adds a dated note |
 | `provenance note --label NAME MODULE_ID TEXT` | - | Add a dated note to a module |
-| `profile list` / `profile show NAME` | - | The vehicle profiles (ADR-0019), each row with its source and verified/UNVERIFIED; needs no adapter |
-| `profile check [FILE...]` | all shipped profiles | Validate them and any draft files. Exit 0 valid, 1 not valid, 2 unreadable |
-| `did/write-did/io-control/routine --vehicle NAME` | off | Print what the profile says the identifier, output or routine is; what is sent is unchanged. An unknown NAME exits 2 before the adapter is opened |
+| `profile list` / `profile show NAME` | - | The vehicle profiles (ADR-0019) with the local findings laid over them (ADR-0022). `list` says which vehicles have local findings; `show` marks each row `repo` or `local`, with its source and verified/UNVERIFIED; needs no adapter |
+| `profile check [FILE...]` | all shipped profiles and every local findings file | Validate them and any draft files. Exit 0 valid, 1 not valid, 2 unreadable |
+| `profile add-module NAME ID MODULE_NAME --tp20 ADDR` / `--tx ID [--rx ID] [--protocol uds\|obd]` | protocol `kwp-tp20` with `--tp20`, `uds` with `--tx` | Record a module in the vehicle's local findings file. Also `--notes TEXT` |
+| `profile name-field NAME --tp20 ADDR GROUP FIELD TEXT` | - | Record what one measuring block field is: GROUP decimal 1-255, FIELD its position from 1. The module at ADDR must be in the profile. Also `--unit-note TEXT`, `--notes TEXT` |
+| `profile name-did NAME --tx ID DID TEXT [--meaning TEXT]` | meaning: the same as TEXT | Record what one UDS identifier is. The module with request id ID must be in the profile |
+| `profile add-module/name-field/name-did --verified` | off (`verified = false`) | Read from the car or confirmed by the owner |
+| `profile add-module/name-field/name-did --source TEXT` | with `--verified`: `the car, <today's date>`; otherwise required | Where the finding comes from. These three commands write only `$OBD2TOOL_DATA_DIR/vehicles/NAME.toml` (created if needed), never the packaged profiles; a row with the same key replaces the local one. Exit 2, nothing written, if the result would not be valid |
+| `did/write-did/io-control/routine --vehicle NAME` | off | Print what the profile says the identifier, output or routine is; what is sent is unchanged. An unknown NAME, or a local findings file that is not valid, exits 2 before the adapter is opened |
 | `plan FILE` | - | Check and show a plan file with its SHA-256 (ADR-0009); needs no adapter, sends nothing. Exit 0 valid, 1 not valid, 2 unreadable |
 | `ecus --save` | off | Also save the identity snapshot (contains the VIN; stays outside the repo) |
 | `live/log --pids a,b` | rpm, speed, coolant, load, module voltage (those supported) | Names or hex PIDs |
@@ -63,6 +69,6 @@
 | Variable | Default | Meaning |
 |---|---|---|
 | `DEVICE` | first entry in `/dev/serial/by-id/` | Adapter passed into the container as `/dev/obd` |
-| `ARGS` | `info` | Arguments to `obd2tool` for `make run`. For `make sim` (practice, no adapter): `baseline --label practice --uds11 700-7FF --tp20 01-7F` when not given |
-| `DATA_DIR` | `~/.local/share/obd2tool` | Mounted at `/data` for logs and snapshots (`run`, `sim`, `compare`, `provenance`); `make sim` writes only to its `sim` subfolder |
+| `ARGS` | `info` | Arguments to `obd2tool` for `make run`; for `make profile`, what follows `profile` (`list`, `show NAME`, `name-field ...`; no adapter). For `make sim` (practice, no adapter): `baseline --label practice --uds11 700-7FF --tp20 01-7F` when not given |
+| `DATA_DIR` | `~/.local/share/obd2tool` | Mounted at `/data` for logs and snapshots (`run`, `sim`, `compare`, `provenance`, `profile`); `make sim` writes only to its `sim` subfolder. Paths the tool prints start with `/data` |
 | `IMAGE` | `obd2tool-dev` | Image name |

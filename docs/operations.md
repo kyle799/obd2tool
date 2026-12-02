@@ -26,9 +26,10 @@ vehicle: what it answers teaches the commands, not any car.
 | 8. Approval as an agent records it from a phone (ADR-0013) | `make sim ARGS='approve active-test --owner-said "practice: run the output test"'` |
 | 9. The approvals in force; end them | `make sim ARGS="approvals"`, `make sim ARGS="approvals --revoke"` |
 | 10. What was done | `ls ~/.local/share/obd2tool/sim/runs/`, `make sim ARGS="provenance show"` |
+| 11. Name a measuring block field and see it (under any profile name: the practice car has no profile of its own) | `make sim ARGS='profile add-module audi-q7-2009 engine "Practice engine" --tp20 01 --source practice'`, `make sim ARGS='profile name-field audi-q7-2009 --tp20 01 1 1 "Practice speed" --source practice'`, `make sim ARGS="blocks --tp20 01 1 --vehicle audi-q7-2009"` |
 
-- Practice data is kept apart: approvals, run logs, snapshots, logs and the provenance register go to
-  `~/.local/share/obd2tool/sim/`. An approval given in practice does not hold on a car, and the other way
+- Practice data is kept apart: approvals, run logs, snapshots, logs, the provenance register and the local
+  findings files (`sim/vehicles/`) go to `~/.local/share/obd2tool/sim/`. An approval given in practice does not hold on a car, and the other way
   round. Delete that folder to start over.
 - The car is new on every run: codes cleared or a value written in one command are back in the next, so
   the undo command of step 5 finds the old value already there. Approvals last between runs (two hours),
@@ -65,6 +66,28 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 8. Log a few minutes | `make run ARGS="log --count 120"` |
 | 9. Record a session for test fixtures | `make run ARGS="--record /data/q7-info.json info"` (lands in `~/.local/share/obd2tool/`) |
 
+## Recording what was found (ADR-0022)
+
+Findings go to a private file per vehicle, `~/.local/share/obd2tool/vehicles/NAME.toml` (printed as
+`/data/vehicles/NAME.toml` under `make`), which is laid over the profile in the repo. No adapter is needed.
+NAME is a profile name from `make profile ARGS=list`; the module ids, names and numbers below are examples.
+
+| Step | Command |
+|---|---|
+| 1. Add a module that answered (once per module) | `make profile ARGS='add-module NAME engine "Engine" --tp20 01 --verified'`; UDS: `--tx 7E0` instead of `--tp20 01` |
+| 2. Name a measuring block field (here group 1, field 1) | `make profile ARGS='name-field NAME --tp20 01 1 1 "WHAT IT IS" --verified'` |
+| 3. A guess, not yet checked: give the source, leave out `--verified` | `make profile ARGS='name-field NAME --tp20 01 1 2 "WHAT IT MAY BE" --source "where the guess comes from"'` |
+| 4. Name an identifier | `make profile ARGS='name-did NAME --tx 7E0 0600 "SHORT NAME" --meaning "what it sets" --verified'` |
+| 5. See the names while reading | `make run ARGS="blocks --tp20 01 1 --vehicle NAME"`; `did --tx 7E0 0600 --vehicle NAME` |
+| 6. See everything, each row marked `repo` or `local` | `make profile ARGS="show NAME"` |
+| 7. Check the files (also after editing one by hand) | `make profile ARGS=check` |
+| 8. Confirm a guess later | Repeat the command with `--verified`: it replaces the row and prints the old one |
+
+`--verified` means read from the car or confirmed by the owner; its source defaults to "the car, <today's
+date>". Facts, outputs, routines and security access rows, and removing a row, are done by editing the
+file; then run step 7. The commands rewrite the file: rows are kept, comments are not. Moving findings into
+the repo: [vehicles.md](vehicles.md).
+
 ## At the car: changes (ADR-0011)
 
 Parked, engine off (or `--idle` where the operation allows it). The first change of a kind on a vehicle asks
@@ -92,6 +115,10 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 |---|---|---|
 | Ram: a clear, test or write gets no answer, while reads work | The security gateway drops requests that ask a module to act, silently | Expected through the OBD port; needs the bypass cable or an authorized unlock (docs/access-methods.md) |
 | Ram: `modules` finds only 7E0 | Body modules answer on request id - 0x280, outside the ids the scan listens on | `modules --uds11 740-76F --rx-offset=-280` |
+| `Profile ... is not valid`, naming a file in `vehicles/` | A local findings file was edited by hand and a row is wrong | The message lists each problem with its row; fix the file, then `make profile ARGS=check` |
+| `No vehicle profile 'x': ... has no packaged profile to lay over` | A local findings file whose name matches no profile in the repo | Rename it to a name from `profile list`, or add the profile (a `[vehicle]` table) to the repo |
+| `blocks --vehicle`: "no kwp-tp20 module at address NN" | The profile does not list that module | `profile add-module NAME ID "MODULE NAME" --tp20 NN --verified` |
+| `name-field` / `name-did`: "looks like a VIN" | The text has 17 letters and digits in a row | Reword it; nothing was written |
 | `blocks` shows "SOURCES DISAGREE" | The value uses the formula most sources give | Check it against a known value; the other versions are in `data/vag_measuring_blocks.toml` |
 | `blocks` shows "raw a=.. b=.." | The sources are split, or no formula is known | See the entry's reason in `data/vag_measuring_blocks.toml` (ADR-0020) |
 | `sweep`: "The sweep stopped early: 3 link errors in a row" | The link to the module broke (timing, the module went quiet, ignition off) | What was read is saved. Try `--delay 100`, a smaller range, or `--record` the run for analysis (status F11) |
