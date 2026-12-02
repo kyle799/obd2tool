@@ -9,6 +9,7 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 1. Plug the adapter into the workstation or laptop; find it | `dmesg | tail`, `make ports` |
 | 2. Note the USB chip and device node from `dmesg` in docs/status.md | (first time only) |
 | 3. Adapter into the car's OBD-II port, ignition on, engine off | |
+| 4a. Everything below in one run (steps 4-6, 5c, 5h) | `make run ARGS="baseline --label q7"`; VW/Audi: add `--tp20 01-7F` |
 | 4. Adapter, protocol, VIN | `make run ARGS="info"` |
 | 5. Supported PIDs per ECU | `make run ARGS="pids"` |
 | 5a. ECUs, calibration IDs, CVNs; save the baseline | `make run ARGS="ecus --save"` |
@@ -20,7 +21,7 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 5b. Later visits: what changed since the baseline | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` (no adapter needed) |
 | 5h. Add the new snapshots to the register | `make provenance ARGS="add /data/snapshots/NEW-ecus.json /data/snapshots/NEW-modules.json --label q7"`, then `ARGS="show"` (no adapter needed) |
 | 5i. Say where a module came from | `make provenance ARGS="set-origin --label q7 7E8 original --note 'build sheet'"`. Ids with a space need quotes: `'tp20 01'` |
-| 6. Codes and freeze frame | `make run ARGS="dtc"` |
+| 6. Codes, freeze frame and readiness | `make run ARGS="dtc"` |
 | 7. Start the engine, idle; live values | `make run ARGS="live"` |
 | 8. Log a few minutes | `make run ARGS="log --count 120"` |
 | 9. Record a session for test fixtures | `make run ARGS="--record /data/q7-info.json info"` (lands in `~/.local/share/obd2tool/`) |

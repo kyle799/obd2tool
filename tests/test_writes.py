@@ -423,3 +423,17 @@ def test_module_functions_command(car, capsys):
     assert "01 02 01 05 09 99" in out and "0105  Coding-II" in out and "0999  (not named)" in out
     car.tp20[0x01].functions = None
     assert cli.main(["module-functions", "--tp20", "01"]) == 2 and "refused" in capsys.readouterr().err
+
+
+# --- baseline ---
+
+def test_baseline_reads_saves_and_registers_without_sending_a_change(car, capsys, tmp_path):
+    assert cli.main(["baseline", "--label", "testcar", "--tp20", "01-02"]) == 0
+    out = capsys.readouterr().out
+    for title in ("Adapter and protocol", "ECUs", "Supported PIDs", "Codes", "Modules", "Provenance register"):
+        assert f"== {title}" in out
+    assert len(list((tmp_path / "snapshots").glob("*.json"))) == 2
+    register = json.loads((tmp_path / "provenance.json").read_text())
+    assert "REDACTED000000000" not in json.dumps(register) and "testcar" in json.dumps(register)
+    assert len(car.uds[0].dtcs) == 2 and not any(c.startswith(("04", "14", "2E", "2F", "31")) for c in car.sent)
+    assert cli.main(["provenance", "show", "--label", "testcar"]) == 0 and "7E8" in capsys.readouterr().out

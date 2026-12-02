@@ -4,7 +4,7 @@
   answers per ECU and decodes the standard SAE J1979 services. Reads pass an allowlist
   ([ADR-0002](docs/adr/0002-read-only-by-default.md)); changes need the owner's approval of a capability for the
   session ([ADR-0011](docs/adr/0011-session-approval.md)).
-- **CLI** (`obd2tool`): `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`; module reads `modules`,
+- **CLI** (`obd2tool`): `baseline` (a first visit in one command), `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`; module reads `modules`,
   `module-dtc`, `module-functions`, `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); changes `clear-codes`
   ([ADR-0012](docs/adr/0012-clear-codes.md)) `write-did` ([ADR-0014](docs/adr/0014-coding-write-did.md)), `io-control` and `routine`
   ([ADR-0015](docs/adr/0015-active-tests.md));
@@ -16,7 +16,8 @@
   active tests, service resets, backups and calibration management; programming only through a hashed plan.
   See the [capability matrix](docs/capabilities.md) and the [roadmap](docs/roadmap.md).
 - **Parameter definitions as data** (`src/obd2tool/data/*.toml`), simple enough to generate C tables from for
-  ESP32 firmware later ([ADR-0004](docs/adr/0004-layers-and-data-definitions.md)).
+  ESP32 firmware later ([ADR-0004](docs/adr/0004-layers-and-data-definitions.md)); bit fields for readiness
+  monitors and fuel system status ([ADR-0017](docs/adr/0017-bit-fields-in-parameter-data.md)).
 - **Tests without a car**: a fake ELM327 replays recorded or synthetic sessions; VINs are redacted
   ([ADR-0006](docs/adr/0006-tests-replay-redacted-transcripts.md)).
 - Runs in a container; nothing is installed on the host ([ADR-0001](docs/adr/0001-python-library-and-cli.md)).
@@ -34,7 +35,7 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-02): 282 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-02): 359 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 Nothing has run on a car yet: the adapter arrives 2026-12-03. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
@@ -45,7 +46,7 @@ approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015
 | Want to | Go |
 |---|---|
 | Run the tests | `make test` |
-| Read a car | [docs/operations.md](docs/operations.md), then `make run ARGS="info"` |
+| Read a car | [docs/operations.md](docs/operations.md), then `make run ARGS="baseline --label q7"` (or step by step from `info`) |
 | See what's known about each vehicle | [docs/vehicles.md](docs/vehicles.md) |
 | Add or fix a PID definition | `src/obd2tool/data/sae_j1979_service01.toml` (format in [ADR-0004](docs/adr/0004-layers-and-data-definitions.md)) |
 | Know what may be sent to a car | [ADR-0002](docs/adr/0002-read-only-by-default.md), `src/obd2tool/safety.py` |

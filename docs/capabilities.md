@@ -24,7 +24,8 @@ A read that needs a new service or adapter command on the read allowlists also n
 | VIN disagreement between ECUs (provenance flag) | Supported | None | `ecus` | First car run |
 | Identity snapshots and comparing them | Supported | None | `ecus --save`, `compare` | - |
 | Distance and hours readings (PIDs A6, 1F, 7F, 31, 4E) | Supported | None | `live --pids` | First car run: which PIDs each car supports |
-| Bit-field PIDs, service 06 decoding | Unsupported: the data format has no bit fields (F3) | None | data format | ADR for the format change |
+| Readiness monitors, fuel system status (bit-field PIDs 01, 41, 03) | Supported (synthetic) | None | `dtc`, `live` | First car run |
+| Service 06 decoding | Unsupported: needs its own format | None | data format | When needed |
 | K-line / J1850 | Unsupported: only CAN is handled (F1) | None | link | Only if a car needs it |
 | UDS reads (22, 19, 3E): identification, DTCs, any identifier | Supported (simulator) | None | `uds.py`, `module-dtc`, `did` | First car run |
 | UDS module discovery, 11 and 29-bit | Supported (simulator) | None | `discovery.py`, `modules` | First car run |

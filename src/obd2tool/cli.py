@@ -43,6 +43,7 @@ class Session:
         self.recorder = RecordingTransport(transport) if args.record else None
         self.link = Elm327Link(self.recorder or transport)
         self.catalog = load_catalog()
+        self.saved: list = []   # snapshot files written during this run
 
     def close(self) -> None:
         if self.recorder:
@@ -202,6 +203,7 @@ def cmd_ecus(s: Session) -> None:
                       "service09": sorted(f"{i:02X}" for i in e.service09 or ())} for e in ecus.values()],
         }
         path.write_text(json.dumps(snapshot, indent=1) + "\n")
+        s.saved.append(path)
         print(f"Saved to {path} (contains the VIN: keep it out of the repo)", file=sys.stderr)
 
 
@@ -254,6 +256,7 @@ def cmd_modules(s: Session) -> None:
         snap = {"kind": "module-scan", "taken": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
                 "adapter": s.link.describe(), "modules": [m.snapshot() for m in found]}
         path.write_text(json.dumps(snap, indent=1) + "\n")
+        s.saved.append(path)
         print(f"Saved to {path} (may contain the VIN: keep it out of the repo)", file=sys.stderr)
 
 
@@ -492,6 +495,37 @@ def cmd_approvals(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_baseline(s: Session) -> None:
+    """A first visit to a vehicle in one go, reads only: adapter and protocol, ECUs, supported PIDs, codes
+    and readiness, modules; snapshots saved and taken into the provenance register."""
+    a = s.args
+    a.save = True
+    steps = [("Adapter and protocol", cmd_info), ("ECUs", cmd_ecus), ("Supported PIDs", cmd_pids),
+             ("Codes, freeze frame, readiness", cmd_dtc), ("Modules", cmd_modules)]
+    failed = []
+    for title, step in steps:
+        print(f"\n== {title} ==")
+        try:
+            step(s)
+        except (Obd2ToolError, uds.NegativeResponse, kwp.KwpNegative) as e:
+            failed.append(title)
+            print(f"  failed: {e}")
+    print("\n== Provenance register ==")
+    register = provenance.Register()
+    for path in s.saved:
+        try:
+            result = register.add(snapshots.load(path), a.label)
+            print(f"  {path.name}: {len(result['new'])} new, {len(result['added'])} changed, "
+                  f"{len(result['same'])} unchanged; {len(result['mismatch'])} with another VIN")
+        except ValueError as e:
+            print(f"  {path.name}: not added ({e}); add it later with `provenance add --label NAME`")
+    register.save()
+    if not s.saved:
+        print("  nothing was saved")
+    if failed:
+        raise Obd2ToolError("Baseline finished with failed steps: " + ", ".join(failed))
+
+
 def cmd_compare(args: argparse.Namespace) -> int:
     try:
         changes = snapshots.compare(snapshots.load(args.old), snapshots.load(args.new))
@@ -554,7 +588,7 @@ def cmd_ports(_args: argparse.Namespace) -> None:
 
 WRITE_COMMANDS = {"clear-codes": cmd_clear_codes, "write-did": cmd_write_did, "approve": cmd_approve,
                   "io-control": cmd_io_control, "routine": cmd_routine}
-COMMANDS = {**WRITE_COMMANDS, "module-functions": cmd_module_functions, "modules": cmd_modules, "module-dtc": cmd_module_dtc, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
+COMMANDS = {**WRITE_COMMANDS, "baseline": cmd_baseline, "module-functions": cmd_module_functions, "modules": cmd_modules, "module-dtc": cmd_module_dtc, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -579,6 +613,11 @@ def build_parser() -> argparse.ArgumentParser:
     mdtc.add_argument("--tx", help="UDS request id, e.g. 7E0 or 18DA10F1")
     mdtc.add_argument("--rx", help="UDS answer id (default: tx + 8, or the 29-bit pair)")
     mdtc.add_argument("--tp20", metavar="ADDR", help="VW/Audi TP2.0 address instead, e.g. 01")
+    bl = sub.add_parser("baseline", help="first visit in one go (reads only): info, ecus, pids, dtc, modules; saves and registers")
+    bl.add_argument("--label", help="name for the vehicle in the provenance register, e.g. q7")
+    bl.add_argument("--uds11", metavar="RANGE", help="as for `modules`")
+    bl.add_argument("--uds29", metavar="RANGE", help="as for `modules`")
+    bl.add_argument("--tp20", metavar="RANGE", help="as for `modules` (VW/Audi only)")
     mf = sub.add_parser("module-functions", help="what one VW/Audi TP2.0 module says it supports (31 B8 00 00)")
     mf.add_argument("--tp20", metavar="ADDR", required=True)
     didp = sub.add_parser("did", help="read UDS data identifiers from one module")

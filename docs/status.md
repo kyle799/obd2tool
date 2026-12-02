@@ -29,11 +29,15 @@
 - Vehicle profiles (2026-12-02, ADR-0019): five starter profiles holding only what docs/vehicles.md states;
   no module, identifier, output or routine is known yet. `--vehicle NAME` on `did`, `write-did`, `io-control`
   and `routine` prints what the profile says an identifier is.
+- Readiness (2026-12-02, ADR-0017): PID 01, 41 and 03 decoded from bit fields in the data file; `dtc` prints
+  each supported monitor per ECU, `clear-codes` prints them after an OBD clear. Synthetic data only.
+- `baseline` (2026-12-02): `info`, `ecus --save`, `pids`, `dtc`, `modules --save` in one run, then the
+  snapshots go into the provenance register. Reads only.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 282 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 359 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -44,7 +48,7 @@
 |---|---|---|---|
 | F1 | Medium | Only CAN protocols (ELM327 6-9) are handled. Fine if every OBD-II car here is CAN, which is unverified | Check each car with `info`; add K-line/J1850 only if one needs it |
 | F2 | Medium | The adapter's USB chip, device node and baud rate are unknown | First plug-in: `dmesg`, `make ports`, `make run ARGS=info`; record here |
-| F3 | Low | Bit-field PIDs (01 monitor status beyond MIL/count, 03 fuel system) show raw hex; service 06 is allowed but not decoded | Extend the data format (new ADR) when needed |
+| F3 | Low | Service 06 is allowed but not decoded; PID 1C (obd_standard) is still raw. Bit-field PIDs 01, 41, 03 done 2026-12-02 (ADR-0017), unverified on a car | Read PID 01 on a car and compare with another scan tool; service 06 needs its own format |
 | F4 | Low | `make run` device access from the container (group, SELinux) untested on this host | Test with the adapter |
 | F5 | Info | Manufacturer module diagnostics (Audi/VW KWP2000-over-TP2.0, UDS; Ram behind its gateway) not started; needs addressing commands that ADR-0002 doesn't allow yet | Propose an ADR after the generic OBD-II run on the Q7 |
 | F6 | Info | No C table generator for the ESP32 yet (ADR-0004) | When truck_computer needs it |
@@ -83,7 +87,8 @@ not tested against a car.
 
 ## Next steps
 1. Adapter arrives (2026-12-03): F2, F4.
-2. On the Q7 with the owner, parked: engine off, then idling (docs/operations.md). Record a session,
+2. On the Q7 with the owner, parked: engine off, then idling (docs/operations.md):
+   `make run ARGS="--record /data/q7-baseline.json baseline --label q7"`, then `--tp20 01-7F`. Record a session,
    commit it VIN-redacted as the first real fixture. Fill in docs/vehicles.md.
 3. At each car also run `ecus --save` and `modules --save` (identity
    baseline before any future change). Q7: `modules --tp20 01-7F`.

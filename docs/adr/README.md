@@ -25,7 +25,7 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0001](0001-python-library-and-cli.md) | A Python library plus a CLI, MIT licensed, run in a container | Accepted |
 | [0002](0002-read-only-by-default.md) | Read-only by default, enforced by allowlists | Accepted; amended by ADR-0007 and ADR-0011 |
 | [0003](0003-own-elm327-layer.md) | Our own ELM327 layer; python-OBD as a reference only | Accepted |
-| [0004](0004-layers-and-data-definitions.md) | Transport, link and decoding layers; parameter definitions as TOML data | Accepted |
+| [0004](0004-layers-and-data-definitions.md) | Transport, link and decoding layers; parameter definitions as TOML data | Accepted; amended by ADR-0017 |
 | [0005](0005-open-source-survey.md) | Open-source projects: what we use, with their licenses | Accepted |
 | [0006](0006-tests-replay-redacted-transcripts.md) | Tests replay ELM327 transcripts; fixtures are synthetic or VIN-redacted | Accepted |
 | [0007](0007-diagnostic-and-programming-architecture.md) | A modular diagnostic and programming architecture; reads by default, each write only with the owner's approval of the exact change | Accepted; amended by ADR-0010 and ADR-0011 |
@@ -38,5 +38,6 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0014](0014-coding-write-did.md) | Coding, first part: writing one UDS data identifier (RO-4) | Accepted |
 | [0015](0015-active-tests.md) | Active tests (RO-2): UDS output control and routines | Accepted |
 | [0016](0016-kwp-supported-functions-query.md) | VW/Audi KWP2000 supported-functions query (31 B8 00 00) is a read | Accepted |
+| [0017](0017-bit-fields-in-parameter-data.md) | Bit fields in the parameter data format | Accepted |
 | [0018](0018-provenance-register.md) | The local provenance register | Accepted |
 | [0019](0019-vehicle-profiles.md) | Vehicle profiles: one TOML file per vehicle, every row with its source | Accepted |
