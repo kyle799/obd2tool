@@ -56,3 +56,19 @@ def test_record_writes_a_replayable_transcript(capsys, tmp_path):
     assert doc["source"] == "recorded, VIN redacted"
     assert main(["--replay", str(out), "info"]) == 0
     assert "REDACTED000000000" in capsys.readouterr().out
+
+
+def test_ecus(capsys):
+    code, out, _ = run(capsys, "ecus")
+    assert code == 0
+    assert "ECU 7E8: ECM-EngineControl" in out and "SYNTHCAL0002" in out and "9ABCDEF0" in out
+    assert "ECU 7E9: TCM-TransmissionCtl" in out
+
+
+def test_ecus_save_writes_a_snapshot_outside_the_repo(capsys, tmp_path, monkeypatch):
+    monkeypatch.setenv("OBD2TOOL_DATA_DIR", str(tmp_path))
+    code, _, err = run(capsys, "ecus", "--save")
+    assert code == 0 and "keep it out of the repo" in err
+    [snap] = (tmp_path / "snapshots").glob("*-ecus.json")
+    doc = json.loads(snap.read_text())
+    assert doc["kind"] == "ecu-identity" and doc["ecus"][1]["cvns"] == ["0F1E2D3C"]

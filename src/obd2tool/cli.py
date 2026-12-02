@@ -1,6 +1,7 @@
 """obd2tool command line. Every command only reads (ADR-0002)."""
 
 import argparse
+import json
 import os
 import sys
 import time
@@ -8,7 +9,7 @@ import time
 from obd2tool import __version__, obd
 from obd2tool.elm327 import Elm327Link
 from obd2tool.errors import Obd2ToolError
-from obd2tool.logfile import JsonlLog
+from obd2tool.logfile import JsonlLog, data_dir
 from obd2tool.pids import Catalog, load_catalog
 from obd2tool.transport.fake import FakeElm327
 from obd2tool.transport.recorder import RecordingTransport
@@ -148,12 +149,42 @@ def cmd_log(s: Session) -> None:
         log.close()
 
 
+def cmd_ecus(s: Session) -> None:
+    ecus = obd.identify_ecus(s.link)
+    if not ecus:
+        print("No ECU answered services 01 or 09.")
+    for e in ecus.values():
+        services = ", ".join(x for x, on in (("01", e.service01), ("09", e.service09 is not None)) if on)
+        print(f"ECU {ecu_name(e.can_id)}: {e.name or '(no name, 09 0A)'}  [services {services}]")
+        cals = e.calibration_ids or []
+        cvns = e.cvns or []
+        for i in range(max(len(cals), len(cvns))):
+            cal = cals[i] if i < len(cals) else "-"
+            cvn = cvns[i] if i < len(cvns) else "-"
+            print(f"  calibration {cal:18} CVN {cvn}")
+        if not cals and not cvns:
+            print("  (no calibration ID or CVN reported)")
+    if s.args.save:
+        path = data_dir() / "snapshots" / f"{time.strftime('%Y-%m-%dT%H%M%S')}-ecus.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        snapshot = {
+            "kind": "ecu-identity",
+            "taken": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "adapter": s.link.describe(),
+            "ecus": [{"can_id": ecu_name(e.can_id), "name": e.name, "vin": e.vin,
+                      "calibration_ids": e.calibration_ids, "cvns": e.cvns,
+                      "service09": sorted(f"{i:02X}" for i in e.service09 or ())} for e in ecus.values()],
+        }
+        path.write_text(json.dumps(snapshot, indent=1) + "\n")
+        print(f"Saved to {path} (contains the VIN: keep it out of the repo)", file=sys.stderr)
+
+
 def cmd_ports(_args: argparse.Namespace) -> None:
     ports = list_ports()
     print("\n".join(f"{p} -> {os.path.realpath(p)}" for p in ports) or "No USB serial devices found.")
 
 
-COMMANDS = {"info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log}
+COMMANDS = {"info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -167,6 +198,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("ports", help="list USB serial devices")
     sub.add_parser("info", help="adapter, protocol, VIN")
     sub.add_parser("pids", help="supported PIDs per ECU")
+    ecus = sub.add_parser("ecus", help="ECUs answering, with name, calibration IDs and CVNs (service 09)")
+    ecus.add_argument("--save", action="store_true", help="also save a snapshot under $OBD2TOOL_DATA_DIR/snapshots")
     sub.add_parser("dtc", help="stored, pending and permanent codes, and the freeze frame")
     for name, help_text in (("live", "chosen PIDs, refreshing"), ("log", "log chosen PIDs to a file")):
         sp = sub.add_parser(name, help=help_text)

@@ -53,3 +53,32 @@ def test_negative_response_ignored_and_reported():
     resp = {0x7E8: bytes.fromhex("7F0112"), 0x7E9: bytes.fromhex("410D10")}
     assert obd.negative(resp) == {0x7E8: 0x12}
     assert obd._positive(resp, 0x01, b"\x0d") == {0x7E9: b"\x10"}
+
+
+def test_calibration_ids_and_cvns(link):
+    assert obd.read_calibration_ids(link) == {0x7E8: ["SYNTHCAL0001", "SYNTHCAL0002"], 0x7E9: ["SYNTHTCM01"]}
+    assert obd.read_cvns(link) == {0x7E8: ["12345678", "9ABCDEF0"], 0x7E9: ["0F1E2D3C"]}
+
+
+def test_ecu_names(link):
+    assert obd.read_ecu_names(link) == {0x7E8: "ECM-EngineControl", 0x7E9: "TCM-TransmissionCtl"}
+
+
+def test_service09_items_respect_the_count():
+    class OneEcu(obd.ObdLink):
+        def _query(self, service, data):
+            return {0x7E8: bytes.fromhex("490601AABBCCDD11223344")}  # count 1, a stray second item
+
+        def describe(self):
+            return {}
+
+    assert obd.read_cvns(OneEcu()) == {0x7E8: ["AABBCCDD"]}
+
+
+def test_identify_ecus(link):
+    ecus = obd.identify_ecus(link)
+    assert list(ecus) == [0x7E8, 0x7E9]
+    ecm, tcm = ecus[0x7E8], ecus[0x7E9]
+    assert ecm.name == "ECM-EngineControl" and ecm.vin == "REDACTED000000000" and ecm.service01
+    assert ecm.service09 == {0x02, 0x04, 0x06, 0x0A}
+    assert tcm.vin is None and tcm.calibration_ids == ["SYNTHTCM01"] and tcm.cvns == ["0F1E2D3C"]

@@ -1,9 +1,11 @@
 # Status (2026-12-02)
 
 ## Works
-- Library and CLI: `info`, `pids`, `live`, `dtc`, `log`, `ports`, with `--replay` and `--record`.
+- Library and CLI: `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`, with `--replay` and `--record`.
+- `ecus` (2026-12-02): every ECU answering services 01/09, with its name (09 0A), calibration IDs (09 04)
+  and CVNs (09 06); `--save` writes a snapshot under `$OBD2TOOL_DATA_DIR/snapshots`.
 - Read-only guard with tests; VIN redaction with tests.
-- 80 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 86 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -18,10 +20,13 @@
 | F4 | Low | `make run` device access from the container (group, SELinux) untested on this host | Test with the adapter |
 | F5 | Info | Manufacturer module diagnostics (Audi/VW KWP2000-over-TP2.0, UDS; Ram behind its gateway) not started; needs addressing commands that ADR-0002 doesn't allow yet | Propose an ADR after the generic OBD-II run on the Q7 |
 | F6 | Info | No C table generator for the ESP32 yet (ADR-0004) | When truck_computer needs it |
-| F7 | Info | ADR-0007 (writes only with explicit approval) is Proposed; open: "deleting modules" scope, Ram gateway route | Talk through with the owner |
+| F7 | Info | ADR-0007 (modular diagnostic and programming architecture, revised 2026-12-02) is Proposed. Open: which modules may be coded out (RO-5, safety systems), Ram gateway route (AutoAuth only, or a bypass cable too: X2?), the proposed X4 (odometer, another vehicle's VIN) | Owner reads ADR-0007 and docs/restricted-operations.md; accept or amend |
+| F8 | Low | Identity snapshots and future backups hold the VIN and are only under `$OBD2TOOL_DATA_DIR`; there is no redaction for them, so they must never be copied into the repo | Redaction when one is first needed as a fixture |
 
 ## Next steps
 1. Adapter arrives (2026-12-03): F2, F4.
 2. On the Q7 with the owner, parked: engine off, then idling (docs/operations.md). Record a session,
    commit it VIN-redacted as the first real fixture. Fill in docs/vehicles.md.
-3. Later, asked of the owner: the app's platform (Android phone or laptop).
+3. At each car also run `ecus --save` (identity baseline before any future change).
+4. Owner decides ADR-0007 (F7); then roadmap phase 3 (manufacturer reads) needs its own ADR.
+5. Later, asked of the owner: the app's platform (Android phone or laptop).

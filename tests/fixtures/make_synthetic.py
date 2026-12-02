@@ -49,8 +49,15 @@ ex: list[tuple[str, list[str]]] = [
     ("0100", frames("7E8", b"\x41\x00" + bitmap(0x00, ENGINE)) + frames("7E9", b"\x41\x00" + bitmap(0x00, TRANS))),
     ("0120", frames("7E8", b"\x41\x20" + bitmap(0x20, ENGINE))),
     ("0140", frames("7E8", b"\x41\x40" + bitmap(0x40, ENGINE))),
-    ("0900", frames("7E8", b"\x49\x00" + bitmap(0x00, {0x02, 0x04, 0x0A}))),
+    ("0900", frames("7E8", b"\x49\x00" + bitmap(0x00, {0x02, 0x04, 0x06, 0x0A}))
+     + frames("7E9", b"\x49\x00" + bitmap(0x00, {0x04, 0x06, 0x0A}))),
     ("0902", frames("7E8", b"\x49\x02\x01" + VIN)),
+    ("0904", frames("7E8", b"\x49\x04\x02" + b"SYNTHCAL0001".ljust(16, b"\x00") + b"SYNTHCAL0002".ljust(16, b"\x00"))
+     + frames("7E9", b"\x49\x04\x01" + b"SYNTHTCM01".ljust(16, b"\x00"))),
+    ("0906", frames("7E8", b"\x49\x06\x02\x12\x34\x56\x78\x9A\xBC\xDE\xF0")
+     + frames("7E9", b"\x49\x06\x01\x0F\x1E\x2D\x3C")),
+    ("090A", frames("7E8", b"\x49\x0A\x01" + b"ECM\x00-EngineControl".ljust(20, b"\x00"))
+     + frames("7E9", b"\x49\x0A\x01" + b"TCM\x00-TransmissionCtl".ljust(20, b"\x00")[:20])),
     ("010C", frames("7E8", b"\x41\x0C\x1A\xF8")),
     ("010C", frames("7E8", b"\x41\x0C\x0C\x80")),
     ("010D", frames("7E8", b"\x41\x0D\x00") + frames("7E9", b"\x41\x0D\x00")),

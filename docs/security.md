@@ -6,6 +6,9 @@ Only what `src/obd2tool/safety.py` allows (ADR-0002): OBD services 01, 02, 03, 0
 commands that configure the session or read the adapter. Refused requests never reach the adapter
 (`tests/test_safety.py`).
 
+Planned writes (ADR-0007, proposed) go only through a write guard that runs owner-approved plans. Each
+restricted or prohibited operation, with its reason: [restricted-operations.md](restricted-operations.md).
+
 ## Must-haves
 
 - No writes without a new ADR and the owner's OK each time, engine off, change printed first.
@@ -19,6 +22,7 @@ commands that configure the session or read the adapter. Refused requests never 
 | VIN | Printed by `info`; redacted in recordings (`--record`); never in fixtures (`tests/test_fixtures.py`) |
 | Live logs | `~/.local/share/obd2tool/logs`, outside the repo; no location is recorded |
 | Recordings | Wherever `--record` points; read by a person before going into `tests/fixtures/` |
+| ECU snapshots (`ecus --save`) | `~/.local/share/obd2tool/snapshots`; contain the VIN, calibration IDs and CVNs; not redacted (status F8) |
 
 ## Exposure
 

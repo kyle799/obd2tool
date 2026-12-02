@@ -11,6 +11,7 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 3. Adapter into the car's OBD-II port, ignition on, engine off | |
 | 4. Adapter, protocol, VIN | `make run ARGS="info"` |
 | 5. Supported PIDs per ECU | `make run ARGS="pids"` |
+| 5a. ECUs, calibration IDs, CVNs; save the baseline | `make run ARGS="ecus --save"` |
 | 6. Codes and freeze frame | `make run ARGS="dtc"` |
 | 7. Start the engine, idle; live values | `make run ARGS="live"` |
 | 8. Log a few minutes | `make run ARGS="log --count 120"` |
@@ -29,4 +30,5 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 | `UNABLE TO CONNECT` | Ignition off, or no OBD-II on this car | Ignition on; check the port has power (pin 16) |
 | `isn't handled yet; only CAN` | Car uses K-line or J1850 | Status F1 |
 | `NO DATA` for a PID | The ECU doesn't support it | Check `pids` |
+| `ecus` shows no name or calibration ID | The ECU doesn't support those 09 infotypes | Normal on older ECUs; `pids` lists what 09 supports |
 | Values from several ECUs | Normal: each emissions ECU answers | The ECU id is printed with each value |

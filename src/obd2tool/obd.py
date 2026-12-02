@@ -121,3 +121,69 @@ def read_vin(link: ObdLink) -> dict[int, str]:
         body = data[1:] if data and data[0] == 0x01 else data
         result[ecu] = "".join(chr(b) for b in body if 0x20 < b < 0x7F)
     return result
+
+
+# Service 09 identification (SAE J1979 / ISO 15031-5, CAN format): after "49 <infotype>" comes a count
+# byte, then fixed-size items: calibration IDs 16 ASCII bytes (NUL padded), CVNs 4 bytes, ECU name 20
+# ASCII bytes ("ECM" NUL-padded to 4, "-", then the long name).
+def _service09_items(link: ObdLink, infotype: int, size: int) -> dict[int, list[bytes]]:
+    result = {}
+    for ecu, data in _positive(link.query(0x09, bytes([infotype])), 0x09, bytes([infotype])).items():
+        count, body = (data[0], data[1:]) if data else (0, b"")
+        items = [body[i : i + size] for i in range(0, len(body) - size + 1, size)]
+        result[ecu] = items[:count]
+    return result
+
+
+def _ascii(raw: bytes) -> str:
+    return "".join(chr(b) for b in raw if 0x20 <= b < 0x7F).strip()
+
+
+def read_calibration_ids(link: ObdLink) -> dict[int, list[str]]:
+    """Service 09 infotype 04: the calibration (software) IDs of each emissions-related ECU."""
+    return {ecu: [_ascii(i) for i in items] for ecu, items in _service09_items(link, 0x04, 16).items()}
+
+
+def read_cvns(link: ObdLink) -> dict[int, list[str]]:
+    """Service 09 infotype 06: calibration verification numbers (checksums), one per calibration ID."""
+    return {ecu: [i.hex().upper() for i in items] for ecu, items in _service09_items(link, 0x06, 4).items()}
+
+
+def read_ecu_names(link: ObdLink) -> dict[int, str]:
+    """Service 09 infotype 0A: the ECU's acronym and name, e.g. "ECM-EngineControl"."""
+    return {ecu: _ascii(items[0]) for ecu, items in _service09_items(link, 0x0A, 20).items() if items}
+
+
+@dataclass
+class EcuIdentity:
+    """What a generic OBD-II scan can learn about one ECU without changing anything (ADR-0007 phase 1)."""
+
+    can_id: int
+    name: str | None = None
+    vin: str | None = None
+    calibration_ids: list[str] | None = None
+    cvns: list[str] | None = None
+    service01: bool = False
+    service09: set[int] | None = None
+
+
+def identify_ecus(link: ObdLink) -> dict[int, EcuIdentity]:
+    """Every ECU that answers service 01 or 09, with the service 09 identification it supports. Only
+    infotypes some ECU says it supports are asked for."""
+    s01 = supported(link, 0x01)
+    s09 = supported(link, 0x09)
+    ecus = {can_id: EcuIdentity(can_id) for can_id in sorted(set(s01) | set(s09))}
+    for can_id in s01:
+        ecus[can_id].service01 = True
+    for can_id, infotypes in s09.items():
+        ecus[can_id].service09 = {i for i in infotypes if not is_bitmap_pid(i)}
+    asked = set().union(*s09.values()) if s09 else set()
+    readers = ((0x02, "vin", read_vin), (0x04, "calibration_ids", read_calibration_ids),
+               (0x06, "cvns", read_cvns), (0x0A, "name", read_ecu_names))
+    for infotype, field, reader in readers:
+        if infotype not in asked:
+            continue
+        for can_id, value in reader(link).items():
+            ecus.setdefault(can_id, EcuIdentity(can_id))
+            setattr(ecus[can_id], field, value)
+    return ecus

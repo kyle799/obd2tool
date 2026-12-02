@@ -34,6 +34,13 @@ lines raise `LinkError`.
 | `pids` | `01 00/20/40...`, `09 00` | Follows the "next range supported" bit |
 | `live`, `log` | `01 xx` per chosen PID | Default PIDs: rpm, speed, coolant, load, module voltage, if supported |
 | `dtc` | `01 01`, `03`, `07`, `0A`, `02 00 00`, `02 xx 00` | MIL and count; stored, pending, permanent; freeze frame 0 |
+| `ecus` | `01 00/20...`, `09 00`, then `09 02/04/06/0A` if any ECU supports them | Name, calibration IDs (16 bytes each), CVNs (4 bytes each); the count byte after `49 xx` is honoured |
+
+## Planned layers (ADR-0007, proposed)
+
+Protocol clients (UDS, KWP2000), simulators, a store for snapshots and backups, manufacturer modules
+(`makes/*`) and vehicle profiles (`data/vehicles/*.toml`), and one write guard that only runs plans the
+owner approved. None of it exists yet; see docs/capabilities.md and docs/roadmap.md.
 
 ## Parameter data format
 

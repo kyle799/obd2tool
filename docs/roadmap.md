@@ -1,0 +1,21 @@
+# Roadmap
+
+Phases for ADR-0007. A phase starts once the ADRs it names are Accepted. Nothing in a phase writes to real
+hardware without an approved plan. Updated 2026-12-02.
+
+| Phase | What | Class | Needs | State |
+|---|---|---|---|---|
+| 0 | Generic OBD-II reads: `info`, `pids`, `live`, `log`, `dtc` | R | ADR-0002 | Done (synthetic tests) |
+| 1 | ECU identification (`ecus`), identity snapshots; first real run on each car; vehicles.md filled in | R | - | `ecus` done 2026-12-02; car runs from 2026-12-03 |
+| 2 | Decoding gaps: monitor status bits, service 06 | R | Data format ADR (F3) | Not started |
+| 3 | Manufacturer reads: UDS read client; TP2.0 link and KWP2000 for Audi/VW; module discovery per make; vehicle profiles | R | ADR: services and addressing commands on the read lists | Not started |
+| 4 | Simulated ECUs that answer UDS/KWP like a module; bench harness notes | - | - | Not started |
+| 5 | Write infrastructure: plan format, hash and approval, write guard, runner, run log, backup store. Tested against simulators only; no write operation registered | - | ADR-0007 Accepted; plan format ADR | Not started |
+| 6 | First W1 operation: clear codes (RO-1), on a simulator, then a car with an approved plan | W1 | Its ADR | Not started |
+| 7 | Coding and adaptations, configuration backup and restore, per make (Audi/VW first) | W1 | ADR per make; vehicle profiles | Not started |
+| 8 | Firmware and calibration backups where authorized security access exists (RO-7) | R/W1 | ADR per make | Not started |
+| 9 | Calibration management and writes (RO-8): bench first | W2 | ADR; bench recovery proven | Not started |
+| 10 | Engine swap integration (RO-9) | W1/W2 | A project ADR per swap | Not started |
+
+Side tracks, any time: C table generator for the ESP32 (F6); K-line/J1850 if a car needs it (F1); EEC-IV
+self-test for the Bronco II.
