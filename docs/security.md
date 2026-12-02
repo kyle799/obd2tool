@@ -3,7 +3,7 @@
 ## What may be sent to a car
 
 Only what `src/obd2tool/safety.py` allows. Reads (ADR-0002, ADR-0008, ADR-0010): OBD services 01, 02, 03,
-06, 07, 09, 0A; UDS 22, 19 (report sub-functions), 3E, 10 01/03; KWP2000 1A, 18, 21, 3E, 10 89 over TP2.0, whose frames also pass
+06, 07, 09, 0A; UDS 22, 19 (report sub-functions), 3E, 10 01/03; KWP2000 1A, 18, 21, 3E, 10 89 and the query 31 B8 00 00 (ADR-0016) over TP2.0, whose frames also pass
 `tp20.check_frame`; and adapter commands that set session options in RAM or read the adapter. `ATM0` keeps
 the protocol search from saving to the adapter. Refused requests never reach the adapter
 (`tests/test_safety.py`).

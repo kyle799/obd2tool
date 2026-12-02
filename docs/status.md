@@ -26,7 +26,7 @@
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 279 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 281 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -61,7 +61,7 @@ not tested against a car.
 | Operation | Found | Good enough to build |
 |---|---|---|
 | Clear codes | `14 FF 00` -> `54 FF 00` (emulator source, and the untested source) | Yes: built (ADR-0012) |
-| Supported functions query | `31 B8 00 00` -> `71 B8` + a list (0101 basic settings, 0102 and 0107 output tests, 0104/0105 coding, ...); emulator source | Yes, as a read, if the owner wants it (new ADR) |
+| Supported functions query | `31 B8 00 00` -> `71 B8` + a list (0101 basic settings, 0102 and 0107 output tests, 0104/0105 coding, ...); emulator source | Built 2026-12-02: `module-functions` (ADR-0016) |
 | Short coding, read | Inside the `1A 9B` answer: a coding type byte, then the coding and workshop bytes; two sources disagree on field widths | Read it from the Q7 and compare |
 | Coding, write | `3B 9A` + workshop bytes + software version + coding; one untested source, which says the workshop bytes are a guess | No |
 | Long coding | `1A 9A` exists; layout not found | No |
@@ -78,6 +78,7 @@ not tested against a car.
    commit it VIN-redacted as the first real fixture. Fill in docs/vehicles.md.
 3. At each car also run `ecus --save` and `modules --save` (identity
    baseline before any future change). Q7: `modules --tp20 01-7F`.
+3a. Q7: `module-functions --tp20 ADDR` on each module found; record the raw answers in docs/vehicles.md.
 4. First `clear-codes` on a car (F15).
 5. Coding and adaptations, then active tests and service resets (F17). ADR-0009 (F13) when programming is
    near.

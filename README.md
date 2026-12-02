@@ -5,7 +5,7 @@
   ([ADR-0002](docs/adr/0002-read-only-by-default.md)); changes need the owner's approval of a capability for the
   session ([ADR-0011](docs/adr/0011-session-approval.md)).
 - **CLI** (`obd2tool`): `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`; module reads `modules`,
-  `module-dtc`, `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); changes `clear-codes`
+  `module-dtc`, `module-functions`, `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); changes `clear-codes`
   ([ADR-0012](docs/adr/0012-clear-codes.md)) `write-did` ([ADR-0014](docs/adr/0014-coding-write-did.md)), `io-control` and `routine`
   ([ADR-0015](docs/adr/0015-active-tests.md));
   `approve`; offline `compare`, `plan` and `approvals`.
@@ -33,7 +33,7 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-02): 279 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-02): 281 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 Nothing has run on a car yet: the adapter arrives 2026-12-03. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session

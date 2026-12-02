@@ -120,6 +120,7 @@ class Tp20Module:
     needs_session: bool = False   # refuse reads until 10 89
     block_size: int = 0x0F
     session: bool = False         # reset when a channel is set up
+    functions: bytes | None = None   # answer data to the supported-functions query 31 B8 00 00
 
     def kwp(self, req: bytes) -> bytes:
         sid = req[0]
@@ -128,6 +129,8 @@ class Tp20Module:
             return b"\x50\x89"
         if self.needs_session and not self.session and sid != 0x3E:
             return bytes([0x7F, sid, 0x80])
+        if req == b"\x31\xb8\x00\x00" and self.functions is not None:
+            return b"\x71\xb8" + self.functions
         if req == b"\x14\xff\x00":
             self.dtcs.clear()
             return b"\x54\xff\x00"

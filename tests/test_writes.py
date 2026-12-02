@@ -384,3 +384,21 @@ def test_freeze_frame_is_saved_as_text_for_the_run_log(link, catalog):
     frames = writes.obd_freeze_frame(link, catalog)
     assert frames and all(set(f) == {"dtc", "values"} for f in frames.values())
     assert any(f["values"] for f in frames.values()) and json.dumps(frames)
+
+
+# --- supported-functions query (ADR-0016) ---
+
+def test_only_the_exact_query_is_a_read():
+    safety.check_kwp_request(bytes.fromhex("31B80000"))
+    for other in ("31B8", "31B80001", "31B80102", "31B9000A", "31BA0001", "32B80001", "31B8000000"):
+        with pytest.raises(WriteBlocked):
+            safety.check_kwp_request(bytes.fromhex(other))
+
+
+def test_module_functions_command(car, capsys):
+    car.tp20[0x01].functions = bytes.fromhex("010201050999")
+    assert cli.main(["module-functions", "--tp20", "01"]) == 0
+    out = capsys.readouterr().out
+    assert "01 02 01 05 09 99" in out and "0105  Coding-II" in out and "0999  (not named)" in out
+    car.tp20[0x01].functions = None
+    assert cli.main(["module-functions", "--tp20", "01"]) == 2 and "refused" in capsys.readouterr().err

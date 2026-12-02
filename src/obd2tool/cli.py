@@ -248,6 +248,18 @@ def cmd_module_dtc(s: Session) -> None:
         print(f"  {c.code}  status 0x{c.status:02X}  {', '.join(c.flags())}")
 
 
+def cmd_module_functions(s: Session) -> None:
+    """What one VW/Audi module says it supports (KWP2000 31 B8 00 00, ADR-0016)."""
+    with Tp20(s.link, int(s.args.tp20, 16)) as ch:
+        data = kwp.with_session(ch, kwp.supported_functions)
+    print(f"tp20 {s.args.tp20}: {data.hex(' ').upper() or '(empty)'}")
+    if len(data) % 2 == 0:
+        for i in range(0, len(data), 2):
+            code = int.from_bytes(data[i : i + 2], "big")
+            print(f"  {code:04X}  {kwp.FUNCTION_NAMES.get(code, '(not named)')}")
+    print("The layout and names come from an emulator's source, not a car: compare with what the module does.")
+
+
 def cmd_did(s: Session) -> None:
     target = _target(s)
     known = {d.name: d for d in uds.load_dids()}
@@ -479,7 +491,7 @@ def cmd_ports(_args: argparse.Namespace) -> None:
 
 WRITE_COMMANDS = {"clear-codes": cmd_clear_codes, "write-did": cmd_write_did, "approve": cmd_approve,
                   "io-control": cmd_io_control, "routine": cmd_routine}
-COMMANDS = {**WRITE_COMMANDS, "modules": cmd_modules, "module-dtc": cmd_module_dtc, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
+COMMANDS = {**WRITE_COMMANDS, "module-functions": cmd_module_functions, "modules": cmd_modules, "module-dtc": cmd_module_dtc, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -504,6 +516,8 @@ def build_parser() -> argparse.ArgumentParser:
     mdtc.add_argument("--tx", help="UDS request id, e.g. 7E0 or 18DA10F1")
     mdtc.add_argument("--rx", help="UDS answer id (default: tx + 8, or the 29-bit pair)")
     mdtc.add_argument("--tp20", metavar="ADDR", help="VW/Audi TP2.0 address instead, e.g. 01")
+    mf = sub.add_parser("module-functions", help="what one VW/Audi TP2.0 module says it supports (31 B8 00 00)")
+    mf.add_argument("--tp20", metavar="ADDR", required=True)
     didp = sub.add_parser("did", help="read UDS data identifiers from one module")
     didp.add_argument("--tx", required=True)
     didp.add_argument("--rx")

@@ -37,3 +37,4 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0013](0013-relayed-approval.md) | The owner can give a session approval through an agent | Accepted |
 | [0014](0014-coding-write-did.md) | Coding, first part: writing one UDS data identifier (RO-4) | Accepted |
 | [0015](0015-active-tests.md) | Active tests (RO-2): UDS output control and routines | Accepted |
+| [0016](0016-kwp-supported-functions-query.md) | VW/Audi KWP2000 supported-functions query (31 B8 00 00) is a read | Accepted |

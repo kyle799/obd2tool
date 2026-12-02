@@ -52,6 +52,18 @@ def clear_dtcs(ch: Tp20, grant) -> None:
     _answer(ch.request(b"\x14\xff\x00", grant=grant), 0x14)
 
 
+# Entries of the supported-functions list, as named in domnulvlad/KWP1281-VWTP2.0_converter_ESP32
+# (responses.h; reference only). Unverified on a car.
+FUNCTION_NAMES = {0x0101: "basic settings (KWP1281 mode)", 0x0102: "output tests, fixed sequence",
+                  0x0104: "20-bit coding", 0x0105: "Coding-II", 0x0106: "measuring blocks (KWP1281 mode)",
+                  0x0107: "selective output tests", 0x0118: "hex DTCs"}
+
+
+def supported_functions(ch: Tp20) -> bytes:
+    """31 B8 00 00 (ADR-0016): what the module says it supports, as the raw bytes after 71 B8."""
+    return _answer(ch.request(b"\x31\xb8\x00\x00"), 0x31, b"\xb8")
+
+
 def identify(ch: Tp20) -> dict[str, str]:
     """readEcuIdentification 1A 9B. VAG Blocks reads the first 16 bytes as the part number and bytes 26
     onward as a second string (the component); bytes 16-25 are shown raw."""

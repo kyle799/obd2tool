@@ -20,6 +20,7 @@
 | `modules --tp20 RANGE` | off | VW TP2.0 addresses, e.g. `01-7F` |
 | `modules --save` | off | Save a `module-scan` snapshot (`snapshots/...-modules.json`); `compare` works on two of them |
 | `module-dtc --tx ID [--rx ID]` / `--tp20 ADDR` | rx: tx + 8, or the 29-bit pair | One module's trouble codes |
+| `module-functions --tp20 ADDR` | - | What one VW/Audi module says it supports (KWP 31 B8 00 00, ADR-0016) |
 | `did --tx ID [--rx ID] DID...` | - | Read identifiers by name or hex |
 | `compare OLD NEW` | - | Two snapshot files; needs no adapter |
 | `did/module-dtc --extended` | off | Start an extended session (UDS 10 03) before reading (ADR-0010) |

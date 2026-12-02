@@ -79,7 +79,7 @@ def test_uds_reads_allowed(payload):
     safety.check_uds_request(bytes.fromhex(payload))
 
 
-@pytest.mark.parametrize("payload", ["1085", "1086", "10", "108900", "14FF00", "2701", "3B0100", "2E0100", "3101", "3000", "3400", ""])
+@pytest.mark.parametrize("payload", ["1085", "1086", "10", "108900", "14FF00", "2701", "3B0100", "2E0100", "3101", "31B80001", "3000", "3400", ""])
 def test_kwp_writes_refused(payload):
     with pytest.raises(WriteBlocked):
         safety.check_kwp_request(bytes.fromhex(payload))

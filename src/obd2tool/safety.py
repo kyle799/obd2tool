@@ -107,6 +107,8 @@ KWP_READ_SERVICES = {
 }
 # ADR-0010: the one session VAG Blocks starts before reading (10 89). Other sessions stay refused.
 KWP_READ_SESSIONS = {0x89: "standard diagnostic session, as VAG Blocks starts it"}
+# ADR-0016: the one routine request that only asks a module what it supports.
+KWP_READ_REQUESTS = {b"\x31\xb8\x00\x00": "supported functions query"}
 KWP_KNOWN_WRITES = {
     0x10: "starts a diagnostic session other than 10 89",
     0x14: "clears DTCs (RO-1)",
@@ -213,6 +215,8 @@ def check_kwp_request(payload: bytes, grant: Grant | None = None) -> None:
     if payload and payload[0] in KWP_READ_SERVICES:
         return
     if len(payload) == 2 and payload[0] == 0x10 and payload[1] in KWP_READ_SESSIONS:
+        return
+    if payload in KWP_READ_REQUESTS:
         return
     if payload and _granted(grant, "kwp", payload):
         return
