@@ -282,6 +282,7 @@ def cmd_clear_codes(s: Session) -> None:
         else:
             where, read = "every emissions ECU (OBD service 04)", lambda: writes.obd_codes(s.link)
         before = read()
+        freeze = None if (ch or a.tx) else writes.obd_freeze_frame(s.link, s.catalog)
         print(f"Clear codes on {where}. Vehicle: {parked}.")
         print(f"Codes now (saved to the run log first): {json.dumps(before)}")
         print(f"Lasting effect: {cap.lasting}")
@@ -289,7 +290,7 @@ def cmd_clear_codes(s: Session) -> None:
         log = writes.run_log("clear-codes")
         try:
             log.write({"capability": "clear-codes", "vehicle": vehicle, "approval": grant.source, "target": where,
-                       "parked": parked, "before": before})
+                       "parked": parked, "before": before, **({"freeze_frame": freeze} if freeze else {})})
             if ch:
                 writes.clear_kwp(ch, grant)
                 confirmed = True

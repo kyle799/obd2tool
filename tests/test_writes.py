@@ -378,3 +378,9 @@ def test_routine_command_and_refusals(actuators, monkeypatch, capsys):
     actuators.uds[0].rpm = 800
     assert cli.main(["routine", "--tx", "7E0", "start", "0203"]) == 2 and "engine is running" in capsys.readouterr().err
     assert cli.main(["routine", "--tx", "7E0", "start", "0203", "--idle"]) == 0
+
+
+def test_freeze_frame_is_saved_as_text_for_the_run_log(link, catalog):
+    frames = writes.obd_freeze_frame(link, catalog)
+    assert frames and all(set(f) == {"dtc", "values"} for f in frames.values())
+    assert any(f["values"] for f in frames.values()) and json.dumps(frames)

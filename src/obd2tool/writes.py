@@ -47,6 +47,13 @@ def obd_codes(link: ObdLink) -> dict:
     return out
 
 
+def obd_freeze_frame(link: ObdLink, catalog) -> dict:
+    """Freeze frame 0 per ECU, as text, for the run log: a clear erases it."""
+    return {f"{ecu:03X}" if ecu <= 0x7FF else f"{ecu:08X}":
+            {"dtc": trigger, "values": {r.definition.name: r.text() for r in readings}}
+            for ecu, (trigger, readings) in sorted(obd.freeze_frame(link, catalog).items())}
+
+
 def clear_obd(link: ObdLink, grant: Grant) -> list[int]:
     """Service 04 to every emissions ECU. Returns the ids that confirmed."""
     return sorted(obd._positive(link.query(0x04, grant=grant), 0x04))
