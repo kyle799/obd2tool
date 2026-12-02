@@ -1,9 +1,12 @@
-# obd2tool: read-only OBD-II diagnostics over an ELM327 adapter
+# obd2tool: read-only vehicle diagnostics over an ELM327 adapter: OBD-II, UDS and VW TP2.0
 
 - **Library** (`src/obd2tool`): talks to a car through an ELM327-compatible adapter, reassembles CAN (ISO-TP)
   answers per ECU and decodes the standard SAE J1979 services. It only reads ([ADR-0002](docs/adr/0002-read-only-by-default.md)).
-- **CLI** (`obd2tool`): `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`, and offline `compare`.
-- **Planned** ([ADR-0007](docs/adr/0007-diagnostic-and-programming-architecture.md), proposed): manufacturer
+- **CLI** (`obd2tool`): `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`; module reads `modules`,
+  `module-dtc`, `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); offline `compare`.
+- **Manufacturer reads**: UDS on 11 and 29-bit ids, KWP2000 over VW TP2.0; module discovery and
+  identification. A simulated adapter with simulated modules (`sim.py`) runs them in tests.
+- **Planned** ([ADR-0007](docs/adr/0007-diagnostic-and-programming-architecture.md), accepted): manufacturer
   protocols, backups, coding and calibration management, each write only through a plan the owner approves.
   See the [capability matrix](docs/capabilities.md) and the [roadmap](docs/roadmap.md).
 - **Parameter definitions as data** (`src/obd2tool/data/*.toml`), simple enough to generate C tables from for
@@ -13,22 +16,22 @@
 - Runs in a container; nothing is installed on the host ([ADR-0001](docs/adr/0001-python-library-and-cli.md)).
 
 ```
- CLI (cli.py) ──> decoding (obd.py, pids.py + data/*.toml)
-                        │ ObdLink.query(service, data)   <- read-only guard (safety.py)
+ CLI (cli.py) ──> decoding (obd.py, pids.py + data/*.toml)   modules: discovery.py, uds.py, kwp.py
+                        │ ObdLink.query / .uds / tp20.Tp20     <- read-only guard (safety.py, tp20.check_frame)
                         v
-                 link: Elm327Link (elm327.py, isotp.py)    [later: raw CAN link, ESP32]
+                 link: Elm327Link (elm327.py, isotp.py, tp20.py)    [later: raw CAN link, ESP32]
                         │ AT commands / hex lines
                         v
-                 transport: serial port | fake (replay) | recorder
+                 transport: serial port | fake (replay) | recorder | sim (simulated modules)
                         │ USB
                         v
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-02): the library, CLI (now with `ecus`: ECU names, calibration IDs, CVNs) and 93 tests pass
-against a synthetic CAN session. Nothing has run on a car yet: the adapter arrives 2026-12-03. Only CAN
-protocols are handled. Manufacturer (Audi/VW, Ram) module diagnostics are not started. ADR-0007 (the
-programming architecture) is Proposed; nothing writes. See [docs/status.md](docs/status.md).
+Status (2026-12-02): 173 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
+Nothing has run on a car yet: the adapter arrives 2026-12-03. Only CAN is handled. ADR-0007 (architecture)
+is Accepted; ADR-0008 (the read services and adapter commands for module reads) is Proposed. Nothing writes. See [docs/status.md](docs/status.md).
 
 ## Where to go
 
@@ -40,6 +43,7 @@ programming architecture) is Proposed; nothing writes. See [docs/status.md](docs
 | Add or fix a PID definition | `src/obd2tool/data/sae_j1979_service01.toml` (format in [ADR-0004](docs/adr/0004-layers-and-data-definitions.md)) |
 | Know what may be sent to a car | [ADR-0002](docs/adr/0002-read-only-by-default.md), `src/obd2tool/safety.py` |
 | Identify a car's ECUs | `make run ARGS="ecus --save"` |
+| Find and identify modules (UDS, VW TP2.0) | `make run ARGS="modules"`; options in [docs/operations.md](docs/operations.md) |
 | See what changed between two snapshots | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` |
 | Know what may never be built, and why | [docs/restricted-operations.md](docs/restricted-operations.md) |
 | See what the tool can and will do | [docs/capabilities.md](docs/capabilities.md), [docs/roadmap.md](docs/roadmap.md) |
@@ -75,6 +79,12 @@ src/obd2tool/
   link.py                   ObdLink: the interface decoding uses
   elm327.py                 ObdLink over an ELM327 (AT session, line parsing, protocols)
   isotp.py                  ISO-TP reassembly per sender
+  uds.py                    UDS reads on one module: identifiers, DTCs, negative responses
+  tp20.py                   VW TP2.0 channel over the ELM327 in raw mode, with its frame guard
+  kwp.py                    KWP2000 reads over TP2.0: identification, DTCs, measuring blocks
+  discovery.py              module scans (UDS 11/29-bit, TP2.0) and identification
+  sim.py                    simulated ELM327 with simulated UDS and TP2.0 modules (tests, development)
+  data/iso14229_identification.toml   standard UDS identification identifiers
   snapshots.py              ECU identity snapshots; compare two, offline
   logfile.py                JSONL logs under ~/.local/share/obd2tool/logs
   transport/serial_port.py  USB serial, baud probing
@@ -91,8 +101,10 @@ Thank you to the projects this tool uses or learns from:
 - [pyserial](https://github.com/pyserial/pyserial): the serial port this tool talks through.
 - [pytest](https://github.com/pytest-dev/pytest): the tests.
 - [python-OBD](https://github.com/brendan-w/python-OBD): the reference for how an ELM327 library behaves.
-- [VAG Blocks](https://github.com/jazdw/vag-blocks): the reference for reading VW/Audi measuring blocks over
-  an ELM327 (VW TP2.0, KWP2000).
+- [VAG Blocks](https://github.com/jazdw/vag-blocks) and Jared Wiltshire's
+  [TP 2.0 article](https://jazdw.net/tp20): the reference for VW TP2.0 and KWP2000 over an ELM327.
+- [python-udsoncan](https://github.com/pylessard/python-udsoncan): the reference for UDS identifier names,
+  negative response codes and DTC status bits.
 - [OVMS3](https://github.com/openvehicles/Open-Vehicle-Monitoring-System-3): the reference for embedded vehicle
   drivers and VW TP2.0.
 - [isotp-c](https://github.com/SimonCahill/isotp-c) (and the original

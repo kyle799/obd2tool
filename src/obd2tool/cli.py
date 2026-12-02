@@ -6,9 +6,11 @@ import os
 import sys
 import time
 
-from obd2tool import __version__, obd, snapshots
+from obd2tool import __version__, discovery, kwp, obd, snapshots, uds
 from obd2tool.elm327 import Elm327Link
-from obd2tool.errors import Obd2ToolError
+from obd2tool.errors import LinkError, Obd2ToolError
+from obd2tool.link import Target
+from obd2tool.tp20 import Tp20
 from obd2tool.logfile import JsonlLog, data_dir
 from obd2tool.pids import Catalog, load_catalog
 from obd2tool.transport.fake import FakeElm327
@@ -182,6 +184,82 @@ def cmd_ecus(s: Session) -> None:
         print(f"Saved to {path} (contains the VIN: keep it out of the repo)", file=sys.stderr)
 
 
+def _hex_range(text: str) -> range:
+    lo, _, hi = text.partition("-")
+    return range(int(lo, 16), int(hi or lo, 16) + 1)
+
+
+def _target(s: Session) -> Target:
+    tx = int(s.args.tx, 16)
+    return Target(tx, int(s.args.rx, 16)) if s.args.rx else Target.from_tx(tx)
+
+
+def cmd_modules(s: Session) -> None:
+    a = s.args
+    dids = [d for d in uds.load_dids() if d.default]
+    found: list[discovery.Module] = []
+    if not (a.uds11 or a.uds29 or a.tp20):
+        print(f"UDS, 11-bit, OBD request ids 7E0-7E7 (wider: --uds11 700-7FF; --uds29; --tp20 for VW/Audi)")
+        found += discovery.identify_uds(s.link, discovery.scan_uds11(s.link), dids)
+    if a.uds11:
+        print(f"UDS, 11-bit, request ids {a.uds11}")
+        found += discovery.identify_uds(s.link, discovery.scan_uds11(s.link, _hex_range(a.uds11)), dids)
+    if a.uds29:
+        print(f"UDS, 29-bit, target addresses {a.uds29}")
+        found += discovery.identify_uds(s.link, discovery.scan_uds29(s.link, _hex_range(a.uds29)), dids)
+    if a.tp20:
+        print(f"VW TP2.0, addresses {a.tp20}")
+        found += discovery.scan_tp20(s.link, _hex_range(a.tp20))
+    if not found:
+        print("No module answered.")
+    vin_names = {d.name for d in dids if d.vin}
+    for m in found:
+        print(f"{m.address}")
+        for k, v in m.ident.items():
+            print(f"  {k:24} {'(present, not shown)' if k in vin_names else v}")
+        if m.error:
+            print(f"  {m.error}")
+    if a.save:
+        path = data_dir() / "snapshots" / f"{time.strftime('%Y-%m-%dT%H%M%S')}-modules.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        snap = {"kind": "module-scan", "taken": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                "adapter": s.link.describe(), "modules": [m.snapshot() for m in found]}
+        path.write_text(json.dumps(snap, indent=1) + "\n")
+        print(f"Saved to {path} (may contain the VIN: keep it out of the repo)", file=sys.stderr)
+
+
+def cmd_module_dtc(s: Session) -> None:
+    if s.args.tp20:
+        with Tp20(s.link, int(s.args.tp20, 16)) as ch:
+            codes = kwp.read_dtcs(ch)
+        print(f"tp20 {s.args.tp20}: {len(codes)} code(s)")
+        for c in codes:
+            print(f"  {c.text()}")
+        return
+    if not s.args.tx:
+        raise Obd2ToolError("Give --tx (UDS) or --tp20 (VW/Audi).")
+    target = _target(s)
+    codes = uds.read_dtcs(s.link, target)
+    print(f"{target}: {len(codes)} code(s)")
+    for c in codes:
+        print(f"  {c.code}  status 0x{c.status:02X}  {', '.join(c.flags())}")
+
+
+def cmd_did(s: Session) -> None:
+    target = _target(s)
+    known = {d.name: d for d in uds.load_dids()}
+    for item in s.args.dids:
+        d = known.get(item)
+        did = d.did if d else int(item, 16)
+        try:
+            value = uds.read_did(s.link, target, did)
+        except uds.NegativeResponse as e:
+            print(f"{did:04X}  refused: {e}")
+            continue
+        shown = "(no answer)" if value is None else ("(present, not shown)" if d and d.vin else uds.text(value))
+        print(f"{did:04X}  {d.name if d else '-':24} {shown}")
+
+
 def cmd_compare(args: argparse.Namespace) -> int:
     try:
         changes = snapshots.compare(snapshots.load(args.old), snapshots.load(args.new))
@@ -197,7 +275,7 @@ def cmd_ports(_args: argparse.Namespace) -> None:
     print("\n".join(f"{p} -> {os.path.realpath(p)}" for p in ports) or "No USB serial devices found.")
 
 
-COMMANDS = {"info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
+COMMANDS = {"modules": cmd_modules, "module-dtc": cmd_module_dtc, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -213,6 +291,19 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("pids", help="supported PIDs per ECU")
     ecus = sub.add_parser("ecus", help="ECUs answering, with name, calibration IDs and CVNs (service 09)")
     ecus.add_argument("--save", action="store_true", help="also save a snapshot under $OBD2TOOL_DATA_DIR/snapshots")
+    mods = sub.add_parser("modules", help="find modules (UDS, VW TP2.0) and read their identification")
+    mods.add_argument("--uds11", metavar="RANGE", help="11-bit UDS request ids to try, e.g. 700-7FF (default: 7E0-7E7)")
+    mods.add_argument("--uds29", metavar="RANGE", help="29-bit UDS target addresses to try, e.g. 00-FF")
+    mods.add_argument("--tp20", metavar="RANGE", help="VW/Audi TP2.0 addresses to try, e.g. 01-7F")
+    mods.add_argument("--save", action="store_true", help="also save a snapshot under $OBD2TOOL_DATA_DIR/snapshots")
+    mdtc = sub.add_parser("module-dtc", help="trouble codes of one module (UDS 19 02, or KWP 18 over TP2.0)")
+    mdtc.add_argument("--tx", help="UDS request id, e.g. 7E0 or 18DA10F1")
+    mdtc.add_argument("--rx", help="UDS answer id (default: tx + 8, or the 29-bit pair)")
+    mdtc.add_argument("--tp20", metavar="ADDR", help="VW/Audi TP2.0 address instead, e.g. 01")
+    didp = sub.add_parser("did", help="read UDS data identifiers from one module")
+    didp.add_argument("--tx", required=True)
+    didp.add_argument("--rx")
+    didp.add_argument("dids", nargs="+", help="names from data/iso14229_identification.toml or hex, e.g. F187")
     cmp = sub.add_parser("compare", help="differences between two `ecus --save` snapshots (offline)")
     cmp.add_argument("old")
     cmp.add_argument("new")
@@ -239,6 +330,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except KeyboardInterrupt:
         return 0
+    except (uds.NegativeResponse, kwp.KwpNegative) as e:
+        print(f"obd2tool: the module refused: {e}", file=sys.stderr)
+        return 2
     except Obd2ToolError as e:
         print(f"obd2tool: {e}", file=sys.stderr)
         return 2

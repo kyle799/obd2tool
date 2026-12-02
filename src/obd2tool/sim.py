@@ -1,0 +1,200 @@
+"""A simulated ELM327 with simulated modules behind it: UDS modules (physical addressing, ISO-TP) and
+VW TP2.0 modules carrying KWP2000. For tests and for developing without a car (ADR-0007 section 2).
+
+Every value here is made up. It answers the AT commands obd2tool uses, keeps the header, receive filter,
+flow control and formatting settings like the adapter does, and records every command it was sent.
+"""
+
+from dataclasses import dataclass, field
+
+
+def _frames(can_id: int, payload: bytes) -> list[bytes]:
+    if len(payload) <= 7:
+        return [bytes([len(payload)]) + payload]
+    out = [bytes([0x10 | (len(payload) >> 8), len(payload) & 0xFF]) + payload[:6]]
+    rest, seq = payload[6:], 1
+    while rest:
+        out.append(bytes([0x20 | seq]) + rest[:7])
+        rest, seq = rest[7:], (seq + 1) & 0x0F
+    return out
+
+
+@dataclass
+class UdsModule:
+    tx: int                       # id it listens on
+    rx: int                       # id it answers from
+    dids: dict[int, bytes] = field(default_factory=dict)
+    dtcs: list[tuple[bytes, int]] = field(default_factory=list)   # (3-byte code, status)
+    obd: bool = False             # answers the OBD-II broadcast 01 00
+
+    def handle(self, req: bytes) -> bytes | None:
+        sid = req[0]
+        if sid == 0x3E:
+            return None if len(req) > 1 and req[1] == 0x80 else b"\x7e\x00"
+        if sid == 0x22 and len(req) == 3:
+            did = int.from_bytes(req[1:3], "big")
+            if did in self.dids:
+                return b"\x62" + req[1:3] + self.dids[did]
+            return b"\x7f\x22\x31"
+        if sid == 0x19 and len(req) == 3 and req[1] == 0x02:
+            body = b"".join(code + bytes([st]) for code, st in self.dtcs if st & req[2])
+            return b"\x59\x02\xff" + body
+        return bytes([0x7F, sid, 0x11])
+
+
+@dataclass
+class Tp20Module:
+    address: int
+    listen: int                   # the id it listens on after channel setup
+    ident: bytes = b""            # 1A 9B answer data
+    dtcs: list[tuple[int, int]] = field(default_factory=list)
+    blocks: dict[int, bytes] = field(default_factory=dict)
+    needs_session: bool = False   # refuse reads until 10 89 (which obd2tool never sends)
+    block_size: int = 0x0F
+
+    def kwp(self, req: bytes) -> bytes:
+        sid = req[0]
+        if self.needs_session and sid != 0x3E:
+            return bytes([0x7F, sid, 0x80])
+        if sid == 0x1A and req[1:] == b"\x9b":
+            return b"\x5a\x9b" + self.ident
+        if sid == 0x18:
+            return b"\x58" + bytes([len(self.dtcs)]) + b"".join(
+                c.to_bytes(2, "big") + bytes([s]) for c, s in self.dtcs)
+        if sid == 0x21 and len(req) == 2 and req[1] in self.blocks:
+            return b"\x61" + req[1:2] + self.blocks[req[1]]
+        return bytes([0x7F, sid, 0x11])
+
+
+class SimElm327:
+    def __init__(self, uds: list[UdsModule] = (), tp20: list[Tp20Module] = ()):
+        self.uds = list(uds)
+        self.tp20 = {m.address: m for m in tp20}
+        self.sent: list[str] = []
+        self.header = 0x7DF
+        self.cra: str | None = None
+        self.caf = True
+        # TP2.0 state of the open channel
+        self._chan: Tp20Module | None = None
+        self._rx_seq = 0
+        self._tx_seq = 0
+        self._in = bytearray()
+        self._out: list[bytes] = []   # data frames still to send after an ACK
+
+    def close(self) -> None:
+        pass
+
+    def _passes(self, can_id: int) -> bool:
+        if self.cra is None:
+            return True
+        text = f"{can_id:0{len(self.cra)}X}"
+        return len(text) == len(self.cra) and all(p in ("X", c) for p, c in zip(self.cra, text))
+
+    def _line(self, can_id: int, data: bytes, pad: bool) -> str | None:
+        if not self._passes(can_id):
+            return None
+        data = data.ljust(8, b"\x00") if pad else data
+        head = f"{can_id:03X}" if can_id <= 0x7FF else " ".join(f"{b:02X}" for b in can_id.to_bytes(4, "big"))
+        return " ".join([head] + [f"{b:02X}" for b in data])
+
+    def request(self, cmd: str, timeout: float = 5.0) -> list[str]:
+        key = cmd.replace(" ", "").upper()
+        self.sent.append(key)
+        if key.startswith("AT"):
+            return self._at(key[2:])
+        data = bytes.fromhex(key)
+        lines = self._raw(data) if not self.caf else self._isotp(data)
+        lines = [ln for ln in lines if ln]
+        return lines or ["NO DATA"]
+
+    def _at(self, body: str) -> list[str]:
+        if body == "Z":
+            self.__init__(self.uds, self.tp20.values())
+            self.sent = []
+            return ["ELM327 v1.5"]
+        if body == "DPN":
+            return ["A6"]
+        if body in ("I",):
+            return ["ELM327 v1.5"]
+        if body == "@1":
+            return ["SIMULATED ADAPTER"]
+        if body == "RV":
+            return ["12.4V"]
+        if body.startswith("SH"):
+            self.header = int(body[2:], 16)
+        elif body == "CRA":
+            self.cra = None
+        elif body.startswith("CRA"):
+            self.cra = body[3:]
+        elif body in ("CAF0", "CAF1"):
+            self.caf = body == "CAF1"
+        return ["OK"]
+
+    def _isotp(self, req: bytes) -> list[str]:
+        out = []
+        if self.header in (0x7DF, 0x18DB33F1) and req == b"\x01\x00":
+            for m in self.uds:
+                if m.obd:
+                    out += [self._line(m.rx, f, True) for f in _frames(m.rx, b"\x41\x00\x00\x00\x00\x00")]
+            return out
+        for m in self.uds:
+            if m.tx == self.header:
+                answer = m.handle(req)
+                if answer is not None:
+                    out += [self._line(m.rx, f, True) for f in _frames(m.rx, answer)]
+        return out
+
+    # --- VW TP2.0 in raw mode ---
+    def _raw(self, frame: bytes) -> list[str]:
+        if self.header == 0x200:
+            m = self.tp20.get(frame[0])
+            if m is None or frame[1] != 0xC0:
+                return []
+            self._chan, self._rx_seq, self._tx_seq, self._in, self._out = m, 0, 0, bytearray(), []
+            answer = bytes([0x00, 0xD0, 0x00, 0x03, m.listen & 0xFF, m.listen >> 8, 0x01])
+            return [self._line(0x200 + m.address, answer, False)]
+        m = self._chan
+        if m is None or self.header != m.listen:
+            return []
+        reply = lambda d: self._line(0x300, d, False)
+        op = frame[0]
+        if op == 0xA0:
+            return [reply(bytes([0xA1, m.block_size, 0x8A, 0xFF, 0x4A, 0xFF]))]
+        if op == 0xA3:
+            return [reply(bytes([0xA1, m.block_size, 0x8A, 0xFF, 0x4A, 0xFF]))]
+        if op == 0xA8:
+            self._chan = None
+            return [reply(b"\xa8")]
+        if op >> 4 == 0xB:            # our ACK: send the next block
+            return [reply(f) for f in self._next_block()]
+        kind, seq = op >> 4, op & 0x0F
+        if kind > 3 or seq != self._rx_seq:
+            return []
+        self._rx_seq = (self._rx_seq + 1) & 0x0F
+        self._in += frame[1:]
+        out = []
+        if not kind & 0x2:
+            out.append(reply(bytes([0xB0 | self._rx_seq])))
+        if kind & 0x1:
+            length = int.from_bytes(self._in[:2], "big")
+            answer = m.kwp(bytes(self._in[2 : 2 + length]))
+            self._in = bytearray()
+            body = len(answer).to_bytes(2, "big") + answer
+            chunks = [body[i : i + 7] for i in range(0, len(body), 7)]
+            self._out = []
+            for i, c in enumerate(chunks):
+                last = i == len(chunks) - 1
+                k = 0x1 if last else (0x0 if (i + 1) % m.block_size == 0 else 0x2)
+                self._out.append((k, c))
+            out += [reply(f) for f in self._next_block()]
+        return out
+
+    def _next_block(self) -> list[bytes]:
+        frames = []
+        while self._out:
+            k, c = self._out.pop(0)
+            frames.append(bytes([(k << 4) | self._tx_seq]) + c)
+            self._tx_seq = (self._tx_seq + 1) & 0x0F
+            if not k & 0x2:           # this frame wants an ACK: wait for it
+                break
+        return frames

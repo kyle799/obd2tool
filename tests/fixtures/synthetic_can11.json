@@ -33,6 +33,12 @@
    ]
   },
   {
+   "cmd": "ATM0",
+   "lines": [
+    "OK"
+   ]
+  },
+  {
    "cmd": "ATSP0",
    "lines": [
     "OK"

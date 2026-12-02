@@ -9,7 +9,7 @@ and simulator testing only; no phase runs anything physical without an approved 
 | 0 | Generic OBD-II reads: `info`, `pids`, `live`, `log`, `dtc` | R | ADR-0002 | Done (synthetic tests) |
 | 1 | ECU identification (`ecus`), snapshots and `compare`, VIN disagreement flag; provenance register; first real run on each car; vehicles.md filled in | R | - | `ecus`, `compare`, VIN flag done 2026-12-02; register not started; car runs from 2026-12-03 |
 | 2 | Decoding gaps: monitor status bits, service 06 | R | Data format ADR (F3) | Not started |
-| 3 | Manufacturer reads: UDS read client; TP2.0 link and KWP2000 for Audi/VW; module discovery per make; vehicle profiles | R | ADR: services and addressing commands on the read lists | Not started |
+| 3 | Manufacturer reads: UDS read client; TP2.0 link and KWP2000 for Audi/VW; module discovery; vehicle profiles | R | ADR-0008 | Built and tested on the simulator 2026-12-02; car runs and vehicle profiles next |
 | 4 | Simulated ECUs that answer UDS/KWP like a module; bench harness notes; offline firmware, configuration and calibration analysis | - | - | Not started |
 | 5 | Write infrastructure: plan format, hash and approval, write guard, runner, run log, backup store. Tested against simulators only; no write operation registered | - | ADR-0007 Accepted; plan format ADR | Not started |
 | 6 | First W1 operation: clear codes (RO-1), on a simulator, then a car with an approved plan | W1 | Its ADR | Not started |

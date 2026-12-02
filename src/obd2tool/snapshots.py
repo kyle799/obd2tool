@@ -1,6 +1,7 @@
-"""ECU identity snapshots (`ecus --save`) and comparing two of them, offline. A changed calibration ID or
-CVN means a reflash; a changed VIN or a new/missing ECU suggests a module was replaced. This is part of the
-provenance record ADR-0007 relies on; it reads files only and never talks to a vehicle.
+"""Snapshots (`ecus --save`, `modules --save`) and comparing two of the same kind, offline. A changed
+calibration ID, CVN or software version means a reflash; a changed VIN or serial, or a new or missing
+module, suggests a module was replaced. This is part of the provenance record ADR-0007 relies on; it
+reads files only and never talks to a vehicle.
 
 Values that identify the vehicle (the VIN) are never printed: only that they changed.
 """
@@ -8,30 +9,41 @@ Values that identify the vehicle (the VIN) are never printed: only that they cha
 import json
 from pathlib import Path
 
+KINDS = {"ecu-identity": ("ecus", "can_id"), "module-scan": ("modules", "id")}
+
 
 def load(path: str | Path) -> dict:
     doc = json.loads(Path(path).read_text())
-    if doc.get("kind") != "ecu-identity":
-        raise ValueError(f"{path} is not an ECU identity snapshot (from `ecus --save`)")
+    if doc.get("kind") not in KINDS:
+        raise ValueError(f"{path} is not a snapshot (from `ecus --save` or `modules --save`)")
     return doc
 
 
 def compare(old: dict, new: dict) -> list[str]:
-    """Differences per ECU, as lines for people. Empty if nothing changed."""
-    before = {e["can_id"]: e for e in old["ecus"]}
-    after = {e["can_id"]: e for e in new["ecus"]}
+    """Differences per ECU or module, as lines for people. Empty if nothing changed."""
+    if old.get("kind") != new.get("kind"):
+        raise ValueError(f"Can't compare a {old.get('kind')} snapshot with a {new.get('kind')} one")
+    list_key, id_key = KINDS[old["kind"]]
+    label = "ECU " if old["kind"] == "ecu-identity" else ""
+    before = {e[id_key]: e for e in old[list_key]}
+    after = {e[id_key]: e for e in new[list_key]}
     out = []
-    for can_id in sorted(set(before) | set(after)):
-        a, b = before.get(can_id), after.get(can_id)
-        if a is None:
-            out.append(f"ECU {can_id}: new ({b.get('name') or 'no name'})")
+    for key in sorted(set(before) | set(after)):
+        a, b = before.get(key), after.get(key)
+        if a is None or b is None:
+            e = a or b
+            name = e.get("name") or e.get("part_number") or e.get("spare_part_number") or "no name"
+            out.append(f"{label}{key}: {'new' if a is None else 'no longer answers'} ({name})")
             continue
-        if b is None:
-            out.append(f"ECU {can_id}: no longer answers ({a.get('name') or 'no name'})")
-            continue
-        for field, label in (("name", "name"), ("calibration_ids", "calibration IDs"), ("cvns", "CVNs")):
-            if a.get(field) != b.get(field):
-                out.append(f"ECU {can_id}: {label} {a.get(field)} -> {b.get(field)}")
-        if a.get("vin") != b.get("vin"):
-            out.append(f"ECU {can_id}: VIN changed (values not shown)")
+        for field in dict.fromkeys([*a, *b]):
+            if field == id_key or a.get(field) == b.get(field):
+                continue
+            if field == "vin":
+                out.append(f"{label}{key}: VIN changed (values not shown)")
+            else:
+                out.append(f"{label}{key}: {_label(field)} {a.get(field)!r} -> {b.get(field)!r}")
     return out
+
+
+def _label(field: str) -> str:
+    return {"calibration_ids": "calibration IDs", "cvns": "CVNs"}.get(field, field)

@@ -12,6 +12,10 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 4. Adapter, protocol, VIN | `make run ARGS="info"` |
 | 5. Supported PIDs per ECU | `make run ARGS="pids"` |
 | 5a. ECUs, calibration IDs, CVNs; save the baseline | `make run ARGS="ecus --save"` |
+| 5c. Modules on the standard OBD ids (UDS) | `make run ARGS="modules --save"` (needs ADR-0008 accepted) |
+| 5d. VW/Audi: modules over TP2.0 | `make run ARGS="modules --tp20 01-7F --save"`. Only on VW/Audi: it sends on CAN id 0x200 |
+| 5e. Other UDS modules | `make run ARGS="modules --uds11 700-7FF"` or `--uds29 00-FF`; these send TesterPresent to ids outside the OBD range, so use them on a car whose make uses those ids |
+| 5f. One module's codes or identifiers | `make run ARGS="module-dtc --tx 7E0"`, `module-dtc --tp20 01`, `did --tx 7E0 F187 F189` |
 | 5b. Later visits: what changed since the baseline | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` (no adapter needed) |
 | 6. Codes and freeze frame | `make run ARGS="dtc"` |
 | 7. Start the engine, idle; live values | `make run ARGS="live"` |
@@ -31,6 +35,8 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 | `UNABLE TO CONNECT` | Ignition off, or no OBD-II on this car | Ignition on; check the port has power (pin 16) |
 | `isn't handled yet; only CAN` | Car uses K-line or J1850 | Status F1 |
 | `NO DATA` for a PID | The ECU doesn't support it | Check `pids` |
+| `modules --tp20`: "refused: 0x80" or "0x11" for 1A 9B | The module wants a diagnostic session (10 89) first, which obd2tool doesn't start | Status F10; note which modules |
+| `TP2.0: no answer` / sequence errors | Adapter timing too slow or too fast for TP2.0 | Status F11; record the session (`--record`) for analysis |
 | `ecus`: "VIN differs from the other ECUs" | A replacement or donor module, or a module never initialized | Record it as provenance evidence (ADR-0007 section 6); change nothing |
 | `ecus` shows no name or calibration ID | The ECU doesn't support those 09 infotypes | Normal on older ECUs; `pids` lists what 09 supports |
 | Values from several ECUs | Normal: each emissions ECU answers | The ECU id is printed with each value |

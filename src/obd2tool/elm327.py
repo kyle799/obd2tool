@@ -66,16 +66,29 @@ def check_lines(lines: list[str]) -> list[str]:
     return out
 
 
+def _ok(lines: list[str]) -> bool:
+    return any("OK" in ln.upper() for ln in lines)
+
+
 class Elm327Link(ObdLink):
     def __init__(self, transport: Transport):
         self.t = transport
         self.protocol: str | None = None
+        # Session settings sent so far (header, receive filter, flow control, formatting, timeout), so
+        # each is only sent when it changes. Empty means the adapter's defaults.
+        self._settings: dict[str, str] = {}
         reset = self.at("ATZ", timeout=3.0)
         self.version = next((ln for ln in reset if "ELM" in ln.upper()), " ".join(reset))
-        for cmd in ("ATE0", "ATL0", "ATS1", "ATH1", "ATSP0"):
+        for cmd in ("ATE0", "ATL0", "ATS1", "ATH1"):
             lines = self.at(cmd)
-            if not any("OK" in ln.upper() for ln in lines):
+            if not _ok(lines):
                 raise LinkError(f"Adapter didn't accept {cmd}: {lines}")
+        # Memory off, so the protocol search doesn't save what it finds to the adapter's EEPROM
+        # (datasheet: "When the memory function is enabled, each time that the ELM327 finds a valid OBD
+        # protocol, that protocol will be memorized"). Some clones don't know M0; then that's reported.
+        self.memory_off = _ok(self.at("ATM0"))
+        if not _ok(self.at("ATSP0")):
+            raise LinkError("Adapter didn't accept ATSP0")
 
     def at(self, cmd: str, timeout: float = 2.0) -> list[str]:
         safety.check_at_command(cmd)
@@ -96,8 +109,59 @@ class Elm327Link(ObdLink):
             raise NotSupportedYet(f"Protocol {PROTOCOLS[code]} isn't handled yet; only CAN (6-9) is.")
         self.protocol = code
 
+    def _set(self, key: str, cmd: str) -> None:
+        if self._settings.get(key) == cmd:
+            return
+        lines = self.at(cmd)
+        if not _ok(lines):
+            raise LinkError(f"Adapter didn't accept {cmd}: {lines}")
+        self._settings[key] = cmd
+
+    def _broadcast_settings(self) -> None:
+        """Back to the OBD-II defaults after talking to single modules."""
+        if not self._settings:
+            return
+        header = "ATSH18DB33F1" if self.protocol in ("7", "9") else "ATSH7DF"
+        for key, cmd in (("caf", "ATCAF1"), ("fcsm", "ATFCSM0"), ("cra", "ATCRA"), ("sh", header),
+                         ("st", "ATST32")):
+            if key in self._settings:
+                self._set(key, cmd)
+        self._settings.clear()
+
+    def _timeout(self, timeout_ms: int | None) -> None:
+        # ATST counts 4 ms steps; 0x32 (about 200 ms) is the adapter's default.
+        steps = 0x32 if timeout_ms is None else max(1, min(0xFF, round(timeout_ms / 4)))
+        self._set("st", f"ATST{steps:02X}")
+
+    def _physical(self, tx: int, rx_filter: str, payload: bytes, timeout_ms: int | None) -> dict[int, bytes]:
+        """One ISO-TP request to `tx` (the adapter adds the PCI byte), with the adapter's flow control
+        sent from `tx` too, so multi-frame answers from non-OBD id pairs arrive (datasheet p. 61)."""
+        self._connect()
+        width = 8 if tx > 0x7FF else 3
+        self._set("caf", "ATCAF1")
+        self._set("sh", f"ATSH{tx:0{width}X}")
+        self._set("cra", f"ATCRA{rx_filter}")
+        self._set("fcsh", f"ATFCSH{tx:0{width}X}")
+        self._set("fcsd", "ATFCSD300000")
+        self._set("fcsm", "ATFCSM1")
+        self._timeout(timeout_ms)
+        lines = check_lines(self.t.request(payload.hex().upper(), timeout=5.0))
+        return reassemble([parse_frame(ln) for ln in lines])
+
+    def _raw_frames(self, send_id: int, rx_filter: str, frame: bytes, timeout_ms: int) -> list[Frame]:
+        """Send one CAN frame exactly as given (no PCI byte, CAF0) and return the frames that arrive
+        before the timeout. Only tp20.py calls this, after its own guard (tests/test_safety.py)."""
+        self._connect()
+        self._set("caf", "ATCAF0")
+        self._set("sh", f"ATSH{send_id:03X}")
+        self._set("cra", f"ATCRA{rx_filter}")
+        self._timeout(timeout_ms)
+        lines = check_lines(self.t.request(frame.hex(" ").upper(), timeout=5.0))
+        return [parse_frame(ln) for ln in lines]
+
     def _query(self, service: int, data: bytes) -> dict[int, bytes]:
         self._connect()
+        self._broadcast_settings()
         cmd = f"{service:02X}{data.hex().upper()}"
         lines = check_lines(self.t.request(cmd, timeout=5.0))
         return reassemble([parse_frame(ln) for ln in lines])
@@ -109,6 +173,7 @@ class Elm327Link(ObdLink):
             "device": " ".join(self.at("AT@1")),
             "voltage": " ".join(self.at("ATRV")),
             "protocol": f"{self.protocol}: {PROTOCOLS[self.protocol]}",
+            "memory": "off (nothing saved to the adapter)" if self.memory_off else "adapter refused ATM0",
         }
 
     def close(self) -> None:

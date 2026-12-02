@@ -1,5 +1,7 @@
 # ADR-0007: A modular diagnostic and programming architecture; reads by default, each write only with the owner's approval of the exact change
-Date: 2026-12-02   Status: Proposed (amends ADR-0002 if accepted)
+Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02); amends ADR-0002. At acceptance the "agent
+restriction" source was taken out of section 4, per the owner's rule that an agent's own limits are not
+project rules.
 
 Revised four times on 2026-12-02 at the owner's request, before acceptance. The first draft covered only
 the approval of writes. The second set the architecture. The third recorded the owner's answers on
@@ -94,25 +96,23 @@ docs/capabilities.md records each capability's technical state (supported, unsup
 and its gate (none, explicit authorization, regulatory review, prohibited) as separate columns.
 
 ### 4. Where each restriction comes from
-Three sources. They differ in what they rest on and who can change them, and they are not interchangeable:
+Two sources. They differ in what they rest on and who can change them, and they are not interchangeable:
 
 | Source | Rests on | Can be changed by |
 |---|---|---|
 | **Law** | Statutes and rules for a jurisdiction and a vehicle classification. Examples: US Clean Air Act, 42 U.S.C. 7522(a)(3) (removing or rendering inoperative emissions controls on certified vehicles and engines); 49 U.S.C. 32703 (odometer tampering). This repo gives no legal advice; how the law applies to a project is checked in its regulatory review (section 5) | Legislators and regulators. The project only determines the facts and which rules apply |
 | **Project policy** | The owner's rules: ADR-0002, this ADR, CLAUDE.md | The owner, by a new ADR that supersedes the old |
-| **Agent restriction** | What Claude, the AI assistant working in this repo, will not build or run, whatever the project policy says | Not by this project |
 
 The X list, with its sources:
 
-| X | What | Law | Project policy | Agent restriction |
-|---|---|---|---|---|
-| X1 | Disabling, removing or defeating emissions controls or monitors | Overlaps it for certified vehicles, but X1 does **not** rest on a legal finding | Yes: ADR-0002, categorical, **any vehicle**, whatever its classification | Yes |
-| X2 | Defeating a module's own protection: security access, immobilizer, keys | Can overlap (unverified per case) | Yes: ADR-0002 | Yes |
-| X3 | Writes or active tests while the vehicle moves | - | Yes: ADR-0002 | - |
-| X4 | Setting chassis mileage, engine mileage or hours to anything but the true value; any VIN but the recipient vehicle's | Yes for the odometer (49 U.S.C. 32703) | Yes: the owner, 2026-12-02 | Yes |
+| X | What | Law | Project policy |
+|---|---|---|---|
+| X1 | Disabling, removing or defeating emissions controls or monitors | Overlaps it for certified vehicles, but X1 does **not** rest on a legal finding | Yes: ADR-0002, categorical, **any vehicle**, whatever its classification |
+| X2 | Defeating a module's own protection: security access, immobilizer, keys | Can overlap (unverified per case) | Yes: ADR-0002 |
+| X3 | Writes or active tests while the vehicle moves | - | Yes: ADR-0002 |
+| X4 | Setting chassis mileage, engine mileage or hours to anything but the true value; any VIN but the recipient vehicle's | Yes for the odometer (49 U.S.C. 32703) | Yes: the owner, 2026-12-02 |
 
-X1 is deliberately broader than the law, so it never waits on a legal question: it is project policy and an
-agent restriction at once. Even if the owner changed the policy, the agent restriction would remain.
+X1 is deliberately broader than the law, so it never waits on a legal question: it is project policy.
 
 ### 5. Regulatory review, and how it relates to X1
 Each engine swap gets its own ADR stating: intended use, the vehicle's classification (road use, model
@@ -210,4 +210,5 @@ what may be sent.** A bypass cable connected by the owner, to the owner's vehicl
   docs/restricted-operations.md, docs/access-methods.md.
 - Some swap or tuning paths will be blocked by the X list. They are recorded as blocked, and the rest of the
   work goes ahead.
-- Open: the owner's acceptance of this ADR.
+- Future (the owner, 2026-12-02): once a capability is built and validated, running it again should not need
+  new architecture documents; the runtime authorization and safety checks stay.

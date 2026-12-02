@@ -31,11 +31,12 @@ def test_error_lines_raise(line):
 
 
 def test_init_and_describe(link, fake):
-    assert fake.sent[:6] == ["ATZ", "ATE0", "ATL0", "ATS1", "ATH1", "ATSP0"]
+    assert fake.sent[:7] == ["ATZ", "ATE0", "ATL0", "ATS1", "ATH1", "ATM0", "ATSP0"]
     d = link.describe()
     assert d["adapter"] == "ELM327 v1.5"
     assert d["protocol"].startswith("6: ISO 15765-4 CAN (11 bit")
     assert d["voltage"] == "12.6V"
+    assert d["memory"].startswith("off")
 
 
 def _session(dpn: str) -> FakeElm327:

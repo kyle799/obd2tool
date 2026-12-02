@@ -39,7 +39,7 @@ VIN = b"REDACTED000000000"
 
 ex: list[tuple[str, list[str]]] = [
     ("ATZ", ["ELM327 v1.5"]),
-    ("ATE0", ["OK"]), ("ATL0", ["OK"]), ("ATS1", ["OK"]), ("ATH1", ["OK"]), ("ATSP0", ["OK"]),
+    ("ATE0", ["OK"]), ("ATL0", ["OK"]), ("ATS1", ["OK"]), ("ATH1", ["OK"]), ("ATM0", ["OK"]), ("ATSP0", ["OK"]),
     ("0100", ["SEARCHING..."] + frames("7E8", b"\x41\x00" + bitmap(0x00, ENGINE))
      + frames("7E9", b"\x41\x00" + bitmap(0x00, TRANS))),
     ("ATDPN", ["A6"]),

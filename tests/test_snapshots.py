@@ -31,7 +31,7 @@ def test_reflash_replacement_and_vin_change_are_reported_without_the_vin():
 def test_load_rejects_other_files(tmp_path):
     p = tmp_path / "x.json"
     p.write_text(json.dumps({"kind": "transcript"}))
-    with pytest.raises(ValueError, match="not an ECU identity snapshot"):
+    with pytest.raises(ValueError, match="not a snapshot"):
         snapshots.load(p)
 
 

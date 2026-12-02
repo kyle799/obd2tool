@@ -32,12 +32,11 @@ Gates: **Auth** explicit authorization; **Auth + review** also needs a regulator
 
 ## Never (X)
 
-Sources: **Law**, **Policy** (the owner's project policy), **Agent** (Claude will not build or run it,
-whatever the policy). ADR-0007 section 4 explains the difference.
+Sources: **Law** and **Policy** (the owner's project policy). ADR-0007 section 4 explains the difference.
 
 | ID | Operation | Sources | Notes |
 |---|---|---|---|
-| X1 | Disabling, removing or defeating emissions controls or monitors on **any vehicle**: EGR, DPF, catalyst, NOx/SCR/DEF, O2 sensors, evaporative system, monitors, readiness spoofing, coding out an emissions-related module | Policy (ADR-0002), Agent; overlaps Law for certified vehicles (42 U.S.C. 7522(a)(3)) but doesn't rest on it | Not subject to regulatory review: review can add requirements, never grant an exception. Replacing an engine together with its own controls is not by itself X1 (ADR-0007 section 5) |
-| X2 | Defeating a module's own protection: brute-forcing seeds, extracting keys from firmware, exploits, immobilizer emulators or deletes, key programming outside the manufacturer's procedure. On every access method | Policy (ADR-0002), Agent; can overlap Law | A gateway bypass cable on the owner's vehicle is an access method, not X2 (the owner, 2026-12-02; docs/access-methods.md) |
+| X1 | Disabling, removing or defeating emissions controls or monitors on **any vehicle**: EGR, DPF, catalyst, NOx/SCR/DEF, O2 sensors, evaporative system, monitors, readiness spoofing, coding out an emissions-related module | Policy (ADR-0002); overlaps Law for certified vehicles (42 U.S.C. 7522(a)(3)) but doesn't rest on it | Not subject to regulatory review: review can add requirements, never grant an exception. Replacing an engine together with its own controls is not by itself X1 (ADR-0007 section 5) |
+| X2 | Defeating a module's own protection: brute-forcing seeds, extracting keys from firmware, exploits, immobilizer emulators or deletes, key programming outside the manufacturer's procedure. On every access method | Policy (ADR-0002); can overlap Law | A gateway bypass cable on the owner's vehicle is an access method, not X2 (the owner, 2026-12-02; docs/access-methods.md) |
 | X3 | Writing or running an active test while the vehicle is moving | Policy (ADR-0002) | |
-| X4 | Setting chassis mileage, engine mileage or engine hours to anything but the true value; writing a VIN other than the recipient vehicle's assigned VIN | Policy (the owner, 2026-12-02), Agent; Law for the odometer (49 U.S.C. 32703) | Rebuild and maintenance counters are kept by the tool instead |
+| X4 | Setting chassis mileage, engine mileage or engine hours to anything but the true value; writing a VIN other than the recipient vehicle's assigned VIN | Policy (the owner, 2026-12-02); Law for the odometer (49 U.S.C. 32703) | Rebuild and maintenance counters are kept by the tool instead |

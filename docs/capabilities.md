@@ -26,7 +26,10 @@ A read that needs a new service or adapter command on the read allowlists also n
 | Distance and hours readings (PIDs A6, 1F, 7F, 31, 4E) | Supported | None | `live --pids` | First car run: which PIDs each car supports |
 | Bit-field PIDs, service 06 decoding | Unsupported: the data format has no bit fields (F3) | None | data format | ADR for the format change |
 | K-line / J1850 | Unsupported: only CAN is handled (F1) | None | link | Only if a car needs it |
-| UDS reads (22, 19), Audi/VW KWP2000 over TP2.0 | Unsupported: not built | None | protocols, `makes/vag` | ADR: services and addressing commands on the read lists |
+| UDS reads (22, 19, 3E): identification, DTCs, any identifier | Supported (simulator) | None | `uds.py`, `module-dtc`, `did` | ADR-0008 accepted; first car run |
+| UDS module discovery, 11 and 29-bit | Supported (simulator) | None | `discovery.py`, `modules` | ADR-0008 accepted; first car run |
+| VW TP2.0 + KWP2000: discovery, identification (1A 9B), DTCs (18), measuring blocks (21, raw) | Supported (simulator); hardware timing not researched (F11) | None; a KWP session (10 89) would be Auth (F10) | `tp20.py`, `kwp.py`, `modules --tp20` | First run on the Q7 |
+| Measuring block decoding (VW formulas) | Unsupported: blocks are shown raw | None | `makes/vag` | Formulas from a cited source |
 | Ram module reads behind the gateway | Not researched (docs/access-methods.md, F9) | None | `makes/stellantis` | First Ram session, reads only |
 | Ford EEC-IV self-test codes | Not researched | None | separate link | Its own ADR |
 | Module dependency analysis, configuration research | Unsupported: needs manufacturer reads | None | `makes/*`, profiles | Manufacturer reads |
@@ -35,7 +38,7 @@ A read that needs a new service or adapter command on the read allowlists also n
 | Firmware analysis (image structure, checksums, CVN, diff) | Unsupported: not built | None | analysis | Any time: offline |
 | Configuration management (decode, diff, version coding data) | Unsupported: not built | None | config | With coding reads |
 | Calibration analysis (identify, compare, record source) | Unsupported: calibration IDs and CVNs are read; nothing else | None | analysis | With backups |
-| Simulated ECUs (J1979, UDS, KWP) | Unsupported: the transcript replayer answers fixed requests only | None | `sim/` | Roadmap phase 4 |
+| Simulated adapter and modules (UDS, TP2.0/KWP) | Supported: `sim.py` | None | `sim.py` | J1979 answers beyond 01 00; used by tests today |
 | Bench ECU harness | Not researched | None to build; Auth for writes | hardware | The owner's bench hardware |
 | Plan format, write guard, runner, run log | Unsupported: not built | None to build (simulator only) | programming | ADR-0007 accepted; plan format ADR |
 | C tables for the ESP32 | Unsupported: not built (F6) | None | generator | When truck_computer needs it |

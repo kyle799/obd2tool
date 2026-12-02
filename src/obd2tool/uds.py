@@ -1,0 +1,123 @@
+"""ISO 14229 (UDS) reads on one module: data identifiers and trouble codes (ADR-0008).
+
+Vehicle-neutral: a module is a `Target` (request and answer CAN ids). Which modules a car has is found by
+discovery.py; what a make's own identifiers mean lives in its manufacturer module, not here.
+"""
+
+import tomllib
+from dataclasses import dataclass
+from importlib import resources
+
+from obd2tool.errors import LinkError
+from obd2tool.link import ObdLink, Target
+
+NEGATIVE = 0x7F
+
+# Negative response codes, ISO 14229-1, as named in python-udsoncan v1.26.1 (ResponseCode.py).
+NRC_NAMES = {
+    0x10: "generalReject", 0x11: "serviceNotSupported", 0x12: "subFunctionNotSupported",
+    0x13: "incorrectMessageLengthOrInvalidFormat", 0x14: "responseTooLong", 0x21: "busyRepeatRequest",
+    0x22: "conditionsNotCorrect", 0x24: "requestSequenceError", 0x25: "noResponseFromSubnetComponent",
+    0x26: "failurePreventsExecutionOfRequestedAction", 0x31: "requestOutOfRange",
+    0x33: "securityAccessDenied", 0x34: "authenticationRequired", 0x35: "invalidKey",
+    0x36: "exceedNumberOfAttempts", 0x37: "requiredTimeDelayNotExpired",
+    0x70: "uploadDownloadNotAccepted", 0x71: "transferDataSuspended", 0x72: "generalProgrammingFailure",
+    0x73: "wrongBlockSequenceCounter", 0x78: "requestCorrectlyReceived-ResponsePending",
+    0x7E: "subFunctionNotSupportedInActiveSession", 0x7F: "serviceNotSupportedInActiveSession",
+    0x81: "rpmTooHigh", 0x82: "rpmTooLow", 0x83: "engineIsRunning", 0x84: "engineIsNotRunning",
+    0x88: "vehicleSpeedTooHigh", 0x92: "voltageTooHigh", 0x93: "voltageTooLow",
+}
+
+# DTC status bits, ISO 14229-1 (python-udsoncan Dtc.Status).
+STATUS_BITS = ["test_failed", "test_failed_this_cycle", "pending", "confirmed",
+               "not_completed_since_clear", "failed_since_clear", "not_completed_this_cycle",
+               "warning_indicator"]
+
+
+class NegativeResponse(Exception):
+    def __init__(self, service: int, code: int):
+        self.service, self.code = service, code
+        super().__init__(f"0x{code:02X} {NRC_NAMES.get(code, 'unknown')}")
+
+
+@dataclass(frozen=True)
+class DidDef:
+    did: int
+    name: str
+    description: str
+    default: bool = False
+    vin: bool = False
+
+
+def load_dids() -> list[DidDef]:
+    text = resources.files("obd2tool.data").joinpath("iso14229_identification.toml").read_text()
+    return [DidDef(**d) for d in tomllib.loads(text)["did"]]
+
+
+def _answer(resp: bytes | None, service: int, prefix: bytes = b"") -> bytes | None:
+    """The data after the positive response header; None if no answer; raise on a negative answer."""
+    if resp is None:
+        return None
+    if len(resp) >= 3 and resp[0] == NEGATIVE and resp[1] == service:
+        raise NegativeResponse(service, resp[2])
+    head = bytes([service + 0x40]) + prefix
+    if not resp.startswith(head):
+        raise LinkError(f"Unexpected answer to 0x{service:02X}: {resp.hex(' ')}")
+    return resp[len(head):]
+
+
+def tester_present(link: ObdLink, target: Target) -> bool:
+    try:
+        return _answer(link.uds(target, b"\x3e\x00"), 0x3E) is not None
+    except NegativeResponse:
+        return True  # it answered
+
+
+def read_did(link: ObdLink, target: Target, did: int) -> bytes | None:
+    """The value of one data identifier; None if the module didn't answer. Raises NegativeResponse
+    (requestOutOfRange: the module doesn't have it)."""
+    return _answer(link.uds(target, bytes([0x22, did >> 8, did & 0xFF])), 0x22, did.to_bytes(2, "big"))
+
+
+def text(value: bytes) -> str:
+    """ASCII if the value is printable text (padding dropped), else hex."""
+    stripped = value.rstrip(b"\x00\xff ").lstrip(b"\x00")
+    if stripped and all(0x20 <= b < 0x7F for b in stripped):
+        return stripped.decode("ascii").strip()
+    return value.hex(" ").upper()
+
+
+def identify(link: ObdLink, target: Target, dids: list[DidDef]) -> dict[str, str]:
+    """Each identifier's value as text; identifiers the module refuses are left out."""
+    out = {}
+    for d in dids:
+        try:
+            value = read_did(link, target, d.did)
+        except NegativeResponse:
+            continue
+        if value is not None:
+            out[d.name] = text(value)
+    return out
+
+
+@dataclass(frozen=True)
+class Dtc:
+    code: str       # SAE J2012 form plus failure type: P0133-00
+    status: int
+
+    def flags(self) -> list[str]:
+        return [name for bit, name in enumerate(STATUS_BITS) if self.status & (1 << bit)]
+
+
+def decode_dtc(three: bytes) -> str:
+    letter = "PCBU"[three[0] >> 6]
+    return f"{letter}{(three[0] >> 4) & 0x3}{three[0] & 0xF:X}{three[1]:02X}-{three[2]:02X}"
+
+
+def read_dtcs(link: ObdLink, target: Target, mask: int = 0xFF) -> list[Dtc]:
+    """ReadDTCInformation reportDTCByStatusMask (19 02): every code whose status matches `mask`."""
+    data = _answer(link.uds(target, bytes([0x19, 0x02, mask]), timeout_ms=1000), 0x19, b"\x02")
+    if data is None:
+        return []
+    records = data[1:]  # after the status availability mask
+    return [Dtc(decode_dtc(records[i : i + 3]), records[i + 3]) for i in range(0, len(records) - 3, 4)]

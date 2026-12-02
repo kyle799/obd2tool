@@ -39,3 +39,26 @@ def test_recorded_session_replays_with_redacted_vin(tmp_path):
     assert SAMPLE_HEX[:8] not in text and "SAMPLEVIN" not in text
     assert json.loads(text)["source"] == "recorded, VIN redacted"
     assert obd.read_vin(Elm327Link(FakeElm327.from_file(path))) == {0x7E8: REDACTED_VIN.decode()}
+
+
+def test_uds_vin_answer_is_redacted(tmp_path):
+    import json
+
+    from obd2tool import uds
+    from obd2tool.elm327 import Elm327Link
+    from obd2tool.link import Target
+    from obd2tool.sim import SimElm327, UdsModule
+    from obd2tool.transport.fake import FakeElm327
+    from obd2tool.transport.recorder import RecordingTransport
+
+    fake_vin = b"1SIMULATEDVIN0042"
+    rec = RecordingTransport(SimElm327([UdsModule(0x7E0, 0x7E8, obd=True, dids={0xF190: fake_vin})]))
+    link = Elm327Link(rec)
+    assert uds.read_did(link, Target(0x7E0, 0x7E8), 0xF190) == fake_vin
+    out = tmp_path / "rec.json"
+    rec.save(out, "uds vin")
+    text = out.read_text()
+    vin_hex = " ".join(f"{b:02X}" for b in fake_vin[:6])
+    assert vin_hex not in text
+    replay = Elm327Link(FakeElm327(json.loads(text)["exchanges"]))
+    assert uds.read_did(replay, Target(0x7E0, 0x7E8), 0xF190) == b"REDACTED000000000"

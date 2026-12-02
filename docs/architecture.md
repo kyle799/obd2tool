@@ -10,13 +10,20 @@
 | Link | `link.py`, `elm327.py`, `isotp.py` | How a request becomes frames and frames become one message per ECU |
 | Transport | `transport/` | Moving text lines to and from the adapter |
 
+Module reads (ADR-0008): `ObdLink.uds(target, payload)` sends one UDS request to one module (physical
+addressing: `ATSH` request id, `ATCRA` answer id, flow control from the request id with `ATFCSH`/`ATFCSD`/
+`ATFCSM1`); `uds_scan` accepts any answer matching a pattern, for discovery. VW TP2.0 (`tp20.py`) uses raw
+frames (`ATCAF0`) through `Elm327Link._raw_frames`, which only tp20.py calls. Settings are sent only when they
+change and put back to the OBD-II defaults before the next broadcast request.
+
 `ObdLink.query(service, data)` is the only way decoding reaches a car. It checks the guard, then the link
 sends the request and returns `{can_id: message}` for every ECU that answered.
 
 ## The ELM327 session
 
 Start-up (in `Elm327Link.__init__`): `ATZ` (reset; the reply carries the version), `ATE0` (no echo), `ATL0`,
-`ATS1` (spaces), `ATH1` (headers: show which ECU sent each frame), `ATSP0` (find the protocol automatically).
+`ATS1` (spaces), `ATH1` (headers: show which ECU sent each frame), `ATM0` (memory off: nothing saved to the
+adapter), `ATSP0` (find the protocol automatically).
 
 The first OBD request (`0100`) makes the adapter search for the protocol; `ATDPN` then reports it. Protocols
 6-9 (ISO 15765-4 CAN) are handled; the others raise `NotSupportedYet` (status F1).
@@ -36,9 +43,9 @@ lines raise `LinkError`.
 | `dtc` | `01 01`, `03`, `07`, `0A`, `02 00 00`, `02 xx 00` | MIL and count; stored, pending, permanent; freeze frame 0 |
 | `ecus` | `01 00/20...`, `09 00`, then `09 02/04/06/0A` if any ECU supports them | Name, calibration IDs (16 bytes each), CVNs (4 bytes each); the count byte after `49 xx` is honoured |
 
-## Planned layers (ADR-0007, proposed)
+## Planned layers (ADR-0007)
 
-Protocol clients (UDS, KWP2000), simulators, a store for snapshots and backups, manufacturer modules
+Built: UDS and KWP2000 read clients, the simulator (`sim.py`), discovery. Still to come: a store for snapshots and backups, manufacturer modules
 (`makes/*`) and vehicle profiles (`data/vehicles/*.toml`), and one write guard that only runs plans the
 owner approved. None of it exists yet; see docs/capabilities.md and docs/roadmap.md.
 

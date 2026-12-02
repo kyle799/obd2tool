@@ -1,0 +1,128 @@
+# ISO 14229-1 standard identification data identifiers (0xF180-0xF19F), read with UDS service 22.
+#
+# Source: ISO 14229-1 Annex C, with the names and values as defined in python-udsoncan (MIT,
+# pylessard/python-udsoncan v1.26.1, udsoncan/common/dids.py), checked 2026-12-02. These are the
+# standard's definitions; which ones a module answers is read from the module (`obd2tool modules`).
+#
+#   did       the 16-bit identifier
+#   name      snake_case id, used on the command line and in snapshots
+#   default   read by `modules` for every module found (others: `obd2tool did ...`)
+#   vin       the value is a VIN: never printed in comparisons, redacted in recordings
+
+[[did]]
+did = 0xF187
+name = "spare_part_number"
+description = "Vehicle manufacturer spare part number"
+default = true
+
+[[did]]
+did = 0xF189
+name = "software_version"
+description = "Vehicle manufacturer ECU software version number"
+default = true
+
+[[did]]
+did = 0xF188
+name = "software_number"
+description = "Vehicle manufacturer ECU software number"
+
+[[did]]
+did = 0xF191
+name = "hardware_number"
+description = "Vehicle manufacturer ECU hardware number"
+default = true
+
+[[did]]
+did = 0xF18C
+name = "serial_number"
+description = "ECU serial number"
+default = true
+
+[[did]]
+did = 0xF18A
+name = "supplier"
+description = "System supplier identifier"
+default = true
+
+[[did]]
+did = 0xF197
+name = "system_name"
+description = "System name or engine type"
+default = true
+
+[[did]]
+did = 0xF190
+name = "vin"
+description = "VIN stored in the module"
+default = true
+vin = true
+
+[[did]]
+did = 0xF180
+name = "boot_software"
+description = "Boot software identification"
+
+[[did]]
+did = 0xF181
+name = "application_software"
+description = "Application software identification"
+
+[[did]]
+did = 0xF182
+name = "application_data"
+description = "Application data identification"
+
+[[did]]
+did = 0xF186
+name = "active_session"
+description = "Active diagnostic session"
+
+[[did]]
+did = 0xF18B
+name = "manufacturing_date"
+description = "ECU manufacturing date"
+
+[[did]]
+did = 0xF192
+name = "supplier_hardware_number"
+description = "System supplier ECU hardware number"
+
+[[did]]
+did = 0xF193
+name = "supplier_hardware_version"
+description = "System supplier ECU hardware version number"
+
+[[did]]
+did = 0xF194
+name = "supplier_software_number"
+description = "System supplier ECU software number"
+
+[[did]]
+did = 0xF195
+name = "supplier_software_version"
+description = "System supplier ECU software version number"
+
+[[did]]
+did = 0xF196
+name = "type_approval_number"
+description = "Exhaust regulation or type approval number"
+
+[[did]]
+did = 0xF198
+name = "repair_shop_code"
+description = "Repair shop code or tester serial number"
+
+[[did]]
+did = 0xF199
+name = "programming_date"
+description = "Programming date"
+
+[[did]]
+did = 0xF19D
+name = "installation_date"
+description = "ECU installation date"
+
+[[did]]
+did = 0xF19E
+name = "odx_file"
+description = "ODX file identifier"

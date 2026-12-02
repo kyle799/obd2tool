@@ -1,0 +1,64 @@
+"""KWP2000 reads over a VW TP2.0 channel (ADR-0008): identification, trouble codes, measuring blocks.
+
+Layouts follow VAG Blocks (jazdw/vag-blocks, kwp2000.cpp) where it parses them; where it doesn't (0x18),
+ISO 14230-3. No diagnostic session is started (10 89 is RO-3): if a module needs one to answer, it says
+so with a negative response, and that is reported.
+"""
+
+from dataclasses import dataclass
+
+from obd2tool.tp20 import Tp20
+from obd2tool.uds import NRC_NAMES  # KWP2000 and UDS share most negative response codes
+
+NEGATIVE = 0x7F
+KWP_NRC = {**NRC_NAMES, 0x80: "serviceNotSupportedInActiveDiagnosticSession"}
+
+
+class KwpNegative(Exception):
+    def __init__(self, service: int, code: int):
+        self.service, self.code = service, code
+        super().__init__(f"0x{code:02X} {KWP_NRC.get(code, 'unknown')}")
+
+
+def _answer(resp: bytes, service: int, prefix: bytes = b"") -> bytes:
+    if len(resp) >= 3 and resp[0] == NEGATIVE and resp[1] == service:
+        raise KwpNegative(service, resp[2])
+    head = bytes([service + 0x40]) + prefix
+    if not resp.startswith(head):
+        raise KwpNegative(service, 0x10)
+    return resp[len(head):]
+
+
+def _ascii(raw: bytes) -> str:
+    return "".join(chr(b) for b in raw if 0x20 <= b < 0x7F).strip()
+
+
+def identify(ch: Tp20) -> dict[str, str]:
+    """readEcuIdentification 1A 9B. VAG Blocks reads the first 16 bytes as the part number and bytes 26
+    onward as a second string (the component); bytes 16-25 are shown raw."""
+    data = _answer(ch.request(b"\x1a\x9b"), 0x1A, b"\x9b")
+    return {"part_number": _ascii(data[:16]), "unnamed_16_25": data[16:26].hex(" ").upper(),
+            "component": _ascii(data[26:])}
+
+
+@dataclass(frozen=True)
+class KwpDtc:
+    code: int      # 16 bits; VW tools show it as five decimal digits
+    status: int
+
+    def text(self) -> str:
+        return f"{self.code:05d} (0x{self.code:04X}) status 0x{self.status:02X}"
+
+
+def read_dtcs(ch: Tp20) -> list[KwpDtc]:
+    """readDTCByStatus 18 02 FF 00 (ISO 14230-3): 58, count, then (code hi, code lo, status) each."""
+    data = _answer(ch.request(b"\x18\x02\xff\x00"), 0x18)
+    count, body = (data[0], data[1:]) if data else (0, b"")
+    return [KwpDtc(int.from_bytes(body[i : i + 2], "big"), body[i + 2]) for i in range(0, 3 * count, 3)
+            if i + 3 <= len(body)]
+
+
+def read_block(ch: Tp20, block: int) -> list[tuple[int, int, int]]:
+    """readDataByLocalIdentifier 21 nn: measuring block nn as (formula id, a, b) groups, undecoded."""
+    data = _answer(ch.request(bytes([0x21, block])), 0x21, bytes([block]))
+    return [(data[i], data[i + 1], data[i + 2]) for i in range(0, len(data) - 2, 3)]

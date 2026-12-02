@@ -15,6 +15,12 @@
 | `--baud N` | try 38400, 115200, 9600, 230400, 500000 | Baud rate; the first that answers `ATI` with "ELM" is used |
 | `--replay FILE` | none | Use a transcript instead of an adapter |
 | `--record FILE` | none | Record the session to FILE, VIN redacted |
+| `modules --uds11 RANGE` | 7E0-7E7 when no option is given | 11-bit UDS request ids to try, hex, e.g. `700-7FF` |
+| `modules --uds29 RANGE` | off | 29-bit target addresses (18 DA tt F1), e.g. `00-FF` |
+| `modules --tp20 RANGE` | off | VW TP2.0 addresses, e.g. `01-7F` |
+| `modules --save` | off | Save a `module-scan` snapshot (`snapshots/...-modules.json`); `compare` works on two of them |
+| `module-dtc --tx ID [--rx ID]` / `--tp20 ADDR` | rx: tx + 8, or the 29-bit pair | One module's trouble codes |
+| `did --tx ID [--rx ID] DID...` | - | Read identifiers by name or hex |
 | `compare OLD NEW` | - | Two snapshot files; needs no adapter |
 | `ecus --save` | off | Also save the identity snapshot (contains the VIN; stays outside the repo) |
 | `live/log --pids a,b` | rpm, speed, coolant, load, module voltage (those supported) | Names or hex PIDs |

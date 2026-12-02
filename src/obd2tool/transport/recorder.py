@@ -1,7 +1,8 @@
 """Records an adapter session as a transcript the fake ELM327 can replay (ADR-0006).
 
-The VIN is replaced with REDACTED_VIN before anything is written: in the mode 09 PID 02 answer,
-byte for byte, inside the CAN frames. Nothing is written if a VIN answer can't be parsed.
+The VIN is replaced with REDACTED_VIN before anything is written: in the mode 09 PID 02 answer and in
+UDS ReadDataByIdentifier F190 answers, byte for byte, inside the CAN frames. Nothing is written if a VIN
+answer can't be parsed.
 """
 
 import json
@@ -12,6 +13,8 @@ from obd2tool.errors import LinkError
 from obd2tool.transport.base import Transport
 
 REDACTED_VIN = b"REDACTED000000000"  # 17 characters, like a VIN
+# Requests whose answer is a 3-byte header then the VIN: 49 02 01 <VIN>, 62 F1 90 <VIN>.
+VIN_REQUESTS = {"0902", "22F190"}
 
 
 class RecordingTransport:
@@ -30,7 +33,7 @@ class RecordingTransport:
     def save(self, path: str | Path, description: str) -> None:
         exchanges = [
             {"cmd": ex["cmd"], "lines": redact_vin_lines(ex["lines"])}
-            if ex["cmd"].replace(" ", "").upper() == "0902"
+            if ex["cmd"].replace(" ", "").upper() in VIN_REQUESTS
             else ex
             for ex in self.exchanges
         ]
