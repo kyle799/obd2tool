@@ -1,7 +1,8 @@
 # Vehicle profile (ADR-0019). Only what docs/vehicles.md states; add rows as they are read from the car.
 # Every row needs `source` (the car + date, the owner + date, or a citation) and `verified` (true only if
 # read from the car or confirmed by the owner). Never a VIN, plate or location: the repo is public.
-# Tables: [vehicle], [[fact]], [[module]], [[identifier]], [[output]], [[routine]], [[security_access]].
+# Tables: [vehicle], [[fact]], [[module]], [[identifier]], [[output]], [[routine]], [[security_access]],
+# [[block_field]] (ADR-0022). Findings from a car go to the local file first (docs/vehicles.md).
 
 [vehicle]
 slug = "audi-q5-2011"

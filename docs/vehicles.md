@@ -4,8 +4,17 @@ Only facts from the owner, from the car or from a cited source. Everything else 
 or **unknown**. Update this page with what `info` and `pids` show at each car (no VINs: the page is public).
 
 The same facts, in the form the tool reads, are the vehicle profiles in `src/obd2tool/data/vehicles/*.toml`
-(ADR-0019): `profile list`, `profile show NAME`, `profile check`. Module addresses, identifiers, outputs and
-routines learned at a car go there, each row with its `source` and `verified`; keep this page in step.
+(ADR-0019): `profile list`, `profile show NAME`, `profile check`.
+
+**Local first, repo later (ADR-0022).** What is learned at a car (module addresses, identifiers, measuring
+block field names, outputs, routines) goes first into a private file outside the repo,
+`~/.local/share/obd2tool/vehicles/NAME.toml`, written by `profile add-module`, `name-field` and `name-did`
+(docs/operations.md) and laid over the profile here; every row has its `source` and `verified`.
+`profile show NAME` marks each row `repo` or `local`.
+
+Moving findings into the repo is done by hand: copy the rows from the local file into
+`src/obd2tool/data/vehicles/NAME.toml`, read them (no VIN, serial numbers, plates or places), run
+`profile check` and `make test`, commit, then delete those rows from the local file. Keep this page in step.
 
 | Vehicle | Known (source) | Unverified / unknown | OBD-II with the vLinker FS |
 |---|---|---|---|

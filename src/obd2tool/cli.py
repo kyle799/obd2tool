@@ -294,8 +294,13 @@ def cmd_module_functions(s: Session) -> None:
 
 
 def cmd_blocks(s: Session) -> None:
-    """VW/Audi measuring blocks, each field decoded by its formula id (ADR-0020). Reads only (KWP 21 nn)."""
+    """VW/Audi measuring blocks, each field decoded by its formula id (ADR-0020). Reads only (KWP 21 nn).
+    With `--vehicle NAME`: the profile's name for a field is printed next to it (ADR-0022); information
+    only, it changes nothing that is sent."""
     table = blocks.load_table()
+    profile = getattr(s.args, "profile", None)
+    if profile and not profile.tp20_module(int(s.args.tp20, 16)):
+        print(f"Profile {profile.slug}: no kwp-tp20 module at address {s.args.tp20}; the fields are not named.")
     bad = [g for g in s.args.groups if not 0 <= g <= 255]
     if bad:
         raise Obd2ToolError(f"Measuring block groups are 0 to 255, not {bad[0]}.")
@@ -312,7 +317,9 @@ def cmd_blocks(s: Session) -> None:
                 for i, v in enumerate(table.decode_block(fields), 1):
                     mark = (f"formula from {table.credit(v.source)}, unverified on a car"
                             + ("; SOURCES DISAGREE: " + v.formula.disputed if v.formula.disputed else "")) if v.decoded else ""
-                    print(f"  {i}  id {v.formula_id:<3d}  {v.text():24}  {mark}".rstrip())
+                    named = profile.block_field(int(s.args.tp20, 16), group, i) if profile else None
+                    name = f"= {named.label()}  " if named else ""
+                    print(f"  {i}  id {v.formula_id:<3d}  {v.text():24}  {name}{mark}".rstrip())
             n += 1
             wait_until = time.monotonic() + s.args.interval
             while (s.args.count == 0 or n < s.args.count) and time.monotonic() < wait_until:
@@ -583,18 +590,72 @@ def cmd_plan(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_profile(args: argparse.Namespace) -> int:
-    """Vehicle profiles (ADR-0019): list, show one, check them all. Offline; sends nothing."""
+def _profile_add(args: argparse.Namespace) -> int:
+    """Record one finding in the vehicle's local file, outside the repo (ADR-0022): a module, the name of a
+    measuring block field, or the name of an identifier. Never touches the packaged profiles."""
+    a = args
+    source = (a.source or "").strip() or (f"the car, {time.strftime('%Y-%m-%d')}" if a.verified else "")
+    if not source:
+        raise Obd2ToolError("Give --source TEXT (where this comes from), or --verified if it was read from the "
+                            "car or confirmed by the owner.")
     try:
+        number = {k: int(getattr(a, k), 16) for k in ("tp20", "tx", "rx", "did") if getattr(a, k, None)}
+    except ValueError:
+        raise Obd2ToolError("--tp20, --tx, --rx and DID are hex numbers, e.g. 01, 7E0, 0600.") from None
+    profile = profiles.load(a.name)
+    if a.action == "add-module":
+        if ("tp20" in number) == ("tx" in number):
+            raise Obd2ToolError("Give --tp20 ADDR (VW/Audi TP2.0) or --tx ID (UDS/OBD request id), one of them.")
+        table, row = "module", {"id": a.module_id, "name": a.text}
+        if "tp20" in number:
+            row.update(protocol="kwp-tp20", address=number["tp20"])
+        else:
+            row.update(protocol=a.protocol, tx=number["tx"], **({"rx": number["rx"]} if "rx" in number else {}))
+    elif a.action == "name-field":
+        module = profile.tp20_module(number["tp20"])
+        if not module:
+            raise Obd2ToolError(f"Profile {a.name} has no kwp-tp20 module at address {a.tp20}. Add it first: "
+                                f'profile add-module {a.name} ID "MODULE NAME" --tp20 {a.tp20} --verified')
+        table, row = "block_field", {"module": module.id, "group": a.group, "field": a.field, "name": a.text}
+    else:
+        module = next((m for m in profile.modules if m.tx == number["tx"]), None)
+        if not module:
+            raise Obd2ToolError(f"Profile {a.name} has no module with request id {a.tx}. Add it first: "
+                                f'profile add-module {a.name} ID "MODULE NAME" --tx {a.tx} --verified')
+        table, row = "identifier", {"module": module.id, "did": number["did"], "name": a.text,
+                                    "meaning": a.meaning or a.text}
+    for key in ("unit_note", "notes"):
+        if getattr(a, key, None):
+            row[key] = getattr(a, key)
+    row.update(source=source, verified=a.verified)
+    path, replaced = profiles.add_local(a.name, table, row)
+    print(f"Recorded in {path} (local, outside the repo):")
+    print("  " + profiles.row_text(table, row).strip().replace("\n", "\n  "))
+    if replaced:
+        print("It replaces the local row:")
+        print("  " + profiles.row_text(table, replaced).strip().replace("\n", "\n  "))
+    return 0
+
+
+def cmd_profile(args: argparse.Namespace) -> int:
+    """Vehicle profiles (ADR-0019): list, show one, check them all, and record findings in a vehicle's
+    local file (ADR-0022). Offline; sends nothing."""
+    try:
+        if args.action in ("add-module", "name-field", "name-did"):
+            return _profile_add(args)
         if args.action == "show":
             print(profiles.load(args.name).show())
             return 0
         if args.action == "list":
             for name in profiles.names():
                 try:
-                    print(f"{name:24} {profiles.load(name).name}")
+                    p = profiles.load(name)
+                    print(f"{name:24} {p.name}" + (f"  [local findings: {p.local_rows} row(s)]" if p.local_file else ""))
                 except profiles.ProfileError:
                     print(f"{name:24} NOT VALID (see `profile check`)")
+            for name in profiles.local_names():
+                if name not in profiles.names():
+                    print(f"{name:24} LOCAL FILE WITHOUT A PROFILE (see `profile check`)")
             return 0
         results = profiles.check_all()
         for path in args.files:
@@ -707,8 +768,37 @@ def build_parser() -> argparse.ArgumentParser:
     prsub = pr.add_subparsers(dest="action", required=True)
     prsub.add_parser("list", help="the profiles")
     prsub.add_parser("show", help="one profile, each row with its source").add_argument("name")
-    prsub.add_parser("check", help="validate every profile; exit 1 if one is not valid").add_argument(
-        "files", nargs="*", help="also check these profile files (a draft, before it is added)")
+    prsub.add_parser("check", help="validate every profile and local findings file; exit 1 if one is not "
+                     "valid").add_argument("files", nargs="*", help="also check these profile files (a draft)")
+    pam = prsub.add_parser("add-module", help="record a module in the vehicle's local findings file (ADR-0022)")
+    pam.add_argument("name", help="the vehicle profile")
+    pam.add_argument("module_id", metavar="ID", help="short name other rows use, e.g. engine")
+    pam.add_argument("text", metavar="MODULE_NAME", help="what the module is")
+    pam.add_argument("--tp20", metavar="ADDR", help="VW/Audi TP2.0 address, hex (protocol kwp-tp20)")
+    pam.add_argument("--tx", metavar="ID", help="request id, hex (protocol uds, or --protocol obd)")
+    pam.add_argument("--rx", metavar="ID", help="answer id, hex")
+    pam.add_argument("--protocol", choices=["uds", "obd"], default="uds", help="with --tx (default uds)")
+    pnf = prsub.add_parser("name-field", help="record what one measuring block field is (local findings file)")
+    pnf.add_argument("name", help="the vehicle profile")
+    pnf.add_argument("--tp20", metavar="ADDR", required=True, help="the module's TP2.0 address, hex")
+    pnf.add_argument("group", type=int, help="group number, decimal, 1 to 255")
+    pnf.add_argument("field", type=int, help="position in the group, from 1 (as `blocks` numbers them)")
+    pnf.add_argument("text", metavar="TEXT", help="what the field is")
+    pnf.add_argument("--unit-note", metavar="TEXT", help="a note about the unit or scaling")
+    pnd = prsub.add_parser("name-did", help="record what one UDS identifier is (local findings file)")
+    pnd.add_argument("name", help="the vehicle profile")
+    pnd.add_argument("--tx", metavar="ID", required=True, help="the module's request id, hex")
+    pnd.add_argument("did", metavar="DID", help="identifier, hex")
+    pnd.add_argument("text", metavar="TEXT", help="a name for the identifier")
+    pnd.add_argument("--meaning", metavar="TEXT", help="what it means (default: the same as TEXT)")
+    for w in (pam, pnf):
+        w.add_argument("--notes", metavar="TEXT", help="anything else worth keeping")
+    for w in (pam, pnf, pnd):
+        w.add_argument("--verified", action="store_true", help="read from the car or confirmed by the owner")
+        w.add_argument("--source", metavar="TEXT", help="where it comes from (default with --verified: "
+                       "\"the car, <today>\"; required without)")
+    blk.add_argument("--vehicle", metavar="NAME", help="a vehicle profile (see `profile list`): print its name "
+                     "for each field next to it; changes nothing that is sent")
     for w in (didp, wd, io, rt):
         w.add_argument("--vehicle", metavar="NAME", help="a vehicle profile (see `profile list`): print what it "
                        "says the identifier means; changes nothing that is sent")

@@ -8,7 +8,7 @@ DOCKER_RUN = docker run --rm -v $(CURDIR):/work:Z -w /work
 # `make sim` with no ARGS: a baseline of the practice car, every module of it.
 SIM_ARGS = $(if $(filter undefined file,$(origin ARGS)),baseline --label practice --uds11 700-7FF --tp20 01-7F,$(ARGS))
 
-.PHONY: build test run sim compare provenance shell ports
+.PHONY: build test run sim compare provenance profile shell ports
 
 build:
 	docker build -q -t $(IMAGE) . >/dev/null
@@ -42,6 +42,13 @@ provenance: build
 	@mkdir -p $(DATA_DIR)
 	$(DOCKER_RUN) --user $(shell id -u):$(shell id -g) -v $(DATA_DIR):/data:Z -e OBD2TOOL_DATA_DIR=/data \
 	  $(IMAGE) python -m obd2tool provenance $(ARGS)
+
+# make profile ARGS='name-field NAME --tp20 01 1 1 "WHAT IT IS" --verified'   (no adapter needed)
+# Findings go to $(DATA_DIR)/vehicles/NAME.toml, outside the repo (ADR-0022). ARGS="list", "show NAME", "check".
+profile: build
+	@mkdir -p $(DATA_DIR)
+	$(DOCKER_RUN) --user $(shell id -u):$(shell id -g) -v $(DATA_DIR):/data:Z -e OBD2TOOL_DATA_DIR=/data \
+	  $(IMAGE) python -m obd2tool profile $(ARGS)
 
 shell: build
 	$(DOCKER_RUN) -it $(IMAGE) bash

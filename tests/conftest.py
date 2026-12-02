@@ -22,3 +22,9 @@ def link(fake):
 @pytest.fixture
 def catalog():
     return load_catalog()
+
+
+@pytest.fixture(autouse=True)
+def no_real_data_dir(monkeypatch, tmp_path_factory):
+    """No test reads the workstation's data directory (logs, approvals, local vehicle findings)."""
+    monkeypatch.setenv("OBD2TOOL_DATA_DIR", str(tmp_path_factory.mktemp("data")))
