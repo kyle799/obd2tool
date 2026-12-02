@@ -5,7 +5,7 @@
   ([ADR-0002](docs/adr/0002-read-only-by-default.md)); changes need the owner's approval of a capability for the
   session ([ADR-0011](docs/adr/0011-session-approval.md)).
 - **CLI** (`obd2tool`): `baseline` (a first visit in one command), `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`; module reads `modules`,
-  `module-dtc`, `module-functions`, `blocks`, `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); changes `clear-codes`
+  `module-dtc`, `module-functions`, `blocks`, `sweep` ([ADR-0021](docs/adr/0021-discovery-sweeps.md)), `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); changes `clear-codes`
   ([ADR-0012](docs/adr/0012-clear-codes.md)) `write-did` ([ADR-0014](docs/adr/0014-coding-write-did.md)), `io-control` and `routine`
   ([ADR-0015](docs/adr/0015-active-tests.md));
   `approve`; offline `compare`, `plan`, `approvals`, `provenance`
@@ -35,7 +35,7 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-02): 406 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-02): 424 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 Nothing has run on a car yet: the adapter arrives 2026-12-03. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
@@ -58,6 +58,7 @@ approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015
 | Drive an output or run a routine (UDS) | `make run ARGS="io-control --tx 7E0 DID STATE"`, `routine --tx 7E0 start RID` |
 | Keep the record of each module (first seen, changes, origin) | `make provenance ARGS="add /data/snapshots/NEW.json --label q7"`, then `ARGS="show"`; offline |
 | See or check the vehicle profiles | `make shell`, then `python -m obd2tool profile list`, `profile show NAME`, `profile check`; files in `src/obd2tool/data/vehicles/` |
+| Dump everything one module answers, to study offline | `make run ARGS="sweep --tp20 01"` or `ARGS="sweep --tx 7E0"` (practice: `make sim ARGS=...`) |
 | Check a plan file | `obd2tool plan FILE` ([ADR-0009](docs/adr/0009-plan-format.md)); offline |
 | See what changed between two snapshots | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` |
 | Know what may never be built, and why | [docs/restricted-operations.md](docs/restricted-operations.md) |
@@ -103,7 +104,8 @@ src/obd2tool/
   sim.py                    simulated ELM327 with simulated UDS and TP2.0 modules (tests); practice_car() for --sim
   data/iso14229_identification.toml   standard UDS identification identifiers
   blocks.py                 VW/Audi measuring block decoding from data/vag_measuring_blocks.toml (ADR-0020)
-  snapshots.py              ECU identity snapshots; compare two, offline
+  sweep.py                  discovery sweeps of one module, saved as a module-sweep snapshot (ADR-0021)
+  snapshots.py              identity snapshots and sweeps; compare two, offline
   provenance.py             the local provenance register: modules seen, changes, VIN match, origin, notes (ADR-0018); offline
   profiles.py               vehicle profiles: load, validate, look up what an identifier means (ADR-0019); offline
   data/vehicles/*.toml      one profile per vehicle; every row has source and verified; never a VIN

@@ -39,11 +39,16 @@
 - `blocks` (2026-12-02, ADR-0020): VW/Audi measuring blocks decoded from a formula table kept as data
   (161 formula ids decoded, 17 of them marked "sources disagree" and decoded from the majority; 7 left
   raw). Simulator only.
+- `sweep` (2026-12-02, ADR-0021): reads-only dump of one module to `snapshots/...-sweep-TARGET.json`: VW/Audi
+  TP2.0 identification, codes and measuring block groups 1-255 (raw and decoded), or a range of UDS
+  identifiers (default F180-F19F). Paced (20 ms); Ctrl-C or three link errors in a row stop and still save;
+  `compare` works on two sweeps. Simulator only: how a module behaves under hundreds of reads in a row is
+  unverified (F11).
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 406 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 424 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -99,6 +104,8 @@ not tested against a car.
    commit it VIN-redacted as the first real fixture. Fill in docs/vehicles.md.
 3. At each car also run `ecus --save` and `modules --save` (identity
    baseline before any future change). Q7: `modules --tp20 01-7F`.
+3b. Q7, first sweep: `module-dtc --tp20 01` before and after `sweep --tp20 01`, with `--record`; note the
+    result in docs/vehicles.md.
 3a. Q7: `module-functions --tp20 ADDR` on each module found; record the raw answers in docs/vehicles.md.
 4. First `clear-codes` on a car (F15).
 5. Coding and adaptations, then active tests and service resets (F17). ADR-0009 (F13) when programming is

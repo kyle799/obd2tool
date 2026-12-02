@@ -42,3 +42,4 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0018](0018-provenance-register.md) | The local provenance register | Accepted |
 | [0019](0019-vehicle-profiles.md) | Vehicle profiles: one TOML file per vehicle, every row with its source | Accepted |
 | [0020](0020-vag-measuring-block-formulas.md) | VW/Audi measuring block formulas as data, from public sources | Accepted |
+| [0021](0021-discovery-sweeps.md) | Discovery sweeps: everything one module answers, in one saved file | Accepted |
