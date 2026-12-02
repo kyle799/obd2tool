@@ -3,7 +3,7 @@
 - **Library** (`src/obd2tool`): talks to a car through an ELM327-compatible adapter, reassembles CAN (ISO-TP)
   answers per ECU and decodes the standard SAE J1979 services. It only reads ([ADR-0002](docs/adr/0002-read-only-by-default.md)).
 - **CLI** (`obd2tool`): `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`; module reads `modules`,
-  `module-dtc`, `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); offline `compare`.
+  `module-dtc`, `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); offline `compare` and `plan`.
 - **Manufacturer reads**: UDS on 11 and 29-bit ids, KWP2000 over VW TP2.0; module discovery and
   identification. A simulated adapter with simulated modules (`sim.py`) runs them in tests.
 - **Planned** ([ADR-0007](docs/adr/0007-diagnostic-and-programming-architecture.md), accepted): manufacturer
@@ -28,10 +28,11 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-02): 173 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-02): 208 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 Nothing has run on a car yet: the adapter arrives 2026-12-03. Only CAN is handled. ADR-0007 (architecture)
-is Accepted; ADR-0008 (the read services and adapter commands for module reads) is Proposed. Nothing writes. See [docs/status.md](docs/status.md).
+is Accepted; ADR-0008 (the read services and adapter commands for module reads) is Proposed, as is ADR-0009 (the plan format; `plan.py` checks and hashes plans offline, and no write
+capability is registered). Nothing writes. See [docs/status.md](docs/status.md).
 
 ## Where to go
 
@@ -44,6 +45,7 @@ is Accepted; ADR-0008 (the read services and adapter commands for module reads) 
 | Know what may be sent to a car | [ADR-0002](docs/adr/0002-read-only-by-default.md), `src/obd2tool/safety.py` |
 | Identify a car's ECUs | `make run ARGS="ecus --save"` |
 | Find and identify modules (UDS, VW TP2.0) | `make run ARGS="modules"`; options in [docs/operations.md](docs/operations.md) |
+| Check a plan file | `obd2tool plan FILE` ([ADR-0009](docs/adr/0009-plan-format.md)); offline |
 | See what changed between two snapshots | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` |
 | Know what may never be built, and why | [docs/restricted-operations.md](docs/restricted-operations.md) |
 | See what the tool can and will do | [docs/capabilities.md](docs/capabilities.md), [docs/roadmap.md](docs/roadmap.md) |
@@ -86,6 +88,7 @@ src/obd2tool/
   sim.py                    simulated ELM327 with simulated UDS and TP2.0 modules (tests, development)
   data/iso14229_identification.toml   standard UDS identification identifiers
   snapshots.py              ECU identity snapshots; compare two, offline
+  plan.py                   plan format, validation, SHA-256 digest, confirmation check (ADR-0009); offline
   logfile.py                JSONL logs under ~/.local/share/obd2tool/logs
   transport/serial_port.py  USB serial, baud probing
   transport/fake.py         replays a transcript

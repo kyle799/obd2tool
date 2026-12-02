@@ -37,6 +37,6 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 | `NO DATA` for a PID | The ECU doesn't support it | Check `pids` |
 | `modules --tp20`: "refused: 0x80" or "0x11" for 1A 9B | The module wants a diagnostic session (10 89) first, which obd2tool doesn't start | Status F10; note which modules |
 | `TP2.0: no answer` / sequence errors | Adapter timing too slow or too fast for TP2.0 | Status F11; record the session (`--record`) for analysis |
-| `ecus`: "VIN differs from the other ECUs" | A replacement or donor module, or a module never initialized | Record it as provenance evidence (ADR-0007 section 6); change nothing |
+| `ecus`: "VIN differs from the other ECUs" | A replacement or donor module, or a module never initialized | Record it as provenance evidence (ADR-0007 section 4); change nothing |
 | `ecus` shows no name or calibration ID | The ECU doesn't support those 09 infotypes | Normal on older ECUs; `pids` lists what 09 supports |
 | Values from several ECUs | Normal: each emissions ECU answers | The ECU id is printed with each value |

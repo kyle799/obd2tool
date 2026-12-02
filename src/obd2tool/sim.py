@@ -1,5 +1,5 @@
 """A simulated ELM327 with simulated modules behind it: UDS modules (physical addressing, ISO-TP) and
-VW TP2.0 modules carrying KWP2000. For tests and for developing without a car (ADR-0007 section 2).
+VW TP2.0 modules carrying KWP2000. For tests and for developing without a car (ADR-0007 section 1).
 
 Every value here is made up. It answers the AT commands obd2tool uses, keeps the header, receive filter,
 flow control and formatting settings like the adapter does, and records every command it was sent.

@@ -22,6 +22,7 @@
 | `module-dtc --tx ID [--rx ID]` / `--tp20 ADDR` | rx: tx + 8, or the 29-bit pair | One module's trouble codes |
 | `did --tx ID [--rx ID] DID...` | - | Read identifiers by name or hex |
 | `compare OLD NEW` | - | Two snapshot files; needs no adapter |
+| `plan FILE` | - | Check and show a plan file with its SHA-256 (ADR-0009); needs no adapter, sends nothing. Exit 0 valid, 1 not valid, 2 unreadable |
 | `ecus --save` | off | Also save the identity snapshot (contains the VIN; stays outside the repo) |
 | `live/log --pids a,b` | rpm, speed, coolant, load, module voltage (those supported) | Names or hex PIDs |
 | `live/log --interval S` | 1.0 | Seconds between polls |

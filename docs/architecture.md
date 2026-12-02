@@ -47,7 +47,8 @@ lines raise `LinkError`.
 
 Built: UDS and KWP2000 read clients, the simulator (`sim.py`), discovery. Still to come: a store for snapshots and backups, manufacturer modules
 (`makes/*`) and vehicle profiles (`data/vehicles/*.toml`), and one write guard that only runs plans the
-owner approved. None of it exists yet; see docs/capabilities.md and docs/roadmap.md.
+owner approved. The plan format, its digest and the confirmation check exist (`plan.py`, ADR-0009); the guard
+and runner don't. No write capability is registered; see docs/capabilities.md and docs/roadmap.md.
 
 ## Parameter data format
 

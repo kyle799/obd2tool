@@ -6,7 +6,7 @@ import os
 import sys
 import time
 
-from obd2tool import __version__, discovery, kwp, obd, snapshots, uds
+from obd2tool import __version__, discovery, kwp, obd, plan, snapshots, uds
 from obd2tool.elm327 import Elm327Link
 from obd2tool.errors import LinkError, Obd2ToolError
 from obd2tool.link import Target
@@ -270,6 +270,22 @@ def cmd_compare(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_plan(args: argparse.Namespace) -> int:
+    """Show a plan the way it is shown for confirmation, and whether it is valid. Offline; sends nothing."""
+    try:
+        doc = plan.load(args.file)
+    except (OSError, ValueError) as e:
+        print(f"obd2tool: {e}", file=sys.stderr)
+        return 2
+    errors = plan.validate(doc)
+    if errors:
+        print(f"Not valid ({len(errors)}):", *[f"  {e}" for e in errors], sep="\n")
+        print(f"SHA-256 {plan.digest(doc)}")
+        return 1
+    print("\n".join(plan.describe(doc)))
+    return 0
+
+
 def cmd_ports(_args: argparse.Namespace) -> None:
     ports = list_ports()
     print("\n".join(f"{p} -> {os.path.realpath(p)}" for p in ports) or "No USB serial devices found.")
@@ -307,6 +323,8 @@ def build_parser() -> argparse.ArgumentParser:
     cmp = sub.add_parser("compare", help="differences between two `ecus --save` snapshots (offline)")
     cmp.add_argument("old")
     cmp.add_argument("new")
+    pl = sub.add_parser("plan", help="check and show a plan file (offline; nothing is sent or run)")
+    pl.add_argument("file")
     sub.add_parser("dtc", help="stored, pending and permanent codes, and the freeze frame")
     for name, help_text in (("live", "chosen PIDs, refreshing"), ("log", "log chosen PIDs to a file")):
         sp = sub.add_parser(name, help=help_text)
@@ -323,6 +341,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "compare":
         return cmd_compare(args)
+    if args.command == "plan":
+        return cmd_plan(args)
     session = None
     try:
         session = Session(args)

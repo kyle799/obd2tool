@@ -7,7 +7,7 @@ What the tool can do, by capability (ADR-0007). Two separate questions, two colu
 work here isn't known yet.
 
 **Gate:** **None**: a read, or offline work on files. **Auth**: explicit authorization (capability ADR, plan,
-run; ADR-0007 section 1). **Auth + review**: also a regulatory review (ADR-0007 section 5). **Prohibited**:
+run; ADR-0007 section 3). **Auth + review**: also a regulatory review (docs/restricted-operations.md). **Prohibited**:
 on the X list; no authorization exists.
 
 A read that needs a new service or adapter command on the read allowlists also needs an ADR first; the
@@ -40,7 +40,8 @@ A read that needs a new service or adapter command on the read allowlists also n
 | Calibration analysis (identify, compare, record source) | Unsupported: calibration IDs and CVNs are read; nothing else | None | analysis | With backups |
 | Simulated adapter and modules (UDS, TP2.0/KWP) | Supported: `sim.py` | None | `sim.py` | J1979 answers beyond 01 00; used by tests today |
 | Bench ECU harness | Not researched | None to build; Auth for writes | hardware | The owner's bench hardware |
-| Plan format, write guard, runner, run log | Unsupported: not built | None to build (simulator only) | programming | ADR-0007 accepted; plan format ADR |
+| Plan format, digest, confirmation check | Supported (synthetic plans; no capability registered) | None | `plan.py`, `plan FILE` | ADR-0009 accepted |
+| Write guard, runner, run log, backup store | Unsupported: not built | None to build (simulator only) | programming | Its ADR, after ADR-0009 |
 | C tables for the ESP32 | Unsupported: not built (F6) | None | generator | When truck_computer needs it |
 
 ## Writes (each needs its own ADR before it is built)

@@ -12,3 +12,7 @@ class LinkError(Obd2ToolError):
 
 class NotSupportedYet(Obd2ToolError):
     """Something this version deliberately doesn't handle yet."""
+
+
+class PlanRejected(Obd2ToolError):
+    """A plan, or its confirmation, failed a check (ADR-0007 section 3, ADR-0009)."""

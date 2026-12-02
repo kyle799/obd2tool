@@ -8,7 +8,9 @@ UDS 22, 19 (report sub-functions), 3E; KWP2000 1A, 18, 21, 3E over TP2.0, whose 
 the protocol search from saving to the adapter. Refused requests never reach the adapter
 (`tests/test_safety.py`).
 
-Planned writes (ADR-0007, proposed) go only through a write guard that runs owner-approved plans. Each
+Planned writes (ADR-0007, proposed) go only through a write guard that runs owner-approved plans. A plan's
+format, digest and confirmation check are built (`plan.py`, ADR-0009, proposed); no capability is registered
+and no runner exists, so no plan can be run. Each
 restricted or prohibited operation, with its reason: [restricted-operations.md](restricted-operations.md).
 How modules are reached, including the Ram gateway bypass cable: [access-methods.md](access-methods.md).
 A connection method never widens what may be sent.

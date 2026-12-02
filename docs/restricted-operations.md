@@ -1,16 +1,16 @@
 # Restricted operations
 
-Each operation that is not a plain read, on its own: its class and gate (ADR-0007 section 3), why it's
+Each operation that is not a plain read, on its own: its class and gate (ADR-0007 section 2), why it's
 restricted and what applies. A restriction covers only the operation named; it does not stop work on the
 general-purpose code under it. Changing an entry needs the owner's OK. Nothing here is built yet: today the
 tool only reads. Updated 2026-12-02.
 
 "Can be authorized" means: once its capability ADR, an approved plan and a confirmed run are all given
-(ADR-0007 section 1). Accepting ADR-0007 is not that authorization. Every run also takes its backup first and
+(ADR-0007 section 3). Accepting ADR-0007 is not that authorization. Every run also takes its backup first and
 never happens while the vehicle moves.
 
-Gates: **Auth** explicit authorization; **Auth + review** also needs a regulatory review in its ADR
-(ADR-0007 section 5); **X** prohibited.
+Gates: **Auth** explicit authorization; **Auth + review** also needs a regulatory review in its ADR;
+**X** prohibited.
 
 ## Can be authorized, run by run
 
@@ -24,19 +24,19 @@ Gates: **Auth** explicit authorization; **Auth + review** also needs a regulator
 | RO-6 | Initializing a replacement module with the recipient vehicle's VIN | W1 | Auth | The module's identity changes | Only the recipient vehicle's assigned VIN, read from that vehicle. The donor module's provenance (part number, serial, software, old VIN, mileage and hours it reports) is recorded first, outside the repo. Any other VIN: X4 |
 | RO-7 | Full firmware or calibration read (backup) | W1 if it needs RO-3, else R | Auth (if W1) | Needs session change or security access on most modules | As RO-3; read twice, hashes must match; stored outside the repo |
 | RO-8 | Writing firmware or a calibration | W2 | Auth; + review unless the source is the manufacturer's release for that module or the module's own backup | A failed write can leave a module that won't start; a calibration can change emissions | Verified full backup first; recovery shown on a simulator and a bench ECU of that type; stable supply. Other sources need an ADR with a regulatory review (for example a CARB Executive Order for that vehicle) and nothing on the X list |
-| RO-9 | Engine swap integration | W1/W2 by step | Auth + review | Combines coding, gateway or CAN translation, and calibrations across two vehicles' systems | One ADR per swap (ADR-0007 section 5). At least the installed engine's certified emissions controls and monitors, plus the vehicle's own, complete and working. Immobilizer pairing only through the manufacturer's procedure. An open regulatory question blocks the physical operations it affects. This repo has verified no swap's legal requirements |
+| RO-9 | Engine swap integration | W1/W2 by step | Auth + review | Combines coding, gateway or CAN translation, and calibrations across two vehicles' systems | One ADR per swap. At least the installed engine's certified emissions controls and monitors, plus the vehicle's own, complete and working. Immobilizer pairing only through the manufacturer's procedure. An open regulatory question blocks the physical operations it affects. This repo has verified no swap's legal requirements |
 | RO-10 | Writes to a bench ECU | As the operation | As the operation | Real hardware: it can be damaged | Same plan and approval as on a vehicle; preconditions read the bench supply |
 | RO-11 | Adapter configuration writes (ELM327 EEPROM, programmable parameters, baud rate) | W1 | Auth | Can leave the adapter unusable or behaving differently | Refused by `safety.py` today; would need its own ADR |
-| RO-12 | Initializing a replacement module's mileage or hours | W1 | Auth; + review if the value can't be established | It is a distance or hours record | Only to the **authoritative** value (ADR-0007 section 6): stated by the owner with evidence from dated documents and from modules whose provenance is original to the vehicle. Donor and unknown-provenance readings never count for the vehicle. The tool lists conflicts; an unexplained conflict blocks it. Not established: nothing is initialized |
+| RO-12 | Initializing a replacement module's mileage or hours | W1 | Auth; + review if the value can't be established | It is a distance or hours record | Only to the **authoritative** value (ADR-0007 section 4): stated by the owner with evidence from dated documents and from modules whose provenance is original to the vehicle. Donor and unknown-provenance readings never count for the vehicle. The tool lists conflicts; an unexplained conflict blocks it. Not established: nothing is initialized |
 | RO-13 | Resetting a service counter (oil change, inspection interval) | W1 | Auth | Changes a maintenance reminder | Only service counters; never chassis mileage, engine mileage or hours |
 
 ## Never (X)
 
-Sources: **Law** and **Policy** (the owner's project policy). ADR-0007 section 4 explains the difference.
+Sources: **Law** and **Policy** (the owner's project policy).
 
 | ID | Operation | Sources | Notes |
 |---|---|---|---|
-| X1 | Disabling, removing or defeating emissions controls or monitors on **any vehicle**: EGR, DPF, catalyst, NOx/SCR/DEF, O2 sensors, evaporative system, monitors, readiness spoofing, coding out an emissions-related module | Policy (ADR-0002); overlaps Law for certified vehicles (42 U.S.C. 7522(a)(3)) but doesn't rest on it | Not subject to regulatory review: review can add requirements, never grant an exception. Replacing an engine together with its own controls is not by itself X1 (ADR-0007 section 5) |
+| X1 | Disabling, removing or defeating emissions controls or monitors on **any vehicle**: EGR, DPF, catalyst, NOx/SCR/DEF, O2 sensors, evaporative system, monitors, readiness spoofing, coding out an emissions-related module | Policy (ADR-0002); overlaps Law for certified vehicles (42 U.S.C. 7522(a)(3)) but doesn't rest on it | Not subject to regulatory review: review can add requirements, never grant an exception. Replacing an engine together with its own controls is not by itself X1 |
 | X2 | Defeating a module's own protection: brute-forcing seeds, extracting keys from firmware, exploits, immobilizer emulators or deletes, key programming outside the manufacturer's procedure. On every access method | Policy (ADR-0002); can overlap Law | A gateway bypass cable on the owner's vehicle is an access method, not X2 (the owner, 2026-12-02; docs/access-methods.md) |
 | X3 | Writing or running an active test while the vehicle is moving | Policy (ADR-0002) | |
 | X4 | Setting chassis mileage, engine mileage or engine hours to anything but the true value; writing a VIN other than the recipient vehicle's assigned VIN | Policy (the owner, 2026-12-02); Law for the odometer (49 U.S.C. 32703) | Rebuild and maintenance counters are kept by the tool instead |
