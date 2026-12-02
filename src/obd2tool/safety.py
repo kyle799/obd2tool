@@ -148,6 +148,17 @@ WRITE_CAPABILITIES = {
         "The module behaves differently until the old value is written back. The old value is saved in "
         "the run log first.",
         {}, {"uds": (re.compile(r"2E(?!F1[89])[0-9A-F]{4}(?:[0-9A-F]{2})+"),)}),
+    # ADR-0015. UDS InputOutputControlByIdentifier (control parameters 00-03) and RoutineControl (start,
+    # stop, results) on one module. Routine identifiers ISO 14229-1 reserves for other things are left
+    # out: E200-E2FF (DeployLoopRoutineID and the safety system routines: airbag deployment) and
+    # FF00-FFFF (eraseMemory, checkProgrammingDependencies, eraseMirrorMemoryDTCs: programming).
+    # Names as in python-udsoncan v1.26.1 (Routine).
+    "active-test": WriteCapability(
+        "active-test", "RO-2", "Drives an output or runs a routine in one module",
+        "An output moves while it is controlled (fan, valve, pump, lamp). Control goes back to the module "
+        "when the test ends. A routine may change learned values; what it does depends on the module.",
+        {}, {"uds": (re.compile(r"2F[0-9A-F]{4}0[0-3](?:[0-9A-F]{2})*"),
+                     re.compile(r"310[123](?!E2|FF)[0-9A-F]{4}(?:[0-9A-F]{2})*"))}),
 }
 
 

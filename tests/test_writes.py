@@ -89,7 +89,7 @@ def test_a_grant_covers_only_its_capabilitys_exact_requests(protocol, payload):
 
 
 def test_registered_capabilities():
-    assert set(safety.WRITE_CAPABILITIES) == {"clear-codes", "coding"}
+    assert set(safety.WRITE_CAPABILITIES) == {"active-test", "clear-codes", "coding"}
 
 
 @pytest.mark.parametrize("payload, ok", [("2E060001", True), ("2E0600010203", True), ("2E0600", False),
@@ -298,3 +298,83 @@ def test_write_did_refusals(coded, monkeypatch, capsys):
     assert "security access" in capsys.readouterr().err and coded.uds[0].dids[0x0601] == b"\x01"
     coded.uds[0].speed = 5
     assert cli.main(["write-did", "--tx", "7E0", "0600", "000000"]) == 2 and "moving" in capsys.readouterr().err
+
+
+# --- active tests (ADR-0015) ---
+
+@pytest.mark.parametrize("payload, ok", [
+    ("2F010003FF", True), ("2F010000", True), ("2F010002", True), ("2F010004", False), ("2F0100", False),
+    ("31010203", True), ("310202031122", True), ("31030203", True), ("31040203", False),
+    ("3101E200", False), ("3101E2FF", False), ("3101FF00", False), ("3101FF01", False), ("3103FF02", False),
+    ("2E060001", False), ("14FFFFFF", False), ("3400", False), ("1002", False)])
+def test_active_test_grant(payload, ok):
+    data = bytes.fromhex(payload)
+    if ok:
+        safety.check_uds_request(data, grant("active-test"))
+    else:
+        with pytest.raises(WriteBlocked):
+            safety.check_uds_request(data, grant("active-test"))
+    with pytest.raises(WriteBlocked):
+        safety.check_uds_request(data, None)
+    with pytest.raises(WriteBlocked):
+        safety.check_uds_request(data, grant("coding") if not payload.startswith("2E") else None)
+
+
+@pytest.fixture
+def actuators(car):
+    car.uds[0].outputs = {0x0100: b"\x00"}
+    car.uds[0].routines = {0x0203: b"\x01\x02"}
+    return car
+
+
+def test_drive_output_holds_keeps_the_session_alive_and_returns_control():
+    s, link = make([engine(outputs={0x0100: b"\x00"})])
+    naps = []
+    during, after = writes.drive_output(link, T, 0x0100, b"\xff", 5, grant("active-test"), sleep=naps.append)
+    assert (during, after) == (b"\xff", b"\x00") and naps == [2.0, 2.0, 1.0]
+    assert s.uds[0].driven == {} and s.sent.count("3E00") == 2
+    assert [h.hex() for h in s.uds[0].history] == ["2f010003ff", "2f010000"]
+    naps.clear()
+    writes.drive_output(link, T, 0x0100, b"\xff", 500, grant("active-test"), sleep=naps.append)
+    assert sum(naps) == writes.MAX_HOLD_S
+
+
+def test_control_is_returned_when_the_hold_is_interrupted():
+    s, link = make([engine(outputs={0x0100: b"\x00"})])
+
+    def interrupted(_):
+        assert s.uds[0].driven == {0x0100: b"\xff"}
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        writes.drive_output(link, T, 0x0100, b"\xff", 5, grant("active-test"), sleep=interrupted)
+    assert s.uds[0].driven == {} and s.uds[0].history[-1] == bytes.fromhex("2f010000")
+
+
+def test_io_control_command(actuators, monkeypatch, capsys, tmp_path):
+    asked = answer(monkeypatch, "y")
+    monkeypatch.setattr(writes.time, "sleep", lambda s: None)
+    assert cli.main(["io-control", "--tx", "7E0", "0100", "FF", "--seconds", "1"]) == 0
+    out = capsys.readouterr().out
+    assert "Drive output 0100" in out and "while driven: FF" in out and "module reports: 00" in out
+    assert len(asked) == 1 and "1003" in actuators.sent and actuators.uds[0].driven == {}
+    log = next((tmp_path / "runs").glob("*-active-test.jsonl")).read_text()
+    assert '"during": "FF"' in log and '"after": "00"' in log
+    assert cli.main(["io-control", "--tx", "7E0", "0999", "FF"]) == 2      # no such output
+    assert "requestOutOfRange" in capsys.readouterr().err
+
+
+def test_routine_command_and_refusals(actuators, monkeypatch, capsys):
+    asked = answer(monkeypatch, "y")
+    assert cli.main(["routine", "--tx", "7E0", "start", "0203"]) == 0 and actuators.uds[0].running == {0x0203}
+    assert cli.main(["routine", "--tx", "7E0", "results", "0203"]) == 0
+    assert "module answered: 01 02" in capsys.readouterr().out
+    assert cli.main(["routine", "--tx", "7E0", "stop", "0203"]) == 0 and actuators.uds[0].running == set()
+    assert len(asked) == 1
+    before = len(actuators.uds[0].history)
+    for rid in ("FF00", "E200"):
+        assert cli.main(["routine", "--tx", "7E0", "start", rid]) == 2
+    assert len(actuators.uds[0].history) == before and "Refused UDS service 0x31" in capsys.readouterr().err
+    actuators.uds[0].rpm = 800
+    assert cli.main(["routine", "--tx", "7E0", "start", "0203"]) == 2 and "engine is running" in capsys.readouterr().err
+    assert cli.main(["routine", "--tx", "7E0", "start", "0203", "--idle"]) == 0

@@ -369,6 +369,69 @@ def cmd_write_did(s: Session) -> None:
     print(f"Run log: {log.path}", file=sys.stderr)
 
 
+def _change(s: Session, capability: str, what: str, record: dict, run):
+    """The common path of a change (ADR-0011): parked check, what will happen on screen, the session
+    approval, a run log around `run(grant, log)`."""
+    a = s.args
+    cap = safety.WRITE_CAPABILITIES[capability]
+    parked = writes.check_parked(s.link, allow_idle=a.idle, assume_parked=a.parked)
+    vehicle = _vehicle(s)
+    print(f"{what}. Vehicle: {parked}.")
+    print(f"Lasting effect: {cap.lasting}")
+    grant = approvals.Approvals().require(capability, vehicle, hours=a.hours)
+    log = writes.run_log(capability)
+    try:
+        log.write({"capability": capability, "vehicle": vehicle, "approval": grant.source, "parked": parked, **record})
+        try:
+            return run(grant, log)
+        except BaseException as e:
+            log.write({"error": str(e) or type(e).__name__})
+            raise
+    finally:
+        log.close()
+        print(f"Run log: {log.path}", file=sys.stderr)
+
+
+def _hex(b: bytes | None) -> str:
+    return "(no answer)" if b is None else (b.hex(" ").upper() or "(empty)")
+
+
+def cmd_io_control(s: Session) -> None:
+    """Hold one output of one module at a state for a few seconds, then return control (ADR-0015)."""
+    a = s.args
+    target, did, state = _target(s), int(a.did, 16), bytes.fromhex(a.state)
+    seconds = max(0.0, min(a.seconds, writes.MAX_HOLD_S))
+
+    def run(grant, log):
+        if not a.no_session:
+            uds.extended_session(s.link, target)
+        during, after = writes.drive_output(s.link, target, did, state, seconds, grant)
+        log.write({"during": _hex(during), "after": _hex(after)})
+        print(f"  while driven: {_hex(during)}\n  control returned, module reports: {_hex(after)}")
+
+    _change(s, "active-test", f"Drive output {did:04X} of module {target} to {_hex(state)} for {seconds:g} s, "
+            "then return control", {"target": str(target), "did": f"{did:04X}", "state": _hex(state),
+                                    "seconds": seconds}, run)
+
+
+def cmd_routine(s: Session) -> None:
+    """Start, stop or read the results of one routine in one module (ADR-0015)."""
+    a = s.args
+    target, rid, data = _target(s), int(a.rid, 16), bytes.fromhex(a.data)
+    action = {"start": 0x01, "stop": 0x02, "results": 0x03}[a.action]
+
+    def run(grant, log):
+        if not a.no_session:
+            uds.extended_session(s.link, target)
+        answer = uds.routine(s.link, target, action, rid, data, grant)
+        log.write({"answer": _hex(answer)})
+        print(f"  module answered: {_hex(answer)}")
+
+    _change(s, "active-test", f"Routine {rid:04X} in module {target}: {a.action}"
+            + (f" with {_hex(data)}" if data else ""),
+            {"target": str(target), "routine": f"{rid:04X}", "action": a.action, "data": _hex(data)}, run)
+
+
 def cmd_approvals(args: argparse.Namespace) -> int:
     store = approvals.Approvals()
     if args.revoke:
@@ -413,7 +476,8 @@ def cmd_ports(_args: argparse.Namespace) -> None:
     print("\n".join(f"{p} -> {os.path.realpath(p)}" for p in ports) or "No USB serial devices found.")
 
 
-WRITE_COMMANDS = {"clear-codes": cmd_clear_codes, "write-did": cmd_write_did, "approve": cmd_approve}
+WRITE_COMMANDS = {"clear-codes": cmd_clear_codes, "write-did": cmd_write_did, "approve": cmd_approve,
+                  "io-control": cmd_io_control, "routine": cmd_routine}
 COMMANDS = {**WRITE_COMMANDS, "modules": cmd_modules, "module-dtc": cmd_module_dtc, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
 
 
@@ -457,7 +521,19 @@ def build_parser() -> argparse.ArgumentParser:
     wd.add_argument("did", help="identifier, hex, e.g. 0600")
     wd.add_argument("value", help="new value, hex, same length as the current one")
     wd.add_argument("--extended", action="store_true", help="start an extended session (10 03) first")
-    for w in (wd,):
+    io = sub.add_parser("io-control", help="hold one output of a module at a state, then return control (needs approval)")
+    io.add_argument("did", help="output identifier, hex")
+    io.add_argument("state", help="control state, hex (what the module expects for this output)")
+    io.add_argument("--seconds", type=float, default=3.0, help="how long to hold it (default 3, at most 30)")
+    rt = sub.add_parser("routine", help="start, stop or read the results of a routine in a module (needs approval)")
+    rt.add_argument("action", choices=["start", "stop", "results"])
+    rt.add_argument("rid", help="routine identifier, hex")
+    rt.add_argument("--data", default="", help="option bytes, hex")
+    for w in (io, rt):
+        w.add_argument("--tx", required=True)
+        w.add_argument("--rx")
+        w.add_argument("--no-session", action="store_true", help="don't start an extended session (10 03) first")
+    for w in (wd, io, rt):
         w.add_argument("--idle", action="store_true", help="allow the engine to be idling")
         w.add_argument("--parked", action="store_true", help="no ECU reports speed (bench): the owner says it is parked")
         w.add_argument("--hours", type=float, default=approvals.DEFAULT_HOURS, help="how long a new approval lasts (default 2)")

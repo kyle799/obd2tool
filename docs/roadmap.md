@@ -13,7 +13,7 @@ section 3). Updated 2026-12-02.
 | 4 | Simulated ECUs that answer UDS/KWP like a module; bench harness notes; offline firmware, configuration and calibration analysis | - | - | Not started |
 | 5 | Write infrastructure. W1: session approvals, write guard, run log (ADR-0011). W2: plan format, runner, backup store | - | ADR-0007 Accepted; ADR-0009 (plan format); a guard and runner ADR | W1 path built 2026-12-02. W2: plan format built (ADR-0009 proposed); runner and backup store not started |
 | 6 | First W1 operation: clear codes (RO-1) | W1 | ADR-0012 | Built on the simulator 2026-12-02; first car run next |
-| 6a | Active tests (RO-2) and service resets (RO-13) | W1 | An ADR each; per-make facts from cited sources | Not started |
+| 6a | Active tests (RO-2) and service resets (RO-13) | W1 | ADR-0015; an ADR for resets; per-make facts from cited sources | UDS `io-control` and `routine` built on the simulator 2026-12-02; KWP tests and service resets not started |
 | 7 | Coding and adaptations, configuration backup and restore, per make (Audi/VW first) | W1 | ADR-0014; ADR per make; vehicle profiles | UDS `write-did` built on the simulator 2026-12-02; VW KWP coding and adaptations not started |
 | 8 | Firmware and calibration backups where authorized security access exists (RO-7) | R/W1 | ADR per make | Not started |
 | 9 | Calibration management and writes (RO-8): bench first | W2 | ADR; bench recovery proven | Not started |

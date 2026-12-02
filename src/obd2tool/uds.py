@@ -90,6 +90,22 @@ def write_did(link: ObdLink, target: Target, did: int, value: bytes, grant) -> b
     return _answer(link.uds(target, request, timeout_ms=2000, grant=grant), 0x2E, did.to_bytes(2, "big")) is not None
 
 
+def io_control(link: ObdLink, target: Target, did: int, parameter: int, state: bytes, grant) -> bytes | None:
+    """InputOutputControlByIdentifier 2F (ADR-0015). parameter: 00 return control to the module,
+    01 reset to default, 02 freeze, 03 short-term adjustment to `state`. Returns the status bytes."""
+    request = bytes([0x2F, did >> 8, did & 0xFF, parameter]) + state
+    return _answer(link.uds(target, request, timeout_ms=1000, grant=grant), 0x2F,
+                   bytes([did >> 8, did & 0xFF, parameter]))
+
+
+def routine(link: ObdLink, target: Target, action: int, rid: int, data: bytes, grant) -> bytes | None:
+    """RoutineControl 31 (ADR-0015). action: 01 start, 02 stop, 03 request results. Returns what the
+    module sends back after the routine identifier."""
+    request = bytes([0x31, action, rid >> 8, rid & 0xFF]) + data
+    return _answer(link.uds(target, request, timeout_ms=2000, grant=grant), 0x31,
+                   bytes([action, rid >> 8, rid & 0xFF]))
+
+
 def read_did(link: ObdLink, target: Target, did: int) -> bytes | None:
     """The value of one data identifier; None if the module didn't answer. Raises NegativeResponse
     (requestOutOfRange: the module doesn't have it)."""

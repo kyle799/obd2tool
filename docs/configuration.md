@@ -28,7 +28,11 @@
 | `clear-codes --parked` | off | No ECU reports speed (bench): the owner states it is parked |
 | `clear-codes --hours N` | 2 (at most 12) | How long a new approval lasts |
 | `write-did --tx ID [--rx ID] DID VALUE` | - | Write one UDS identifier (hex value, same length as the current one); needs the `coding` approval (ADR-0014). Also `--extended`, `--idle`, `--parked`, `--hours` |
-| `approve CAPABILITY [--hours N]` | terminal prompt | Approve `clear-codes` or `coding` on the connected vehicle |
+| `io-control --tx ID [--rx ID] DID STATE` | - | Hold one output at STATE (hex), then return control; needs the `active-test` approval (ADR-0015) |
+| `io-control --seconds N` | 3 (at most 30) | How long the output is held |
+| `routine --tx ID [--rx ID] start\|stop\|results RID [--data HEX]` | - | One routine request; needs the `active-test` approval |
+| `io-control/routine --no-session` | off | Don't start an extended session (10 03) first. Also `--idle`, `--parked`, `--hours` |
+| `approve CAPABILITY [--hours N]` | terminal prompt | Approve `clear-codes`, `coding` or `active-test` on the connected vehicle |
 | `approve CAPABILITY --owner-said TEXT` | - | Record an approval the owner gave in conversation, with the owner's words (ADR-0013) |
 | `approvals [--revoke]` | - | List or revoke the approvals in force; needs no adapter |
 | `plan FILE` | - | Check and show a plan file with its SHA-256 (ADR-0009); needs no adapter, sends nothing. Exit 0 valid, 1 not valid, 2 unreadable |

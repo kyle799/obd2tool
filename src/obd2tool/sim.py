@@ -31,6 +31,11 @@ class UdsModule:
     vin: bytes = b""              # 09 02
     needs_extended: bool = False  # refuse 22 until 10 03
     locked: set[int] = field(default_factory=set)   # identifiers that want security access to be written
+    outputs: dict[int, bytes] = field(default_factory=dict)    # controllable outputs: id -> the module's own state
+    driven: dict[int, bytes] = field(default_factory=dict)     # outputs under tester control right now
+    routines: dict[int, bytes] = field(default_factory=dict)   # routine id -> its result
+    running: set[int] = field(default_factory=set)
+    history: list[bytes] = field(default_factory=list)         # every 2F and 31 request, in order
     extended: bool = False
 
     def handle_obd(self, req: bytes) -> bytes | None:
@@ -62,6 +67,28 @@ class UdsModule:
         if sid == 0x14 and req[1:] == b"\xff\xff\xff":
             self.dtcs.clear()
             return b"\x54"
+        if sid in (0x2F, 0x31):
+            self.history.append(req)
+        if sid == 0x2F and len(req) >= 4:
+            did, param = int.from_bytes(req[1:3], "big"), req[3]
+            if did not in self.outputs:
+                return b"\x7f\x2f\x31"
+            if param == 0x03 and len(req) == 4:
+                return b"\x7f\x2f\x13"
+            if param == 0x03:
+                self.driven[did] = req[4:]
+            else:
+                self.driven.pop(did, None)
+            return b"\x6f" + req[1:4] + self.driven.get(did, self.outputs[did])
+        if sid == 0x31 and len(req) >= 4:
+            action, rid = req[1], int.from_bytes(req[2:4], "big")
+            if rid not in self.routines:
+                return b"\x7f\x31\x31"
+            if action == 0x01:
+                self.running.add(rid)
+            elif action == 0x02:
+                self.running.discard(rid)
+            return b"\x71" + req[1:4] + (self.routines[rid] if action == 0x03 else b"")
         if sid == 0x2E and len(req) > 3:
             did = int.from_bytes(req[1:3], "big")
             if did not in self.dids:

@@ -50,7 +50,8 @@ A read that needs a new service or adapter command on the read allowlists also n
 | Capability | Technical | Gate | Restricted operation |
 |---|---|---|---|
 | Clear codes (OBD 04, UDS 14, KWP 14) | Supported (simulator); KWP form unverified on a car | Auth | RO-1 |
-| Active tests, routines | Unsupported: not built | Auth | RO-2 |
+| Active tests: UDS output control and routines | Supported (simulator): `io-control`, `routine` | Auth | RO-2 |
+| Active tests over KWP (VW/Audi output tests), OBD service 08 | Unsupported: not built; requests need a cited source | Auth | RO-2 |
 | Security access, programming sessions | Not researched per module | Auth, per module | RO-3 |
 | Coding: write one UDS identifier | Supported (simulator): `write-did` | Auth | RO-4 |
 | VW/Audi coding and adaptations over KWP; named coding definitions; configuration restore | Unsupported: not built; requests need a cited source | Auth | RO-4 |

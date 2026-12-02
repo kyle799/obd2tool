@@ -17,13 +17,16 @@
   an agent; the words are kept with the grant and in the run logs.
 - Coding, first part (2026-12-02, ADR-0014): `write-did` writes one UDS identifier with old value saved,
   read-back and an undo command. Simulator only.
+- Active tests (2026-12-02, ADR-0015): `io-control` holds a UDS output and always returns control;
+  `routine` starts, stops or reads a routine. Airbag deployment and programming routines are excluded.
+  Simulator only.
 - Diagnostic sessions as reads (2026-12-02, ADR-0010): KWP `10 89` when a module refuses a read; UDS `10 03`
   with `--extended`.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 256 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 278 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -41,7 +44,8 @@
 | F13 | Info | ADR-0009 (plan format, now W2 only) is Proposed; `plan.py` is built and tested offline | Owner accepts or changes it before the W2 runner is designed |
 | F15 | Medium | `clear-codes` has only run on the simulator. The KWP2000 form (`14 FF 00`) is from ISO 14230-3, not from a car | First use on the Q7: one module with `--tp20`, then check with `module-dtc` |
 | F16 | Low | The run log of an OBD clear holds the codes but not the freeze frame values | Add them to the saved state |
-| F17 | Info | Still to build of the owner's list (2026-12-02): VW/Audi coding and adaptations over KWP, active tests, service resets. Each needs an ADR, and requests from the car or a cited source | Find a citable source for the VW KWP coding and adaptation requests; active tests (UDS 2F/31) next |
+| F17 | Info | Still to build of the owner's list (2026-12-02): service resets, and the VW/Audi KWP side of coding, adaptations and output tests. Each needs an ADR, and requests from the car or a cited source | Find a citable source for the VW KWP requests (coding, adaptation, output tests, service reset) |
+| F19 | Medium | `io-control` and `routine` have only run on the simulator; no output or routine identifier is known for any car, and whether a module releases an output by itself when the link drops is unverified | Identifiers from the car or a cited source into docs/vehicles.md; first test on something harmless (a lamp, a fan) |
 | F18 | Medium | `write-did` has only run on the simulator, and no identifier's meaning is known for any of the cars | First use: read identifiers with `did`, record their meaning and source in docs/vehicles.md, then write |
 | F10 | Low | Decided (ADR-0010): a module that refuses a read gets KWP `10 89` and one retry. Whether the Q7's modules need it is unverified | See on the Q7 |
 | F11 | Medium | TP2.0 through an ELM327 depends on the adapter's timing (ATST, 100 ms default here); untested on hardware. Waiting answers are polled with channel tests (A3) | First run on the Q7: `modules --tp20 01-01`, then wider |

@@ -35,6 +35,8 @@ to do; it records your words with `approve` and runs the change (ADR-0013).
 | Clear one module's codes | `make run ARGS="clear-codes --tx 7E0"` or `clear-codes --tp20 01` |
 | Approve ahead of time | `make run ARGS="approve coding"` |
 | Change one UDS identifier (coding) | `make run ARGS="write-did --tx 7E0 0600 0A0BFF"`: shows now and new, reads back, prints the undo command |
+| Drive an output for a few seconds | `make run ARGS="io-control --tx 7E0 0100 FF --seconds 3"`: control is returned afterwards |
+| Run a module routine | `make run ARGS="routine --tx 7E0 start 0203"`, then `results` or `stop` |
 | See or end the approvals in force | `make run ARGS="approvals"`, `approvals --revoke` |
 | What was done | `~/.local/share/obd2tool/runs/*.jsonl` |
 

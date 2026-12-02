@@ -11,8 +11,8 @@ the protocol search from saving to the adapter. Refused requests never reach the
 Changes (ADR-0011): a request that is not a read passes only with a grant, the owner's approval of one
 capability on one vehicle for a session, and only if the request is on that capability's list. The approval
 is typed at a terminal, or told to an agent, which records it with the owner's words (ADR-0013). Capabilities:
-`clear-codes` (OBD 04, UDS 14 FF FF FF, KWP 14 FF 00; ADR-0012) and `coding` (UDS 2E to identifiers outside
-F180-F19F; ADR-0014).
+`clear-codes` (OBD 04, UDS 14 FF FF FF, KWP 14 FF 00; ADR-0012) `coding` (UDS 2E to identifiers outside
+F180-F19F; ADR-0014) and `active-test` (UDS 2F, and 31 outside E200-E2FF and FF00-FFFF; ADR-0015).
 Programming (W2) needs a hashed plan (`plan.py`, ADR-0009, proposed); no W2 capability is registered and no
 runner exists, so nothing can be programmed. Each
 restricted or prohibited operation, with its reason: [restricted-operations.md](restricted-operations.md).
@@ -48,6 +48,8 @@ None: a local CLI, no network service. The adapter is reached over USB only.
   one.
 - A relayed approval (ADR-0013) rests on the agent following its rule; the tool can't tell who wrote the
   quoted words. The quote in the run log is the record.
+- If the link drops while `io-control` holds an output, return-control can't be sent; the module's session
+  timeout is then what releases it (unverified per module).
 - `write-did` doesn't know what an identifier means: it can't tell a harmless option from one on the Never
   list. That check is the owner's and the vehicle profile's.
 

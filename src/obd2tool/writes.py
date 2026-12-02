@@ -3,6 +3,7 @@ change, sends only its capability's requests under a grant, reads back, and writ
 `$OBD2TOOL_DATA_DIR/runs/`. First operation: clearing trouble codes (ADR-0012).
 """
 
+import time
 from datetime import datetime
 
 from obd2tool import kwp, obd, uds
@@ -72,6 +73,30 @@ def write_did(link: ObdLink, target: Target, did: int, value: bytes, old: bytes,
                                "module (ADR-0011); nothing was changed.") from e
         raise
     return uds.read_did(link, target, did)
+
+
+MAX_HOLD_S = 30.0
+PRESENT_EVERY_S = 2.0
+
+
+def drive_output(link: ObdLink, target: Target, did: int, state: bytes, seconds: float, grant: Grant,
+                 sleep=time.sleep) -> tuple[bytes | None, bytes | None]:
+    """Hold one output at `state` for `seconds` (at most 30), then give control back to the module
+    (ADR-0015). Control is returned whatever happens in between: an error, Ctrl-C, a refused request.
+    TesterPresent keeps the session alive while holding. Returns (status while driven, status after)."""
+    seconds = max(0.0, min(seconds, MAX_HOLD_S))
+    try:
+        during = uds.io_control(link, target, did, 0x03, state, grant)
+        left = seconds
+        while left > 0:
+            step = min(PRESENT_EVERY_S, left)
+            sleep(step)
+            left -= step
+            if left > 0:
+                uds.tester_present(link, target)
+    finally:
+        after = uds.io_control(link, target, did, 0x00, b"", grant)
+    return during, after
 
 
 def kwp_codes(ch: Tp20) -> list[dict]:
