@@ -25,6 +25,20 @@ def test_monitor_status(link):
     assert st[0x7E9] == obd.MonitorStatus(False, 0)
 
 
+def test_readiness(link, catalog):
+    r = obd.readiness(link, catalog)
+    assert (r[0x7E8].mil_on, r[0x7E8].dtc_count, r[0x7E8].ignition) == (True, 1, "spark")
+    assert [(name, complete) for name, _, complete in r[0x7E8].monitors] == [
+        ("misfire", True), ("fuel_system", True), ("components", True), ("catalyst", True),
+        ("evaporative_system", False), ("oxygen_sensor", True), ("oxygen_sensor_heater", True)]
+    assert r[0x7E9] == obd.Readiness(False, 0, "spark", [])
+
+
+def test_fuel_system_status(link, catalog):
+    [reading] = obd.read_pid(link, catalog, 0x03)[0x7E8]
+    assert reading.text() == "fuel_system_1 closed loop (oxygen sensor feedback), fuel_system_2 engine off"
+
+
 def test_dtcs(link):
     assert obd.read_dtcs(link, 0x03) == {0x7E8: ["P0133"], 0x7E9: []}
     assert obd.read_dtcs(link, 0x07) == {0x7E8: [], 0x7E9: []}

@@ -224,6 +224,27 @@ def test_clear_codes_command_shows_saves_asks_clears_and_logs(car, monkeypatch, 
     assert cli.main(["clear-codes", "--tx", "7E0"]) == 0 and len(asked) == 2
 
 
+def test_clear_codes_command_prints_readiness_after_an_obd_clear(car, monkeypatch, capsys):
+    answer(monkeypatch, "y")
+    car.uds[0].readiness = bytes.fromhex("076500")      # made up: spark, 7 monitors, all complete
+    assert cli.main(["dtc"]) == 0
+    before = capsys.readouterr().out
+    assert "ECU 7E8: MIL ON, 1 stored" in before and "7 of 7 complete" in before
+    assert cli.main(["clear-codes"]) == 0
+    out = capsys.readouterr().out
+    assert out.index("Codes after") < out.index("Readiness (monitors since codes were cleared):")
+    assert "ECU 7E8: spark ignition, 0 of 7 complete" in out and out.count("not complete") == 7
+    # a module clear (--tx, --tp20) is not an OBD clear: no readiness section
+    assert cli.main(["clear-codes", "--tx", "7E0"]) == 0 and "Readiness" not in capsys.readouterr().out
+    assert cli.main(["clear-codes", "--tp20", "01"]) == 0 and "Readiness" not in capsys.readouterr().out
+
+
+def test_clear_codes_command_readiness_without_an_answer(car, monkeypatch, capsys):
+    answer(monkeypatch, "y")
+    assert cli.main(["clear-codes"]) == 0
+    assert capsys.readouterr().out.rstrip().endswith("Readiness (monitors since codes were cleared):\n  (no answer)")
+
+
 def test_clear_codes_command_refused_sends_no_clear(car, monkeypatch, capsys):
     answer(monkeypatch, "n")
     assert cli.main(["clear-codes"]) == 2

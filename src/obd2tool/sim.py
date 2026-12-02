@@ -29,6 +29,7 @@ class UdsModule:
     speed: int = 0                # km/h, PID 0D
     rpm: int = 0                  # PID 0C
     vin: bytes = b""              # 09 02
+    readiness: bytes = b""        # bytes B, C, D of PID 01 (monitors); empty: no answer to 01 01
     needs_extended: bool = False  # refuse 22 until 10 03
     locked: set[int] = field(default_factory=set)   # identifiers that want security access to be written
     outputs: dict[int, bytes] = field(default_factory=dict)    # controllable outputs: id -> the module's own state
@@ -43,6 +44,9 @@ class UdsModule:
         two = lambda bit: b"".join(c[:2] for c, st in self.dtcs if st & bit)
         if req == b"\x01\x00":
             return b"\x41\x00\x00\x00\x00\x00"
+        if req == b"\x01\x01" and self.readiness:
+            stored = len(two(0x08)) // 2
+            return bytes([0x41, 0x01, (0x80 if stored else 0) | stored]) + self.readiness
         if req == b"\x01\x0c":
             return b"\x41\x0c" + (self.rpm * 4).to_bytes(2, "big")
         if req == b"\x01\x0d":
@@ -52,6 +56,9 @@ class UdsModule:
             return bytes([req[0] + 0x40, len(codes) // 2]) + codes
         if req == b"\x04":
             self.dtcs.clear()
+            if self.readiness:   # every supported monitor back to "not complete"
+                b, c, _ = self.readiness
+                self.readiness = bytes([(b & 0x0F) | ((b & 0x07) << 4), c, c])
             return b"\x44"
         if req == b"\x09\x02" and self.vin:
             return b"\x49\x02\x01" + self.vin

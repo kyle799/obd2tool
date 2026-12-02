@@ -114,8 +114,26 @@ def cmd_live(s: Session) -> None:
             time.sleep(s.args.interval)
 
 
+def print_readiness(status: dict[int, obd.Readiness]) -> None:
+    """Per ECU: each monitor it supports, complete or not (PID 01, ADR-0017)."""
+    print("Readiness (monitors since codes were cleared):")
+    if not status:
+        print("  (no answer)")
+    for ecu, st in sorted(status.items()):
+        if st.monitors is None:
+            print(f"  ECU {ecu_name(ecu)}: (short answer)")
+        elif not st.monitors:
+            print(f"  ECU {ecu_name(ecu)}: no monitors supported")
+        else:
+            done = sum(1 for _, _, complete in st.monitors if complete)
+            print(f"  ECU {ecu_name(ecu)}: {st.ignition} ignition, {done} of {len(st.monitors)} complete")
+            for _, description, complete in st.monitors:
+                print(f"    {description:28} {'complete' if complete else 'not complete'}")
+
+
 def cmd_dtc(s: Session) -> None:
-    for ecu, st in sorted(obd.monitor_status(s.link).items()):
+    status = obd.readiness(s.link, s.catalog)
+    for ecu, st in sorted(status.items()):
         print(f"ECU {ecu_name(ecu)}: MIL {'ON' if st.mil_on else 'off'}, {st.dtc_count} stored code(s) reported")
     for service, label in ((0x03, "Stored"), (0x07, "Pending"), (0x0A, "Permanent")):
         result = obd.read_dtcs(s.link, service)
@@ -132,6 +150,7 @@ def cmd_dtc(s: Session) -> None:
         print(f"  ECU {ecu_name(ecu)}: stored by {trigger or 'no code'}")
         for r in readings:
             print(f"    {r.definition.name:24} {r.text()}")
+    print_readiness(status)
 
 
 def cmd_log(s: Session) -> None:
@@ -329,6 +348,8 @@ def cmd_clear_codes(s: Session) -> None:
             log.close()
         print(f"Confirmed by: {confirmed if isinstance(confirmed, list) else ('the module' if confirmed else 'nobody (no answer)')}")
         print(f"Codes after: {json.dumps(after)}")
+        if not (ch or a.tx):
+            print_readiness(obd.readiness(s.link, s.catalog))
         print(f"Run log: {log.path}", file=sys.stderr)
     finally:
         if ch:

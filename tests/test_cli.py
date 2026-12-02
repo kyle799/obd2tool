@@ -28,6 +28,27 @@ def test_dtc(capsys):
     assert "MIL ON" in out and "P0133" in out and "stored by P0133" in out
 
 
+def test_dtc_readiness(capsys):
+    code, out, _ = run(capsys, "dtc")
+    assert code == 0
+    section = out[out.index("Readiness (monitors since codes were cleared):"):].splitlines()
+    assert section[1] == "  ECU 7E8: spark ignition, 6 of 7 complete"
+    assert [ln.split() for ln in section[2:9]] == [
+        ["Misfire", "complete"], ["Fuel", "system", "complete"], ["Components", "complete"],
+        ["Catalyst", "complete"], ["Evaporative", "system", "not", "complete"],
+        ["Oxygen", "sensor", "complete"], ["Oxygen", "sensor", "heater", "complete"]]
+    assert section[9] == "  ECU 7E9: no monitors supported" and len(section) == 10
+    assert out.index("Freeze frame 0:") < out.index("Readiness")
+
+
+def test_live_decodes_bit_fields(capsys):
+    code, out, _ = run(capsys, "live", "--count", "1", "--pids", "01,fuel_system_status")
+    assert code == 0
+    assert "mil on, dtc_count 1, ignition spark, misfire complete" in out
+    assert "evaporative_system not complete" in out
+    assert "fuel_system_1 closed loop (oxygen sensor feedback)" in out
+
+
 def test_live_once(capsys):
     code, out, _ = run(capsys, "live", "--count", "1", "--pids", "engine_rpm,0D")
     assert code == 0 and "1726 rpm" in out and "vehicle_speed" in out
