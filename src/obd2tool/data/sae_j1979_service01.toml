@@ -10,11 +10,18 @@
 #   name         unique snake_case id, used on the command line and in logs
 #   description  for people
 #   start        first data byte after the PID (default 0, i.e. "A")
-#   bytes        how many data bytes, read as one big-endian unsigned integer (1, 2 or 4)
+#   bytes        how many data bytes, read as one big-endian unsigned integer (1 to 4)
 #   scale/offset value = raw * scale + offset
 #   unit         printed after the value
 #   decimals     digits shown after the point (default: from scale)
 #   kind         "linear" (default), "raw" (shown as hex) or "bits" (bit fields, below)
+#   signed       true: the bytes are a two's complement integer ("linear" only; default false)
+#
+# Multi-field PIDs (ADR-0023). Several PIDs answer with a byte A of flags and then a fixed set of values.
+# Each value is its own entry (same `pid`, its own `start`), with, on any kind of entry:
+#   present_bit  bit 0..7 of byte A (the first data byte, whatever `start` is): the value exists only
+#                when it is 1. When it is 0 the value is "not supported" and its bytes are not decoded.
+#   no_data_bit  bit 0..7 of byte A: when it is 1 the sensor has no result right now ("no data")
 #
 # Bit fields (ADR-0017). A "bits" entry has no scale; it lists `layouts`, and each [layout.NAME] has
 # `fields`. The `bytes` of the entry are read as one big-endian unsigned integer, as for "linear", and
@@ -96,6 +103,93 @@ fields = [
   { name = "fuel_system_1", description = "Fuel system 1", bit = 8, width = 8, enum = "fuel_system" },
   { name = "fuel_system_2", description = "Fuel system 2", bit = 0, width = 8, enum = "fuel_system" },
 ]
+
+# --- Enums and layouts of the diesel and aftertreatment PIDs (ADR-0023); sources with the entries.
+
+# PID 70 byte J and PID 71 byte F. The sources' tables do not give 0 a meaning (shown as the number).
+[enum.control_loop]
+1 = "open loop"
+2 = "closed loop"
+3 = "fault, data unreliable"
+
+[layout.control_a]
+fields = [ { name = "status", description = "Control status A", bit = 0, width = 2, enum = "control_loop" } ]
+
+[layout.control_b]
+fields = [ { name = "status", description = "Control status B", bit = 2, width = 2, enum = "control_loop" } ]
+
+[enum.no_yes]
+0 = "no"
+1 = "yes"
+
+# PID 88 byte A. A4..A6 are not named by the source.
+[layout.scr_inducement]
+fields = [
+  { name = "active", description = "Inducement system active", bit = 7, enum = "no_yes" },
+  { name = "reagent_level_low", description = "Reagent level too low", bit = 0, enum = "no_yes" },
+  { name = "incorrect_reagent", description = "Incorrect reagent", bit = 1, enum = "no_yes" },
+  { name = "consumption_deviation", description = "Reagent consumption deviation", bit = 2, enum = "no_yes" },
+  { name = "nox_too_high", description = "NOx emissions too high", bit = 3, enum = "no_yes" },
+]
+
+# PID 88 bytes B and C as one 16-bit integer: B0..B3 = bits 8..11 (0-10,000 km), B4..B7 = bits 12..15
+# (10,000-20,000 km), C0..C3 = bits 0..3 (20,000-30,000 km), C4..C7 = bits 4..7 (30,000-40,000 km).
+[layout.scr_history]
+fields = [
+  { name = "level_low_0_10k", description = "Reagent level too low, 0-10,000 km", bit = 8, enum = "no_yes" },
+  { name = "incorrect_reagent_0_10k", description = "Incorrect reagent, 0-10,000 km", bit = 9, enum = "no_yes" },
+  { name = "deviation_0_10k", description = "Consumption deviation, 0-10,000 km", bit = 10, enum = "no_yes" },
+  { name = "nox_0_10k", description = "NOx too high, 0-10,000 km", bit = 11, enum = "no_yes" },
+  { name = "level_low_10_20k", description = "Reagent level too low, 10,000-20,000 km", bit = 12, enum = "no_yes" },
+  { name = "incorrect_reagent_10_20k", description = "Incorrect reagent, 10,000-20,000 km", bit = 13, enum = "no_yes" },
+  { name = "deviation_10_20k", description = "Consumption deviation, 10,000-20,000 km", bit = 14, enum = "no_yes" },
+  { name = "nox_10_20k", description = "NOx too high, 10,000-20,000 km", bit = 15, enum = "no_yes" },
+  { name = "level_low_20_30k", description = "Reagent level too low, 20,000-30,000 km", bit = 0, enum = "no_yes" },
+  { name = "incorrect_reagent_20_30k", description = "Incorrect reagent, 20,000-30,000 km", bit = 1, enum = "no_yes" },
+  { name = "deviation_20_30k", description = "Consumption deviation, 20,000-30,000 km", bit = 2, enum = "no_yes" },
+  { name = "nox_20_30k", description = "NOx too high, 20,000-30,000 km", bit = 3, enum = "no_yes" },
+  { name = "level_low_30_40k", description = "Reagent level too low, 30,000-40,000 km", bit = 4, enum = "no_yes" },
+  { name = "incorrect_reagent_30_40k", description = "Incorrect reagent, 30,000-40,000 km", bit = 5, enum = "no_yes" },
+  { name = "deviation_30_40k", description = "Consumption deviation, 30,000-40,000 km", bit = 6, enum = "no_yes" },
+  { name = "nox_30_40k", description = "NOx too high, 30,000-40,000 km", bit = 7, enum = "no_yes" },
+]
+
+# PID 8B byte B, one state per entry so that each can be "not supported" on its own.
+[enum.in_progress]
+0 = "not in progress"
+1 = "in progress"
+
+[enum.regen_type]
+0 = "passive"
+1 = "active"
+
+[layout.dpf_regen_status]
+fields = [ { name = "state", description = "Particulate filter regeneration", bit = 0, enum = "in_progress" } ]
+
+[layout.dpf_regen_type]
+fields = [ { name = "type", description = "Particulate filter regeneration type", bit = 1, enum = "regen_type" } ]
+
+[layout.nox_adsorber_regen]
+fields = [ { name = "state", description = "NOx adsorber regeneration", bit = 2, enum = "in_progress" } ]
+
+[layout.nox_adsorber_desulfurization]
+fields = [ { name = "state", description = "NOx adsorber desulfurization", bit = 3, enum = "in_progress" } ]
+
+# PID 9B, A7..A4. Values 0 to 3 are the same in both sources. 13 is in both with different wording
+# (no sensor fault, but no result). 14 is in OBDb only and is left out (shown as the number).
+[enum.def_type]
+0 = "urea concentration too high"
+1 = "urea concentration too low"
+2 = "diesel or another wrong fluid"
+3 = "proper DEF mixture"
+13 = "no result (no sensor fault)"
+
+[layout.def_type]
+fields = [ { name = "fluid", description = "Fluid type", bit = 4, width = 4, enum = "def_type" } ]
+
+# PID A4, B7..B4.
+[layout.gear]
+fields = [ { name = "gear", description = "Actual gear", bit = 4, width = 4 } ]
 
 [[pid]]
 pid = 0x01
@@ -392,6 +486,1083 @@ bytes = 2
 scale = 0.05
 unit = "L/h"
 
+# --- Diesel and aftertreatment PIDs (added 2026-12-02, ADR-0023). Most are multi-field: byte A is a bitmap
+# saying which of the following values the ECU has, and the answer always has its full length. Each value
+# is one entry with `present_bit`; a value whose bit is clear decodes to "not supported".
+# Sources for every entry below: the PID table of https://en.wikipedia.org/wiki/OBD-II_PIDs (CC BY-SA)
+# for the PID, its length and, where it gives one, the formula; the byte and bit layout cross-checked
+# against the OBDb SAEJ1979 signal set (https://github.com/OBDb/SAEJ1979, CC BY-SA 4.0). Where the
+# article has no formula the entry says "layout: OBDb", and it was also compared with a third public
+# transcription (docs/adr/0023). Nothing here has been read from a car yet.
+
+# PIDs 61-63: formulas in the article, same in OBDb.
+
+[[pid]]
+pid = 0x61
+name = "driver_demand_torque"
+description = "Driver's demand engine torque (percent of reference torque, PID 63)"
+bytes = 1
+offset = -125
+unit = "%"
+
+[[pid]]
+pid = 0x62
+name = "actual_torque"
+description = "Actual engine torque (percent of reference torque, PID 63)"
+bytes = 1
+offset = -125
+unit = "%"
+
+[[pid]]
+pid = 0x63
+name = "reference_torque"
+description = "Engine reference torque"
+bytes = 2
+unit = "N·m"
+
+# PID 69, 7 bytes. The article gives the length only; layout: OBDb. A0..A5 = commanded A, actual A,
+# error A, commanded B, actual B, error B. The error byte is centred: 0x80 is 0 %.
+
+[[pid]]
+pid = 0x69
+name = "egr_a_commanded"
+description = "Commanded EGR A duty cycle or position"
+start = 1
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+present_bit = 0
+
+[[pid]]
+pid = 0x69
+name = "egr_a_actual"
+description = "Actual EGR A duty cycle or position"
+start = 2
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+present_bit = 1
+
+[[pid]]
+pid = 0x69
+name = "egr_a_error"
+description = "EGR A error"
+start = 3
+bytes = 1
+scale = 0.78125
+offset = -100
+unit = "%"
+present_bit = 2
+
+[[pid]]
+pid = 0x69
+name = "egr_b_commanded"
+description = "Commanded EGR B duty cycle or position"
+start = 4
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+present_bit = 3
+
+[[pid]]
+pid = 0x69
+name = "egr_b_actual"
+description = "Actual EGR B duty cycle or position"
+start = 5
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+present_bit = 4
+
+[[pid]]
+pid = 0x69
+name = "egr_b_error"
+description = "EGR B error"
+start = 6
+bytes = 1
+scale = 0.78125
+offset = -100
+unit = "%"
+present_bit = 5
+
+# PID 6B, 5 bytes. The article gives the length only; layout: OBDb. PARTLY DECODED. A0..A3 = sensors A
+# (bank 1 sensor 1), C (bank 1 sensor 2), B (bank 2 sensor 1), D (bank 2 sensor 2), one byte each in that
+# order. A4..A7 flag the same four sensors as "wide range"; OBDb names those bits but not their scaling,
+# and the one transcription that gives a scaling for them is a single source, so a wide-range sensor is
+# not decoded here. `egr_temp_support` shows byte A as hex so that such a sensor is at least visible: a
+# value below that reads "not supported" while its wide-range bit (0x10, 0x20, 0x40, 0x80) is set is a
+# sensor this file cannot decode yet, not a missing sensor.
+
+[[pid]]
+pid = 0x6B
+name = "egr_temp_support"
+description = "EGR temperature: byte A as hex (bits 0-3 sensors A, C, B, D; bits 4-7 the same, wide range, not decoded)"
+bytes = 1
+kind = "raw"
+
+[[pid]]
+pid = 0x6B
+name = "egr_temp_a"
+description = "EGR temperature sensor A (bank 1, sensor 1), standard range"
+start = 1
+bytes = 1
+offset = -40
+unit = "°C"
+present_bit = 0
+
+[[pid]]
+pid = 0x6B
+name = "egr_temp_c"
+description = "EGR temperature sensor C (bank 1, sensor 2), standard range"
+start = 2
+bytes = 1
+offset = -40
+unit = "°C"
+present_bit = 1
+
+[[pid]]
+pid = 0x6B
+name = "egr_temp_b"
+description = "EGR temperature sensor B (bank 2, sensor 1), standard range"
+start = 3
+bytes = 1
+offset = -40
+unit = "°C"
+present_bit = 2
+
+[[pid]]
+pid = 0x6B
+name = "egr_temp_d"
+description = "EGR temperature sensor D (bank 2, sensor 2), standard range"
+start = 4
+bytes = 1
+offset = -40
+unit = "°C"
+present_bit = 3
+
+# PID 6D, 11 bytes. The article gives the length only; layout: OBDb. A0..A5 = commanded pressure A,
+# pressure A, temperature A, commanded pressure B, pressure B, temperature B.
+
+[[pid]]
+pid = 0x6D
+name = "fuel_rail_pressure_a_commanded"
+description = "Commanded fuel rail pressure A"
+start = 1
+bytes = 2
+scale = 10
+unit = "kPa"
+present_bit = 0
+
+[[pid]]
+pid = 0x6D
+name = "fuel_rail_pressure_a"
+description = "Fuel rail pressure A"
+start = 3
+bytes = 2
+scale = 10
+unit = "kPa"
+present_bit = 1
+
+[[pid]]
+pid = 0x6D
+name = "fuel_rail_temp_a"
+description = "Fuel rail temperature A"
+start = 5
+bytes = 1
+offset = -40
+unit = "°C"
+present_bit = 2
+
+[[pid]]
+pid = 0x6D
+name = "fuel_rail_pressure_b_commanded"
+description = "Commanded fuel rail pressure B"
+start = 6
+bytes = 2
+scale = 10
+unit = "kPa"
+present_bit = 3
+
+[[pid]]
+pid = 0x6D
+name = "fuel_rail_pressure_b"
+description = "Fuel rail pressure B"
+start = 8
+bytes = 2
+scale = 10
+unit = "kPa"
+present_bit = 4
+
+[[pid]]
+pid = 0x6D
+name = "fuel_rail_temp_b"
+description = "Fuel rail temperature B"
+start = 10
+bytes = 1
+offset = -40
+unit = "°C"
+present_bit = 5
+
+# PID 70, 10 bytes. Layout: OBDb. A0..A5 = commanded A, sensor A, control status A, commanded B, sensor B,
+# control status B. Byte J holds the two control statuses (J1..J0 for A, J3..J2 for B).
+# The article is uncertain here: it lists one formula only, "Sensor 1" from bytes D and E, written as a
+# division by 0.03125, next to a maximum of 2047.96875 kPa. That maximum is 65535 * 0.03125, which is
+# what OBDb has (divide by 32), so the value is multiplied by 0.03125 here.
+
+[[pid]]
+pid = 0x70
+name = "boost_a_commanded"
+description = "Commanded boost pressure A"
+start = 1
+bytes = 2
+scale = 0.03125
+unit = "kPa"
+present_bit = 0
+
+[[pid]]
+pid = 0x70
+name = "boost_a_pressure"
+description = "Boost pressure sensor A"
+start = 3
+bytes = 2
+scale = 0.03125
+unit = "kPa"
+present_bit = 1
+
+[[pid]]
+pid = 0x70
+name = "boost_b_commanded"
+description = "Commanded boost pressure B"
+start = 5
+bytes = 2
+scale = 0.03125
+unit = "kPa"
+present_bit = 3
+
+[[pid]]
+pid = 0x70
+name = "boost_b_pressure"
+description = "Boost pressure sensor B"
+start = 7
+bytes = 2
+scale = 0.03125
+unit = "kPa"
+present_bit = 4
+
+[[pid]]
+pid = 0x70
+name = "boost_a_control"
+description = "Boost pressure A control status"
+start = 9
+bytes = 1
+kind = "bits"
+layouts = ["control_a"]
+present_bit = 2
+
+[[pid]]
+pid = 0x70
+name = "boost_b_control"
+description = "Boost pressure B control status"
+start = 9
+bytes = 1
+kind = "bits"
+layouts = ["control_b"]
+present_bit = 5
+
+# PID 71, 6 bytes. The article gives the length only; layout: OBDb. A0..A5 = commanded A, position A,
+# control status A, commanded B, position B, control status B. Byte F holds the statuses like byte J of
+# PID 70.
+
+[[pid]]
+pid = 0x71
+name = "vgt_a_commanded"
+description = "Commanded variable geometry turbo A position"
+start = 1
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+present_bit = 0
+
+[[pid]]
+pid = 0x71
+name = "vgt_a_position"
+description = "Variable geometry turbo A position"
+start = 2
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+present_bit = 1
+
+[[pid]]
+pid = 0x71
+name = "vgt_b_commanded"
+description = "Commanded variable geometry turbo B position"
+start = 3
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+present_bit = 3
+
+[[pid]]
+pid = 0x71
+name = "vgt_b_position"
+description = "Variable geometry turbo B position"
+start = 4
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+present_bit = 4
+
+[[pid]]
+pid = 0x71
+name = "vgt_a_control"
+description = "Variable geometry turbo A control status"
+start = 5
+bytes = 1
+kind = "bits"
+layouts = ["control_a"]
+present_bit = 2
+
+[[pid]]
+pid = 0x71
+name = "vgt_b_control"
+description = "Variable geometry turbo B control status"
+start = 5
+bytes = 1
+kind = "bits"
+layouts = ["control_b"]
+present_bit = 5
+
+# PID 73, 5 bytes. The article gives the length only; layout: OBDb. A0 = bank 1, A1 = bank 2.
+
+[[pid]]
+pid = 0x73
+name = "exhaust_pressure_bank1"
+description = "Exhaust pressure, bank 1"
+start = 1
+bytes = 2
+scale = 0.01
+unit = "kPa"
+present_bit = 0
+
+[[pid]]
+pid = 0x73
+name = "exhaust_pressure_bank2"
+description = "Exhaust pressure, bank 2"
+start = 3
+bytes = 2
+scale = 0.01
+unit = "kPa"
+present_bit = 1
+
+# PID 74, 5 bytes. The article gives the length only; layout: OBDb. A0 = turbocharger A, A1 = B.
+
+[[pid]]
+pid = 0x74
+name = "turbo_a_rpm"
+description = "Turbocharger A speed"
+start = 1
+bytes = 2
+scale = 10
+unit = "rpm"
+present_bit = 0
+
+[[pid]]
+pid = 0x74
+name = "turbo_b_rpm"
+description = "Turbocharger B speed"
+start = 3
+bytes = 2
+scale = 10
+unit = "rpm"
+present_bit = 1
+
+# PID 75 (turbocharger A) and 76 (B), 7 bytes each. The article gives the length only; layout: OBDb.
+# A0..A3 = compressor inlet, compressor outlet (one byte each), turbine inlet, turbine outlet (two bytes
+# each, 0.1 °C per bit).
+
+[[pid]]
+pid = 0x75
+name = "turbo_a_compressor_inlet_temp"
+description = "Turbocharger A compressor inlet temperature"
+start = 1
+bytes = 1
+offset = -40
+unit = "°C"
+present_bit = 0
+
+[[pid]]
+pid = 0x75
+name = "turbo_a_compressor_outlet_temp"
+description = "Turbocharger A compressor outlet temperature"
+start = 2
+bytes = 1
+offset = -40
+unit = "°C"
+present_bit = 1
+
+[[pid]]
+pid = 0x75
+name = "turbo_a_turbine_inlet_temp"
+description = "Turbocharger A turbine inlet temperature"
+start = 3
+bytes = 2
+scale = 0.1
+offset = -40
+unit = "°C"
+present_bit = 2
+
+[[pid]]
+pid = 0x75
+name = "turbo_a_turbine_outlet_temp"
+description = "Turbocharger A turbine outlet temperature"
+start = 5
+bytes = 2
+scale = 0.1
+offset = -40
+unit = "°C"
+present_bit = 3
+
+[[pid]]
+pid = 0x76
+name = "turbo_b_compressor_inlet_temp"
+description = "Turbocharger B compressor inlet temperature"
+start = 1
+bytes = 1
+offset = -40
+unit = "°C"
+present_bit = 0
+
+[[pid]]
+pid = 0x76
+name = "turbo_b_compressor_outlet_temp"
+description = "Turbocharger B compressor outlet temperature"
+start = 2
+bytes = 1
+offset = -40
+unit = "°C"
+present_bit = 1
+
+[[pid]]
+pid = 0x76
+name = "turbo_b_turbine_inlet_temp"
+description = "Turbocharger B turbine inlet temperature"
+start = 3
+bytes = 2
+scale = 0.1
+offset = -40
+unit = "°C"
+present_bit = 2
+
+[[pid]]
+pid = 0x76
+name = "turbo_b_turbine_outlet_temp"
+description = "Turbocharger B turbine outlet temperature"
+start = 5
+bytes = 2
+scale = 0.1
+offset = -40
+unit = "°C"
+present_bit = 3
+
+# PID 77, 5 bytes. The article gives the length only; layout: OBDb. A0..A3 = bank 1 sensor 1, bank 1 sensor 2, bank 2 sensor 1, bank 2 sensor 2.
+
+[[pid]]
+pid = 0x77
+name = "charge_air_temp_b1s1"
+description = "Charge air cooler temperature, bank 1, sensor 1"
+start = 1
+bytes = 1
+offset = -40
+unit = "°C"
+present_bit = 0
+
+[[pid]]
+pid = 0x77
+name = "charge_air_temp_b1s2"
+description = "Charge air cooler temperature, bank 1, sensor 2"
+start = 2
+bytes = 1
+offset = -40
+unit = "°C"
+present_bit = 1
+
+[[pid]]
+pid = 0x77
+name = "charge_air_temp_b2s1"
+description = "Charge air cooler temperature, bank 2, sensor 1"
+start = 3
+bytes = 1
+offset = -40
+unit = "°C"
+present_bit = 2
+
+[[pid]]
+pid = 0x77
+name = "charge_air_temp_b2s2"
+description = "Charge air cooler temperature, bank 2, sensor 2"
+start = 4
+bytes = 1
+offset = -40
+unit = "°C"
+present_bit = 3
+
+# PID 78 (bank 1) and 79 (bank 2), 9 bytes each: the "Service 01 PID 78 and 79" section of the article,
+# same in OBDb. A0..A3 = sensors 1 to 4, two bytes each, 0.1 °C per bit, offset -40.
+
+[[pid]]
+pid = 0x78
+name = "egt_b1s1"
+description = "Exhaust gas temperature, bank 1, sensor 1"
+start = 1
+bytes = 2
+scale = 0.1
+offset = -40
+unit = "°C"
+present_bit = 0
+
+[[pid]]
+pid = 0x78
+name = "egt_b1s2"
+description = "Exhaust gas temperature, bank 1, sensor 2"
+start = 3
+bytes = 2
+scale = 0.1
+offset = -40
+unit = "°C"
+present_bit = 1
+
+[[pid]]
+pid = 0x78
+name = "egt_b1s3"
+description = "Exhaust gas temperature, bank 1, sensor 3"
+start = 5
+bytes = 2
+scale = 0.1
+offset = -40
+unit = "°C"
+present_bit = 2
+
+[[pid]]
+pid = 0x78
+name = "egt_b1s4"
+description = "Exhaust gas temperature, bank 1, sensor 4"
+start = 7
+bytes = 2
+scale = 0.1
+offset = -40
+unit = "°C"
+present_bit = 3
+
+[[pid]]
+pid = 0x79
+name = "egt_b2s1"
+description = "Exhaust gas temperature, bank 2, sensor 1"
+start = 1
+bytes = 2
+scale = 0.1
+offset = -40
+unit = "°C"
+present_bit = 0
+
+[[pid]]
+pid = 0x79
+name = "egt_b2s2"
+description = "Exhaust gas temperature, bank 2, sensor 2"
+start = 3
+bytes = 2
+scale = 0.1
+offset = -40
+unit = "°C"
+present_bit = 1
+
+[[pid]]
+pid = 0x79
+name = "egt_b2s3"
+description = "Exhaust gas temperature, bank 2, sensor 3"
+start = 5
+bytes = 2
+scale = 0.1
+offset = -40
+unit = "°C"
+present_bit = 2
+
+[[pid]]
+pid = 0x79
+name = "egt_b2s4"
+description = "Exhaust gas temperature, bank 2, sensor 4"
+start = 7
+bytes = 2
+scale = 0.1
+offset = -40
+unit = "°C"
+present_bit = 3
+
+# PID 7A (bank 1) and 7B (bank 2), 7 bytes each. The article gives the length only; layout: OBDb.
+# A0..A2 = delta pressure, inlet pressure, outlet pressure. The delta pressure is a signed 16-bit
+# value (it can be negative); the other two are unsigned.
+
+[[pid]]
+pid = 0x7A
+name = "dpf1_delta_pressure"
+description = "Particulate filter bank 1 delta pressure"
+start = 1
+bytes = 2
+signed = true
+scale = 0.01
+unit = "kPa"
+present_bit = 0
+
+[[pid]]
+pid = 0x7A
+name = "dpf1_inlet_pressure"
+description = "Particulate filter bank 1 inlet pressure"
+start = 3
+bytes = 2
+scale = 0.01
+unit = "kPa"
+present_bit = 1
+
+[[pid]]
+pid = 0x7A
+name = "dpf1_outlet_pressure"
+description = "Particulate filter bank 1 outlet pressure"
+start = 5
+bytes = 2
+scale = 0.01
+unit = "kPa"
+present_bit = 2
+
+[[pid]]
+pid = 0x7B
+name = "dpf2_delta_pressure"
+description = "Particulate filter bank 2 delta pressure"
+start = 1
+bytes = 2
+signed = true
+scale = 0.01
+unit = "kPa"
+present_bit = 0
+
+[[pid]]
+pid = 0x7B
+name = "dpf2_inlet_pressure"
+description = "Particulate filter bank 2 inlet pressure"
+start = 3
+bytes = 2
+scale = 0.01
+unit = "kPa"
+present_bit = 1
+
+[[pid]]
+pid = 0x7B
+name = "dpf2_outlet_pressure"
+description = "Particulate filter bank 2 outlet pressure"
+start = 5
+bytes = 2
+scale = 0.01
+unit = "kPa"
+present_bit = 2
+
+# PID 7C, 9 bytes. Layout: OBDb. A0..A3 = bank 1 inlet, bank 1 outlet, bank 2 inlet, bank 2 outlet.
+# The article is loose here: it gives one formula, (256 A + B) / 10 - 40, for a 9-byte answer and does
+# not say which bytes. The scaling is the same as here; the byte positions (first value in B and C,
+# after the support byte) are OBDb's.
+
+[[pid]]
+pid = 0x7C
+name = "dpf1_inlet_temp"
+description = "Particulate filter bank 1 inlet temperature"
+start = 1
+bytes = 2
+scale = 0.1
+offset = -40
+unit = "°C"
+present_bit = 0
+
+[[pid]]
+pid = 0x7C
+name = "dpf1_outlet_temp"
+description = "Particulate filter bank 1 outlet temperature"
+start = 3
+bytes = 2
+scale = 0.1
+offset = -40
+unit = "°C"
+present_bit = 1
+
+[[pid]]
+pid = 0x7C
+name = "dpf2_inlet_temp"
+description = "Particulate filter bank 2 inlet temperature"
+start = 5
+bytes = 2
+scale = 0.1
+offset = -40
+unit = "°C"
+present_bit = 2
+
+[[pid]]
+pid = 0x7C
+name = "dpf2_outlet_temp"
+description = "Particulate filter bank 2 outlet temperature"
+start = 7
+bytes = 2
+scale = 0.1
+offset = -40
+unit = "°C"
+present_bit = 3
+
+# PID 7F, 13 bytes: A0 = total run time, A1 = idle run time, A2 = run time with PTO active (not defined
+# here), then three 4-byte counters in seconds. The article has the first formula; the rest matches OBDb.
+
+[[pid]]
+pid = 0x7F
+name = "engine_run_time_total"
+description = "Total engine run time"
+start = 1
+bytes = 4
+unit = "s"
+present_bit = 0
+
+[[pid]]
+pid = 0x7F
+name = "engine_run_time_idle"
+description = "Total engine idle run time"
+start = 5
+bytes = 4
+unit = "s"
+present_bit = 1
+
+# PID 83, 9 bytes. The article gives the length only; layout: OBDb. A0..A3 = bank 1 sensor 1, bank 1
+# sensor 2, bank 2 sensor 1, bank 2 sensor 2, two bytes each in ppm. A4..A7 = the same four sensors have
+# no result at the moment (the value bytes are then FF FF): shown as "no data".
+
+[[pid]]
+pid = 0x83
+name = "nox_b1s1"
+description = "NOx concentration, bank 1, sensor 1"
+start = 1
+bytes = 2
+unit = "ppm"
+present_bit = 0
+no_data_bit = 4
+
+[[pid]]
+pid = 0x83
+name = "nox_b1s2"
+description = "NOx concentration, bank 1, sensor 2"
+start = 3
+bytes = 2
+unit = "ppm"
+present_bit = 1
+no_data_bit = 5
+
+[[pid]]
+pid = 0x83
+name = "nox_b2s1"
+description = "NOx concentration, bank 2, sensor 1"
+start = 5
+bytes = 2
+unit = "ppm"
+present_bit = 2
+no_data_bit = 6
+
+[[pid]]
+pid = 0x83
+name = "nox_b2s2"
+description = "NOx concentration, bank 2, sensor 2"
+start = 7
+bytes = 2
+unit = "ppm"
+present_bit = 3
+no_data_bit = 7
+
+# PID 85, 10 bytes. A0..A3 = average reagent consumption, average demanded consumption, tank level, run
+# time with the NOx warning active. The article has the tank level (byte F, 100/255); the rest: OBDb.
+
+[[pid]]
+pid = 0x85
+name = "reagent_consumption"
+description = "NOx reagent (DEF): average consumption"
+start = 1
+bytes = 2
+scale = 0.005
+unit = "L/h"
+present_bit = 0
+
+[[pid]]
+pid = 0x85
+name = "reagent_demand"
+description = "NOx reagent (DEF): average demanded consumption"
+start = 3
+bytes = 2
+scale = 0.005
+unit = "L/h"
+present_bit = 1
+
+[[pid]]
+pid = 0x85
+name = "reagent_level"
+description = "NOx reagent (DEF) tank level"
+start = 5
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+present_bit = 2
+
+[[pid]]
+pid = 0x85
+name = "nox_warning_time"
+description = "Engine run time with the NOx warning active"
+start = 6
+bytes = 4
+unit = "s"
+present_bit = 3
+
+# PID 88, 13 bytes. The article gives the length only; layout: OBDb. No support bits. Byte A: the state
+# now. Bytes B and C: the same four reasons for each of four 10,000 km blocks of history. Then five
+# distances in km.
+
+[[pid]]
+pid = 0x88
+name = "scr_inducement"
+description = "SCR inducement system: state now"
+bytes = 1
+kind = "bits"
+layouts = ["scr_inducement"]
+
+[[pid]]
+pid = 0x88
+name = "scr_inducement_history"
+description = "SCR inducement: reasons seen per 10,000 km block"
+start = 1
+bytes = 2
+kind = "bits"
+layouts = ["scr_history"]
+
+[[pid]]
+pid = 0x88
+name = "scr_inducement_distance"
+description = "Distance with SCR inducement active in the current 10,000 km block"
+start = 3
+bytes = 2
+unit = "km"
+
+[[pid]]
+pid = 0x88
+name = "scr_block_distance"
+description = "Distance travelled in the current 10,000 km block"
+start = 5
+bytes = 2
+unit = "km"
+
+[[pid]]
+pid = 0x88
+name = "scr_inducement_distance_10_20k"
+description = "Distance with SCR inducement active in the 10,000-20,000 km block"
+start = 7
+bytes = 2
+unit = "km"
+
+[[pid]]
+pid = 0x88
+name = "scr_inducement_distance_20_30k"
+description = "Distance with SCR inducement active in the 20,000-30,000 km block"
+start = 9
+bytes = 2
+unit = "km"
+
+[[pid]]
+pid = 0x88
+name = "scr_inducement_distance_30_40k"
+description = "Distance with SCR inducement active in the 30,000-40,000 km block"
+start = 11
+bytes = 2
+unit = "km"
+
+# PID 8B, 7 bytes. The article gives the length only; layout: OBDb. A0..A6 = particulate filter
+# regeneration status, regeneration type, NOx adsorber regeneration, NOx adsorber desulfurization,
+# normalized regeneration trigger, average time between regenerations, average distance between them.
+# Byte B: B0..B3 are the four states.
+
+[[pid]]
+pid = 0x8B
+name = "dpf_regen_status"
+description = "Particulate filter regeneration"
+start = 1
+bytes = 1
+kind = "bits"
+layouts = ["dpf_regen_status"]
+present_bit = 0
+
+[[pid]]
+pid = 0x8B
+name = "dpf_regen_type"
+description = "Particulate filter regeneration type"
+start = 1
+bytes = 1
+kind = "bits"
+layouts = ["dpf_regen_type"]
+present_bit = 1
+
+[[pid]]
+pid = 0x8B
+name = "nox_adsorber_regen"
+description = "NOx adsorber regeneration"
+start = 1
+bytes = 1
+kind = "bits"
+layouts = ["nox_adsorber_regen"]
+present_bit = 2
+
+[[pid]]
+pid = 0x8B
+name = "nox_adsorber_desulfurization"
+description = "NOx adsorber desulfurization"
+start = 1
+bytes = 1
+kind = "bits"
+layouts = ["nox_adsorber_desulfurization"]
+present_bit = 3
+
+[[pid]]
+pid = 0x8B
+name = "dpf_regen_trigger"
+description = "Normalized trigger for particulate filter regeneration (100 % = a regeneration is due)"
+start = 2
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+present_bit = 4
+
+[[pid]]
+pid = 0x8B
+name = "dpf_regen_avg_time"
+description = "Average time between particulate filter regenerations"
+start = 3
+bytes = 2
+unit = "min"
+present_bit = 5
+
+[[pid]]
+pid = 0x8B
+name = "dpf_regen_avg_distance"
+description = "Average distance between particulate filter regenerations"
+start = 5
+bytes = 2
+unit = "km"
+present_bit = 6
+
+# PID 9B, 4 bytes. A0..A3 = fluid type, concentration, tank temperature, tank level; A7..A4 is the fluid
+# type itself. The article has the tank level (byte D, 100/255); the rest: OBDb.
+
+[[pid]]
+pid = 0x9B
+name = "def_type"
+description = "Diesel exhaust fluid: what the sensor says the fluid is"
+bytes = 1
+kind = "bits"
+layouts = ["def_type"]
+present_bit = 0
+
+[[pid]]
+pid = 0x9B
+name = "def_concentration"
+description = "Diesel exhaust fluid concentration"
+start = 1
+bytes = 1
+scale = 0.25
+unit = "%"
+decimals = 2
+present_bit = 1
+
+[[pid]]
+pid = 0x9B
+name = "def_temp"
+description = "Diesel exhaust fluid tank temperature"
+start = 2
+bytes = 1
+offset = -40
+unit = "°C"
+present_bit = 2
+
+[[pid]]
+pid = 0x9B
+name = "def_level"
+description = "Diesel exhaust fluid tank level"
+start = 3
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+present_bit = 3
+
+# PID A1, 9 bytes: the same layout as PID 83, corrected values. The article gives the length and ppm; layout: OBDb.
+
+[[pid]]
+pid = 0xA1
+name = "nox_corrected_b1s1"
+description = "Corrected NOx concentration, bank 1, sensor 1"
+start = 1
+bytes = 2
+unit = "ppm"
+present_bit = 0
+no_data_bit = 4
+
+[[pid]]
+pid = 0xA1
+name = "nox_corrected_b1s2"
+description = "Corrected NOx concentration, bank 1, sensor 2"
+start = 3
+bytes = 2
+unit = "ppm"
+present_bit = 1
+no_data_bit = 5
+
+[[pid]]
+pid = 0xA1
+name = "nox_corrected_b2s1"
+description = "Corrected NOx concentration, bank 2, sensor 1"
+start = 5
+bytes = 2
+unit = "ppm"
+present_bit = 2
+no_data_bit = 6
+
+[[pid]]
+pid = 0xA1
+name = "nox_corrected_b2s2"
+description = "Corrected NOx concentration, bank 2, sensor 2"
+start = 7
+bytes = 2
+unit = "ppm"
+present_bit = 3
+no_data_bit = 7
+
+# PID A4, 4 bytes. A0 = gear supported, A1 = ratio supported. The article has the ratio (bytes C and D,
+# /1000, "A1 supported"); the gear in B7..B4: OBDb, which gives it as a plain number, as here. What the
+# number 0 means (neutral, in the third transcription only) is not confirmed, so it is not labelled.
+
+[[pid]]
+pid = 0xA4
+name = "transmission_gear"
+description = "Transmission actual gear"
+start = 1
+bytes = 1
+kind = "bits"
+layouts = ["gear"]
+present_bit = 0
+
+[[pid]]
+pid = 0xA4
+name = "transmission_gear_ratio"
+description = "Transmission actual gear ratio"
+start = 2
+bytes = 2
+scale = 0.001
+unit = ""
+present_bit = 1
+
 [[pid]]
 pid = 0xA6
 name = "odometer"
@@ -399,21 +1570,3 @@ description = "Odometer"
 bytes = 4
 scale = 0.1
 unit = "km"
-
-# PID 7F: byte A says which counters are supported (bit 0 total, bit 1 idle, bit 2 PTO), then three
-# 4-byte counters in seconds. A counter whose bit is clear is not meaningful.
-[[pid]]
-pid = 0x7F
-name = "engine_run_time_total"
-description = "Total engine run time (valid if bit 0 of byte A is set)"
-start = 1
-bytes = 4
-unit = "s"
-
-[[pid]]
-pid = 0x7F
-name = "engine_run_time_idle"
-description = "Total engine idle run time (valid if bit 1 of byte A is set)"
-start = 5
-bytes = 4
-unit = "s"

@@ -72,6 +72,17 @@ integer of `bytes` bytes from `start`, times `scale`, plus `offset`. `kind = "ra
 PID 01, 41 (readiness monitors) and 03 (fuel system status) use it. `obd.readiness()` takes the fields with
 `enum = "monitor"` as the monitors that `dtc` and `clear-codes` print.
 
+Multi-field PIDs (ADR-0023): the diesel and aftertreatment PIDs answer with a flag byte A and a fixed set
+of values. Each value is its own entry with the same `pid` and its own `start`. Three keys on an entry:
+
+| Entry key | Meaning |
+|---|---|
+| `present_bit` | Bit 0-7 of byte A. 0: the value decodes to `not supported`, its bytes are not looked at |
+| `no_data_bit` | Bit 0-7 of byte A. 1: the sensor has no result now, the value decodes to `no data` |
+| `signed` | `linear` only: the bytes are a two's complement integer |
+
+`Catalog.select("78")` gives every entry of a hex PID; `lookup` still gives the first.
+
 ## Transcripts (ADR-0006)
 
 `{"description", "source", "exchanges": [{"cmd", "lines"}]}`. The fake replays each command's answers in

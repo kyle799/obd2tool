@@ -1,5 +1,6 @@
 """Builds synthetic_can11.json: a made-up ELM327 session on an 11-bit 500 kbaud CAN car with two ECUs
-(7E8, 7E9). Not recorded from any vehicle; every value here is invented for tests (ADR-0006).
+(7E8, 7E9), and synthetic_diesel.json: one made-up ECU answering the diesel and aftertreatment PIDs
+(ADR-0023). Not recorded from any vehicle; every value here is invented for tests (ADR-0006).
 
 Run: make shell, then python tests/fixtures/make_synthetic.py
 """
@@ -83,3 +84,54 @@ doc = {
     "exchanges": [{"cmd": c, "lines": l} for c, l in ex],
 }
 Path(__file__).with_name("synthetic_can11.json").write_text(json.dumps(doc, indent=1) + "\n")
+
+
+# --- synthetic_diesel.json: one ECU (7E8) with the multi-field diesel PIDs of ADR-0023. It models no
+# vehicle: round numbers, bank 1 and turbocharger A only (no 76, 79, 7B), and FF bytes in some values
+# that byte A flags as not supported, to show that they are not decoded.
+DIESEL = {
+    0x0C: "0C80",                                   # 800 rpm
+    0x5C: "8C",                                     # 100 °C
+    0x5E: "00C8",                                   # 10.00 L/h
+    0x61: "96", 0x62: "91", 0x63: "03E8",           # 25 %, 20 %, 1000 N·m
+    0x69: "07" "33" "30" "80" "FFFFFF",             # EGR A: 20.0 %, 18.8 %, error 0 %; B not supported
+    0x6B: "01" "8C" "000000",                       # sensor A 100 °C
+    0x6D: "07" "1388" "1324" "50" "0000000000",     # 50000 kPa commanded, 49000 kPa, 40 °C; B not supported
+    0x70: "07" "1900" "1880" "0000" "0000" "02",    # 200 kPa commanded, 196 kPa, A closed loop
+    0x71: "07" "80" "7B" "0000" "01",               # 50.2 %, 48.2 %, A open loop
+    0x73: "01" "2710" "0000",                       # 100.00 kPa
+    0x74: "01" "1388" "0000",                       # 50000 rpm
+    0x75: "0F" "3C" "8C" "1130" "0F3C",             # 20 °C, 100 °C, 400.0 °C, 350.0 °C
+    0x77: "01" "50" "000000",                       # 40 °C
+    0x78: "07" "1130" "0F3C" "0DAC" "FFFF",         # 400.0, 350.0, 310.0 °C; sensor 4 not supported
+    0x7A: "01" "01F4" "0000" "0000",                # 5.00 kPa
+    0x7C: "03" "0F3C" "0ED8" "0000" "0000",         # 350.0, 340.0 °C
+    0x7F: "03" "00015180" "00000E10" "00000000",    # 86400 s, 3600 s
+    0x83: "23" "0064" "FFFF" "0000" "0000",         # 100 ppm; sensor 2 supported, no result
+    0x85: "0F" "00C8" "00C8" "CC" "00000000",       # 1.000 L/h, 1.000 L/h, 80.0 %, 0 s
+    0x88: "00" "0000" "0000" "03E8" "000000000000",  # nothing active, 1000 km into the block
+    0x8B: "73" "03" "80" "012C" "01F4",             # regenerating, active, 50.2 %, 300 min, 500 km
+    0x9B: "3F" "82" "3C" "CC",                      # proper mixture, 32.50 %, 20 °C, 80.0 %
+    0xA1: "01" "005A" "0000" "0000" "0000",         # 90 ppm
+    0xA4: "03" "40" "03E8",                         # gear 4, ratio 1.000
+}
+DIESEL_PIDS = set(DIESEL) | {0x20, 0x40, 0x60, 0x80, 0xA0}
+diesel: list[tuple[str, list[str]]] = [
+    ("ATZ", ["ELM327 v1.5"]),
+    ("ATE0", ["OK"]), ("ATL0", ["OK"]), ("ATS1", ["OK"]), ("ATH1", ["OK"]), ("ATM0", ["OK"]), ("ATSP0", ["OK"]),
+    ("0100", ["SEARCHING..."] + frames("7E8", b"\x41\x00" + bitmap(0x00, DIESEL_PIDS))),
+    ("ATDPN", ["A6"]),
+    ("ATI", ["ELM327 v1.5"]),
+    ("AT@1", ["SYNTHETIC ADAPTER"]),
+    ("ATRV", ["12.6V"]),
+]
+diesel += [(f"01{base:02X}", frames("7E8", bytes([0x41, base]) + bitmap(base, DIESEL_PIDS)))
+           for base in (0x00, 0x20, 0x40, 0x60, 0x80, 0xA0)]
+diesel += [(f"01{pid:02X}", frames("7E8", bytes([0x41, pid]) + bytes.fromhex(data))) for pid, data in DIESEL.items()]
+
+doc = {
+    "description": "One made-up ECU answering the SAE J1979 diesel and aftertreatment PIDs (ADR-0023).",
+    "source": "synthetic (tests/fixtures/make_synthetic.py), not recorded from a vehicle",
+    "exchanges": [{"cmd": c, "lines": l} for c, l in diesel],
+}
+Path(__file__).with_name("synthetic_diesel.json").write_text(json.dumps(doc, indent=1) + "\n")

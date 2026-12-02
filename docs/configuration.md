@@ -53,7 +53,8 @@
 | `did/write-did/io-control/routine --vehicle NAME` | off | Print what the profile says the identifier, output or routine is; what is sent is unchanged. An unknown NAME exits 2 before the adapter is opened |
 | `plan FILE` | - | Check and show a plan file with its SHA-256 (ADR-0009); needs no adapter, sends nothing. Exit 0 valid, 1 not valid, 2 unreadable |
 | `ecus --save` | off | Also save the identity snapshot (contains the VIN; stays outside the repo) |
-| `live/log --pids a,b` | rpm, speed, coolant, load, module voltage (those supported) | Names or hex PIDs |
+| `live/log --pids a,b` | rpm, speed, coolant, load, module voltage (those supported) | Names or hex PIDs. A hex PID with several values (`78`) gives all of them; a name gives one (`egt_b1s1`) |
+| `live/log --pids diesel` | - | Preset (ADR-0023): the diesel and aftertreatment PIDs the car lists as supported, out of 5C, 5E, 61-63, 69, 6B, 6D, 70, 71, 73-79, 7A-7C, 83, 85, 88, 8B, 9B, A1, A4. Can be mixed with others (`diesel,engine_rpm`). A value the ECU flags as absent reads `not supported`; a NOx sensor with no result reads `no data`. Exit 2 when the car lists none of them. Several of these answers are multi-frame, so a poll of the whole preset takes longer than the default five |
 | `live/log --interval S` | 1.0 | Seconds between polls |
 | `live/log --count N` | 0 (until Ctrl-C) | Number of polls |
 
