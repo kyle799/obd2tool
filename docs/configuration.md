@@ -23,6 +23,7 @@
 | `modules --tp20 RANGE` | off | VW TP2.0 addresses, e.g. `01-7F` |
 | `modules --save` | off | Save a `module-scan` snapshot (`snapshots/...-modules.json`); `compare` works on two of them |
 | `module-dtc --tx ID [--rx ID]` / `--tp20 ADDR` | rx: tx + 8, or the 29-bit pair | One module's trouble codes |
+| `blocks --tp20 ADDR GROUP [GROUP...] [--count N] [--interval S]` | count 1 (0: until Ctrl-C), interval 1 s; groups decimal 0-255 | VW/Audi measuring blocks of one module, each field decoded by its formula id (KWP 21 nn, ADR-0020); formulas unverified on a car |
 | `module-functions --tp20 ADDR` | - | What one VW/Audi module says it supports (KWP 31 B8 00 00, ADR-0016) |
 | `did --tx ID [--rx ID] DID...` | - | Read identifiers by name or hex |
 | `compare OLD NEW` | - | Two snapshot files; needs no adapter |

@@ -51,6 +51,7 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 5c. Modules on the standard OBD ids (UDS) | `make run ARGS="modules --save"` |
 | 5d. VW/Audi: modules over TP2.0 | `make run ARGS="modules --tp20 01-7F --save"`. Only on VW/Audi: it sends on CAN id 0x200 |
 | 5e. Other UDS modules | `make run ARGS="modules --uds11 700-7FF"` or `--uds29 00-FF`; these send TesterPresent to ids outside the OBD range, so use them on a car whose make uses those ids |
+| 5j. VW/Audi: live data of one module | `make run ARGS="blocks --tp20 01 1 2 3"`; add `--count 0` to keep reading. Compare a few values with something known (battery voltage, coolant temperature cold, idle speed) and note the result in docs/vehicles.md |
 | 5g. VW/Audi: what one module supports | `make run ARGS="module-functions --tp20 01"`; note the raw answer in docs/vehicles.md |
 | 5f. One module's codes or identifiers | `make run ARGS="module-dtc --tx 7E0"`, `module-dtc --tp20 01`, `did --tx 7E0 F187 F189` |
 | 5b. Later visits: what changed since the baseline | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` (no adapter needed) |
@@ -86,6 +87,7 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 
 | Symptom | Likely cause | Do |
 |---|---|---|
+| `blocks` shows "raw a=.. b=.." | The formula id is disputed between sources or unknown | See the entry's reason in `data/vag_measuring_blocks.toml` (ADR-0020) |
 | `No adapter found in /dev/serial/by-id/` | Not plugged in, or no driver | `dmesg | tail`; pass `DEVICE=/dev/ttyUSB0` (or ttyACM0) |
 | `No ELM327 answer on ... baud` | Wrong rate, or a different command set | Try `--baud`; check the adapter's docs |
 | `Permission denied` on the device | Container user not in the device's group | The Makefile adds the device's group; check `ls -l` on the real device and SELinux (`ausearch -m avc`) |

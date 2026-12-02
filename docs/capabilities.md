@@ -31,7 +31,7 @@ A read that needs a new service or adapter command on the read allowlists also n
 | UDS module discovery, 11 and 29-bit | Supported (simulator) | None | `discovery.py`, `modules` | First car run |
 | VW TP2.0 + KWP2000: discovery, identification (1A 9B), DTCs (18), measuring blocks (21, raw) | Supported (simulator); hardware timing not researched (F11) | None; the KWP session (10 89) is sent when a module needs it (ADR-0010) | `tp20.py`, `kwp.py`, `modules --tp20` | First run on the Q7 |
 | VW/Audi module supported-functions query (31 B8 00 00) | Supported (simulator); layout from an emulator's source, unverified on a car | None | `module-functions` | First run on the Q7 |
-| Measuring block decoding (VW formulas) | Unsupported: blocks are shown raw | None | `makes/vag` | Formulas from a cited source |
+| VW/Audi measuring blocks decoded (KWP 21 nn) | Supported (simulator); formulas from public sources, unverified on a car | None | `blocks` | First run on the Q7 |
 | Ram module reads behind the gateway | Not researched (docs/access-methods.md, F9) | None | `makes/stellantis` | First Ram session, reads only |
 | Ford EEC-IV self-test codes | Not researched | None | separate link | Its own ADR |
 | Module dependency analysis, configuration research | Unsupported: needs manufacturer reads | None | `makes/*`, profiles | Manufacturer reads |

@@ -90,6 +90,7 @@ def read_dtcs(ch: Tp20) -> list[KwpDtc]:
 
 
 def read_block(ch: Tp20, block: int) -> list[tuple[int, int, int]]:
-    """readDataByLocalIdentifier 21 nn: measuring block nn as (formula id, a, b) groups, undecoded."""
+    """readDataByLocalIdentifier 21 nn: measuring block nn as (formula id, a, b) groups, undecoded
+    (`blocks.py` turns them into values, ADR-0020)."""
     data = _answer(ch.request(bytes([0x21, block])), 0x21, bytes([block]))
     return [(data[i], data[i + 1], data[i + 2]) for i in range(0, len(data) - 2, 3)]

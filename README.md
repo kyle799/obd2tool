@@ -5,7 +5,7 @@
   ([ADR-0002](docs/adr/0002-read-only-by-default.md)); changes need the owner's approval of a capability for the
   session ([ADR-0011](docs/adr/0011-session-approval.md)).
 - **CLI** (`obd2tool`): `baseline` (a first visit in one command), `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`; module reads `modules`,
-  `module-dtc`, `module-functions`, `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); changes `clear-codes`
+  `module-dtc`, `module-functions`, `blocks`, `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); changes `clear-codes`
   ([ADR-0012](docs/adr/0012-clear-codes.md)) `write-did` ([ADR-0014](docs/adr/0014-coding-write-did.md)), `io-control` and `routine`
   ([ADR-0015](docs/adr/0015-active-tests.md));
   `approve`; offline `compare`, `plan`, `approvals`, `provenance`
@@ -35,7 +35,7 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-02): 368 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-02): 405 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 Nothing has run on a car yet: the adapter arrives 2026-12-03. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
@@ -102,6 +102,7 @@ src/obd2tool/
   discovery.py              module scans (UDS 11/29-bit, TP2.0) and identification
   sim.py                    simulated ELM327 with simulated UDS and TP2.0 modules (tests); practice_car() for --sim
   data/iso14229_identification.toml   standard UDS identification identifiers
+  blocks.py                 VW/Audi measuring block decoding from data/vag_measuring_blocks.toml (ADR-0020)
   snapshots.py              ECU identity snapshots; compare two, offline
   provenance.py             the local provenance register: modules seen, changes, VIN match, origin, notes (ADR-0018); offline
   profiles.py               vehicle profiles: load, validate, look up what an identifier means (ADR-0019); offline
@@ -128,6 +129,11 @@ Thank you to the projects this tool uses or learns from:
   negative response codes and DTC status bits.
 - [KWP1281-VWTP2.0_converter_ESP32](https://github.com/domnulvlad/KWP1281-VWTP2.0_converter_ESP32): a TP2.0
   module emulator; the reference for what VW diagnostic software expects from KWP2000 clear and query requests.
+- [kw1281test](https://github.com/gmenounos/kw1281test): the source of the VW/Audi measuring block formulas.
+- Florian Schäffer's [KW 1281 pages on blafusel.de](https://www.blafusel.de/obd/obd2_kw1281.html) and the
+  NefMoto forum's [measuring block formula list](https://gist.github.com/mnaberez/453fb349a9a46283ac4f789181b792ac)
+  (mirrored by mnaberez): the cross-check for those formulas.
+- [KLineKWP1281Lib](https://github.com/domnulvlad/KLineKWP1281Lib): a second cross-check for the measuring block formulas.
 - [OVMS3](https://github.com/openvehicles/Open-Vehicle-Monitoring-System-3): the reference for embedded vehicle
   drivers and VW TP2.0.
 - [isotp-c](https://github.com/SimonCahill/isotp-c) (and the original
