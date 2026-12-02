@@ -42,8 +42,8 @@
 | F5 | Info | Manufacturer module diagnostics (Audi/VW KWP2000-over-TP2.0, UDS; Ram behind its gateway) not started; needs addressing commands that ADR-0002 doesn't allow yet | Propose an ADR after the generic OBD-II run on the Q7 |
 | F6 | Info | No C table generator for the ESP32 yet (ADR-0004) | When truck_computer needs it |
 | F13 | Info | ADR-0009 (plan format, now W2 only) is Proposed; `plan.py` is built and tested offline | Owner accepts or changes it before the W2 runner is designed |
-| F15 | Medium | `clear-codes` has only run on the simulator. The KWP2000 form (`14 FF 00`) is from ISO 14230-3, not from a car | First use on the Q7: one module with `--tp20`, then check with `module-dtc` |
-| F17 | Info | Still to build of the owner's list (2026-12-02): service resets, and the VW/Audi KWP side of coding, adaptations and output tests. Each needs an ADR, and requests from the car or a cited source | Find a citable source for the VW KWP requests (coding, adaptation, output tests, service reset) |
+| F15 | Medium | `clear-codes` has only run on the simulator. The KWP2000 form (`14 FF 00`, answer `54 FF 00`) agrees with a TP2.0 module emulator built against real diagnostic software (domnulvlad/KWP1281-VWTP2.0_converter_ESP32, `responses.h`), but has not been sent to a car | First use on the Q7: one module with `--tp20`, then check with `module-dtc` |
+| F17 | Info | Still to build of the owner's list (2026-12-02): service resets, and the VW/Audi KWP side of coding, adaptations and output tests. Each needs an ADR, and requests from the car or a cited source | Researched 2026-12-02, see "VW/Audi KWP2000 research" below: not enough to build from. Needs a capture from the Q7 or a better source |
 | F19 | Medium | `io-control` and `routine` have only run on the simulator; no output or routine identifier is known for any car, and whether a module releases an output by itself when the link drops is unverified | Identifiers from the car or a cited source into docs/vehicles.md; first test on something harmless (a lamp, a fan) |
 | F18 | Medium | `write-did` has only run on the simulator, and no identifier's meaning is known for any of the cars | First use: read identifiers with `did`, record their meaning and source in docs/vehicles.md, then write |
 | F10 | Low | Decided (ADR-0010): a module that refuses a read gets KWP `10 89` and one retry. Whether the Q7's modules need it is unverified | See on the Q7 |
@@ -51,6 +51,26 @@
 | F12 | Low | VW module address names (01 engine, ...) aren't shown: no source was readable on 2026-12-02 | Add from a cited list, or from the car's gateway list (KWP 1A 9F, used by VAG Blocks) |
 | F9 | Info | Ram gateway facts (which reads pass it, cable fitment, whether the vLinker works through the cable) are all unverified | First Ram session, reads only (docs/access-methods.md) |
 | F8 | Low | Identity snapshots and future backups hold the VIN and are only under `$OBD2TOOL_DATA_DIR`; there is no redaction for them, so they must never be copied into the repo | Redaction when one is first needed as a fixture |
+
+## VW/Audi KWP2000 research (2026-12-02)
+
+What public sources say about the KWP2000 requests VW/Audi TP2.0 modules use for changes. Nothing below is
+built except the clear. "One untested source" is TBK/vag-tool (`src/kwp2000.rs`), whose README says it was
+not tested against a car.
+
+| Operation | Found | Good enough to build |
+|---|---|---|
+| Clear codes | `14 FF 00` -> `54 FF 00` (emulator source, and the untested source) | Yes: built (ADR-0012) |
+| Supported functions query | `31 B8 00 00` -> `71 B8` + a list (0101 basic settings, 0102 and 0107 output tests, 0104/0105 coding, ...); emulator source | Yes, as a read, if the owner wants it (new ADR) |
+| Short coding, read | Inside the `1A 9B` answer: a coding type byte, then the coding and workshop bytes; two sources disagree on field widths | Read it from the Q7 and compare |
+| Coding, write | `3B 9A` + workshop bytes + software version + coding; one untested source, which says the workshop bytes are a guess | No |
+| Long coding | `1A 9A` exists; layout not found | No |
+| Adaptation | `31 BA` open, `31 B9` run, `32 B8` close as constants only; read, test and save layouts not found | No |
+| Basic settings | `31 BA 00 group`, `31 B9 00 group`, `32 B8 00 group`; one untested source | No |
+| Output tests | Not found (probably routine `31 B8` + number, not service `30`) | No |
+| Login | `27 03` seed, `27 04` key; one untested source | No (and decided per module, ADR-0011) |
+| Service reset | Ross-Tech (ross-tech.com/vag-com/cars/audi_sri.html): module 17, adaptation channel 02 to 0; "for 2009+" a different, guided reset; no Q7 channels found | No: needs adaptation first, and the Q7's channels |
+| 2009 Q7: KWP2000 or UDS per module | Not found | Read it from the car (`modules`) |
 
 ## Next steps
 1. Adapter arrives (2026-12-03): F2, F4.

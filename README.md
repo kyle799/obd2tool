@@ -118,6 +118,8 @@ Thank you to the projects this tool uses or learns from:
   [TP 2.0 article](https://jazdw.net/tp20): the reference for VW TP2.0 and KWP2000 over an ELM327.
 - [python-udsoncan](https://github.com/pylessard/python-udsoncan): the reference for UDS identifier names,
   negative response codes and DTC status bits.
+- [KWP1281-VWTP2.0_converter_ESP32](https://github.com/domnulvlad/KWP1281-VWTP2.0_converter_ESP32): a TP2.0
+  module emulator; the reference for what VW diagnostic software expects from KWP2000 clear and query requests.
 - [OVMS3](https://github.com/openvehicles/Open-Vehicle-Monitoring-System-3): the reference for embedded vehicle
   drivers and VW TP2.0.
 - [isotp-c](https://github.com/SimonCahill/isotp-c) (and the original

@@ -1,5 +1,5 @@
 # ADR-0012: Clearing trouble codes (RO-1), the first registered capability
-Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02: asked to build it). Since 2026-12-02 the OBD run log also holds freeze frame 0
+Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02: asked to build it). KWP form later found to agree with a TP2.0 module emulator (status F15). Since 2026-12-02 the OBD run log also holds freeze frame 0
 
 ## Context
 The owner chose clearing codes, coding and adaptations, active tests and service resets to build first
