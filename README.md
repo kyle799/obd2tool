@@ -35,7 +35,7 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-02): 359 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-02): 368 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 Nothing has run on a car yet: the adapter arrives 2026-12-03. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
@@ -46,6 +46,7 @@ approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015
 | Want to | Go |
 |---|---|
 | Run the tests | `make test` |
+| Practise without an adapter | `make sim` (a made-up car; data in `~/.local/share/obd2tool/sim/`), then `make sim ARGS="clear-codes"` etc.; [docs/operations.md](docs/operations.md) |
 | Read a car | [docs/operations.md](docs/operations.md), then `make run ARGS="baseline --label q7"` (or step by step from `info`) |
 | See what's known about each vehicle | [docs/vehicles.md](docs/vehicles.md) |
 | Add or fix a PID definition | `src/obd2tool/data/sae_j1979_service01.toml` (format in [ADR-0004](docs/adr/0004-layers-and-data-definitions.md)) |
@@ -99,7 +100,7 @@ src/obd2tool/
   tp20.py                   VW TP2.0 channel over the ELM327 in raw mode, with its frame guard
   kwp.py                    KWP2000 reads over TP2.0: identification, DTCs, measuring blocks
   discovery.py              module scans (UDS 11/29-bit, TP2.0) and identification
-  sim.py                    simulated ELM327 with simulated UDS and TP2.0 modules (tests, development)
+  sim.py                    simulated ELM327 with simulated UDS and TP2.0 modules (tests); practice_car() for --sim
   data/iso14229_identification.toml   standard UDS identification identifiers
   snapshots.py              ECU identity snapshots; compare two, offline
   provenance.py             the local provenance register: modules seen, changes, VIN match, origin, notes (ADR-0018); offline

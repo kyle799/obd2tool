@@ -517,7 +517,7 @@ def cmd_baseline(s: Session) -> None:
     for path in s.saved:
         try:
             result = register.add(snapshots.load(path), a.label)
-            print(f"  {path.name}: {len(result['new'])} new, {len(result['added'])} changed, "
+            print(f"  {path.name}: {len(result['new'])} new, {len(result['added'])} seen before (new observation), "
                   f"{len(result['same'])} unchanged; {len(result['mismatch'])} with another VIN")
         except ValueError as e:
             print(f"  {path.name}: not added ({e}); add it later with `provenance add --label NAME`")

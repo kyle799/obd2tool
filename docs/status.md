@@ -33,11 +33,14 @@
   each supported monitor per ECU, `clear-codes` prints them after an OBD clear. Synthetic data only.
 - `baseline` (2026-12-02): `info`, `ecus --save`, `pids`, `dtc`, `modules --save` in one run, then the
   snapshots go into the provenance register. Reads only.
+- Practice mode (2026-12-02): `--sim` / `make sim` runs every command against a built-in made-up car
+  (`sim.practice_car()`), data kept in the `sim` subfolder. It models no vehicle: it rehearses the commands
+  and the approval flow, and verifies nothing about any car.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 359 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 368 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
