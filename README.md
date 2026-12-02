@@ -35,7 +35,7 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-02): 424 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-02): 425 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 Nothing has run on a car yet: the adapter arrives 2026-12-03. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
@@ -136,6 +136,8 @@ Thank you to the projects this tool uses or learns from:
   NefMoto forum's [measuring block formula list](https://gist.github.com/mnaberez/453fb349a9a46283ac4f789181b792ac)
   (mirrored by mnaberez): the cross-check for those formulas.
 - [KLineKWP1281Lib](https://github.com/domnulvlad/KLineKWP1281Lib): a second cross-check for the measuring block formulas.
+- [opendbc](https://github.com/commaai/opendbc): the reference for Ram HD module addresses and the Chrysler
+  answer-id offset.
 - [OVMS3](https://github.com/openvehicles/Open-Vehicle-Monitoring-System-3): the reference for embedded vehicle
   drivers and VW TP2.0.
 - [isotp-c](https://github.com/SimonCahill/isotp-c) (and the original

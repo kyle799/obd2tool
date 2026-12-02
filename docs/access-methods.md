@@ -26,11 +26,13 @@ until checked on the truck or against a cited source, and is recorded in docs/ve
 
 | Question | State |
 |---|---|
-| Which reads pass the gateway from the OBD port without unlocking | Unverified; check on the truck with `info`, `ecus`, `dtc` |
-| Where the gateway module and its connectors are on this truck | Unverified |
-| Which bypass cable fits this truck (connector type, model year range) | Unverified; from the seller's fitment data and the truck |
-| Whether the ELM327 (vLinker FS) works through the cable | Unverified; check on the bench or the truck, reads only |
-| Which networks the cable exposes (one CAN bus or several) | Unverified |
+| Which reads pass the gateway from the OBD port without unlocking | Stellantis STAR case S1708000246 Rev. B (June 2022): "view only" access passes; any message that requests an action or output is blocked, with no fault code and no sign of the block. Unverified on the truck; check with `baseline`, then `modules --uds11 740-76F --rx-offset=-280` |
+| Where the gateway module and its connectors are on this truck | A bypass vendor's guide: behind the instrument cluster, bottom left of the cavity (2019-2024 Ram HD); two connectors. Not a manufacturer document; unverified |
+| Which bypass cable fits this truck (connector type, model year range) | Forum reports only: a 12+8 two-connector cable on a 2022 Ram 2500. Unverified; from the seller's fitment data and the truck |
+| Whether the ELM327 (vLinker FS) works through the cable | AlfaOBD lists the vLinker FS as supported on Stellantis vehicles (middle-speed CAN on pins 3/11). The command that selects that bus is not known. Unverified; reads only first |
+| Which networks the cable exposes (one CAN bus or several) | Not found. The private side is CAN C and CAN IHS (STAR case S1708000246) |
+| AutoAuth for a home-built tool | About $50 a year per the tool vendors; tools are registered by serial number. Whether an individual's own tool can register: not found |
+| What a blocked request looks like | No answer at all (the STAR case: no fault code, no indication). "No answer" from a change on this truck through the OBD port most likely means the gateway, not a missing module |
 
 Rules for the bypass cable:
 - Fitted with the ignition off, following the cable maker's instructions; the original gateway connection

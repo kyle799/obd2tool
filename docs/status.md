@@ -48,7 +48,7 @@
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 424 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 425 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -74,7 +74,7 @@
 | F10 | Low | Decided (ADR-0010): a module that refuses a read gets KWP `10 89` and one retry. Whether the Q7's modules need it is unverified | See on the Q7 |
 | F11 | Medium | TP2.0 through an ELM327 depends on the adapter's timing (ATST, 100 ms default here); untested on hardware. Waiting answers are polled with channel tests (A3) | First run on the Q7: `modules --tp20 01-01`, then wider |
 | F12 | Low | VW module address names (01 engine, ...) aren't shown: no source was readable on 2026-12-02 | Add from a cited list, or from the car's gateway list (KWP 1A 9F, used by VAG Blocks) |
-| F9 | Info | Ram gateway facts (which reads pass it, cable fitment, whether the vLinker works through the cable) are all unverified | First Ram session, reads only (docs/access-methods.md) |
+| F9 | Info | Ram: researched 2026-12-02 (profile `ram-2500-2022`, docs/access-methods.md). Sourced but unverified on the truck: reads pass the gateway and actions are silently dropped; six module request ids; body modules answer on id - 0x280 (`modules --rx-offset`). Not found: the full module list (transmission, body, DEF), manufacturer identifiers for soot load or regen, the cable's pinout, 29-bit use, J1939 access, the platform code | First Ram session, reads only: `baseline --label ram`, `modules --uds11 740-76F --rx-offset=-280`, `modules --uds29 00-FF`, then the supported-PID list for the diesel PIDs |
 | F8 | Low | Identity snapshots and future backups hold the VIN and are only under `$OBD2TOOL_DATA_DIR`; there is no redaction for them, so they must never be copied into the repo | Redaction when one is first needed as a fixture |
 
 ## VW/Audi KWP2000 research (2026-12-02)

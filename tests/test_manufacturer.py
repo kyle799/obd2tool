@@ -159,3 +159,13 @@ def test_compare_module_scans(tmp_path, capsys):
                                               "vin": "OTHER"}]}
     lines = snapshots.compare(a, b)
     assert "7E0/7E8: software_version '0001' -> '0002'" in lines and "7E0/7E8: VIN changed (values not shown)" in lines
+
+
+def test_scan_with_an_answer_id_offset():
+    body = sim.UdsModule(0x742, 0x4C2, dids={0xF187: b"SIMOFFSET"})
+    link = Elm327Link(sim.SimElm327([ENGINE, body]))
+    assert discovery.scan_uds11(link, range(0x740, 0x748)) == []            # 0x4C2 is outside 7XX
+    found = discovery.scan_uds11(link, range(0x740, 0x748), rx_offset=-0x280)
+    assert found == [Target(0x742, 0x4C2)]
+    assert uds.text(uds.read_did(link, found[0], 0xF187)) == "SIMOFFSET"
+    assert discovery.scan_uds11(link, range(0x100, 0x104), rx_offset=-0x280) == []   # would be below 0

@@ -35,3 +35,96 @@ about = "obd-ii with the vLinker FS"
 text = "Generic OBD-II reads expected; deeper access needs an authorized gateway unlock"
 source = "docs/vehicles.md (expectation, not read from the car)"
 verified = false
+
+# --- From public sources, 2026-12-02. None of it read from this truck yet. ---
+
+[[fact]]
+about = "security gateway: what passes"
+text = "The gateway gives view-only access from the OBD port: it blocks any message that requests an action or output from a module, sets no fault code and gives no sign that a message was blocked"
+source = "Stellantis STAR case S1708000246 Rev. B, June 2022 (static.nhtsa.gov/odi/tsbs/2022/MC-10221422-9999.pdf)"
+verified = false
+
+[[fact]]
+about = "security gateway: topology"
+text = "The OBD port and the radio are the public side; CAN C and CAN IHS are the private side, with no hardwired link from the OBD port to them"
+source = "Stellantis STAR case S1708000246 Rev. B, June 2022"
+verified = false
+
+[[fact]]
+about = "security gateway: location"
+text = "Behind the instrument cluster, bottom left of that cavity (2019-2024 Ram HD); a bypass cable replaces its two connectors"
+source = "a bypass vendor's install guide (intercom.help/infotainment, OBDGenie) and youcanic.com; not a manufacturer document"
+verified = false
+
+[[fact]]
+about = "adapter"
+text = "The vLinker FS is listed as supported by AlfaOBD for Stellantis vehicles, with the middle-speed CAN on OBD pins 3 and 11; the command that selects that bus on the FS is not known"
+source = "alfaobd.com, read 2026-12-02"
+verified = false
+
+[[fact]]
+about = "module answer ids"
+text = "Body modules are expected to answer on request id - 0x280 (742 -> 4C2); scan with `modules --uds11 740-76F --rx-offset=-280`"
+source = "commaai/opendbc (MIT), opendbc/car/chrysler/values.py, CHRYSLER_RX_OFFSET; the answer ids are computed from it, not read from the truck"
+verified = false
+
+[[module]]
+id = "engine"
+name = "Engine"
+protocol = "uds"
+tx = 0x7E0
+source = "commaai/opendbc (MIT), opendbc/car/chrysler/fingerprints.py, RAM_HD_5TH_GEN; gas and diesel part numbers are mixed there"
+verified = false
+
+[[module]]
+id = "cluster"
+name = "Instrument cluster"
+protocol = "uds"
+tx = 0x742
+rx = 0x4C2
+source = "commaai/opendbc (MIT), fingerprints.py RAM_HD_5TH_GEN (combinationMeter); rx computed from CHRYSLER_RX_OFFSET"
+verified = false
+
+[[module]]
+id = "airbag"
+name = "Airbag (SRS)"
+protocol = "uds"
+tx = 0x744
+rx = 0x4C4
+source = "commaai/opendbc (MIT), fingerprints.py RAM_HD_5TH_GEN (srs); rx computed from CHRYSLER_RX_OFFSET"
+verified = false
+
+[[module]]
+id = "abs"
+name = "ABS"
+protocol = "uds"
+tx = 0x747
+rx = 0x4C7
+source = "commaai/opendbc (MIT), fingerprints.py RAM_HD_5TH_GEN (abs); rx computed from CHRYSLER_RX_OFFSET"
+verified = false
+
+[[module]]
+id = "radar"
+name = "Forward radar"
+protocol = "uds"
+tx = 0x753
+rx = 0x4D3
+source = "commaai/opendbc (MIT), fingerprints.py RAM_HD_5TH_GEN (fwdRadar); rx computed from CHRYSLER_RX_OFFSET"
+verified = false
+
+[[module]]
+id = "steering"
+name = "Power steering (EPS)"
+protocol = "uds"
+tx = 0x761
+rx = 0x4E1
+source = "commaai/opendbc (MIT), fingerprints.py RAM_HD_5TH_GEN (eps); rx computed from CHRYSLER_RX_OFFSET"
+verified = false
+
+[[identifier]]
+module = "engine"
+did = 0xF132
+name = "part number"
+meaning = "The module's part number, as openpilot reads it from Chrysler/Ram modules"
+source = "commaai/opendbc (MIT), opendbc/car/chrysler/values.py"
+verified = false

@@ -90,6 +90,8 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 
 | Symptom | Likely cause | Do |
 |---|---|---|
+| Ram: a clear, test or write gets no answer, while reads work | The security gateway drops requests that ask a module to act, silently | Expected through the OBD port; needs the bypass cable or an authorized unlock (docs/access-methods.md) |
+| Ram: `modules` finds only 7E0 | Body modules answer on request id - 0x280, outside the ids the scan listens on | `modules --uds11 740-76F --rx-offset=-280` |
 | `blocks` shows "SOURCES DISAGREE" | The value uses the formula most sources give | Check it against a known value; the other versions are in `data/vag_measuring_blocks.toml` |
 | `blocks` shows "raw a=.. b=.." | The sources are split, or no formula is known | See the entry's reason in `data/vag_measuring_blocks.toml` (ADR-0020) |
 | `sweep`: "The sweep stopped early: 3 link errors in a row" | The link to the module broke (timing, the module went quiet, ignition off) | What was read is saved. Try `--delay 100`, a smaller range, or `--record` the run for analysis (status F11) |

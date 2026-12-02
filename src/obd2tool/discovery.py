@@ -28,10 +28,15 @@ class Module:
         return {"id": self.address, "kind": self.kind, **self.ident, **({"error": self.error} if self.error else {})}
 
 
-def scan_uds11(link: ObdLink, txs=OBD_TX) -> list[Target]:
+def scan_uds11(link: ObdLink, txs=OBD_TX, rx_offset: int | None = None) -> list[Target]:
+    """`rx_offset`: listen only on tx + offset instead of any 0x7XX id, for makes whose modules answer
+    elsewhere (Stellantis body modules: tx - 0x280, per commaai/opendbc; unverified on a car)."""
     found = []
     for tx in txs:
-        answers = link.uds_scan(tx, "7XX", b"\x3e\x00", SCAN_TIMEOUT_MS)
+        if rx_offset is not None and not 0 <= tx + rx_offset <= 0x7FF:
+            continue
+        rx_filter = "7XX" if rx_offset is None else f"{tx + rx_offset:03X}"
+        answers = link.uds_scan(tx, rx_filter, b"\x3e\x00", SCAN_TIMEOUT_MS)
         for rx, msg in sorted(answers.items()):
             if msg[:1] == b"\x7e" or msg[:2] == b"\x7f\x3e":
                 found.append(Target(tx, rx))

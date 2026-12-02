@@ -237,7 +237,8 @@ def cmd_modules(s: Session) -> None:
         found += discovery.identify_uds(s.link, discovery.scan_uds11(s.link), dids)
     if a.uds11:
         print(f"UDS, 11-bit, request ids {a.uds11}")
-        found += discovery.identify_uds(s.link, discovery.scan_uds11(s.link, _hex_range(a.uds11)), dids)
+        offset = int(a.rx_offset, 16) if getattr(a, "rx_offset", None) else None
+        found += discovery.identify_uds(s.link, discovery.scan_uds11(s.link, _hex_range(a.uds11), offset), dids)
     if a.uds29:
         print(f"UDS, 29-bit, target addresses {a.uds29}")
         found += discovery.identify_uds(s.link, discovery.scan_uds29(s.link, _hex_range(a.uds29)), dids)
@@ -642,6 +643,8 @@ def build_parser() -> argparse.ArgumentParser:
     ecus.add_argument("--save", action="store_true", help="also save a snapshot under $OBD2TOOL_DATA_DIR/snapshots")
     mods = sub.add_parser("modules", help="find modules (UDS, VW TP2.0) and read their identification")
     mods.add_argument("--uds11", metavar="RANGE", help="11-bit UDS request ids to try, e.g. 700-7FF (default: 7E0-7E7)")
+    mods.add_argument("--rx-offset", metavar="HEX", help="with --uds11: listen on request id + HEX instead of 7XX, "
+                      "e.g. --rx-offset=-280 (Stellantis body modules)")
     mods.add_argument("--uds29", metavar="RANGE", help="29-bit UDS target addresses to try, e.g. 00-FF")
     mods.add_argument("--tp20", metavar="RANGE", help="VW/Audi TP2.0 addresses to try, e.g. 01-7F")
     mods.add_argument("--save", action="store_true", help="also save a snapshot under $OBD2TOOL_DATA_DIR/snapshots")

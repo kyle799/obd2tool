@@ -192,10 +192,16 @@ def test_shipped_profiles_hold_no_vin_like_strings():
 
 
 def test_starter_profiles_hold_only_what_docs_vehicles_md_states():
-    """Nothing was read from a car yet: no modules, identifiers, outputs, routines or security access."""
+    """Nothing was read from a car yet: nothing in a profile is verified beyond the owner's statements, and
+    only the Ram has module rows, all from cited public sources and unverified."""
     for name in profiles.names():
         p = profiles.load(name)
-        assert (p.modules, p.identifiers, p.outputs, p.routines, p.security_access) == ((), (), (), (), ())
+        assert (p.outputs, p.routines, p.security_access) == ((), (), ())
+        assert not any(row.verified for row in (*p.modules, *p.identifiers))
+        if name != "ram-2500-2022":
+            assert (p.modules, p.identifiers) == ((), ())
+    ram = profiles.load("ram-2500-2022")
+    assert ram.module(0x742).rx == 0x4C2 and all("opendbc" in m.source for m in ram.modules)
     q7 = profiles.load("audi-q7-2009")
     assert {f.about: f.verified for f in q7.facts}["immobilizer"] is True
     assert {f.about: f.verified for f in q7.facts}["protocol"] is False
@@ -216,7 +222,7 @@ def test_profile_list_show_check(capsys):
     assert cli.main(["profile", "show", "ram-2500-2022"]) == 0
     out = capsys.readouterr().out
     assert "6.7 L Cummins diesel  (verified; source: the owner, 2026-12-02" in out
-    assert "UNVERIFIED" in out and "Modules: (none)" in out and "Security access: (none)" in out
+    assert "UNVERIFIED" in out and "Instrument cluster" in out and "Security access: (none)" in out
     assert cli.main(["profile", "show", "nope"]) == 2 and "No vehicle profile" in capsys.readouterr().err
     assert cli.main(["profile", "check"]) == 0
     assert capsys.readouterr().out.count(": ok") == 5
