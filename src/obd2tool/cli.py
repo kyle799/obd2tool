@@ -8,7 +8,7 @@ import sys
 import time
 
 from obd2tool import __version__, approvals, discovery, kwp, obd, plan, profiles, safety, snapshots, uds, writes
-from obd2tool import provenance
+from obd2tool import blocks, provenance
 from obd2tool.elm327 import Elm327Link
 from obd2tool.errors import LinkError, Obd2ToolError
 from obd2tool.link import Target
@@ -289,6 +289,34 @@ def cmd_module_functions(s: Session) -> None:
             code = int.from_bytes(data[i : i + 2], "big")
             print(f"  {code:04X}  {kwp.FUNCTION_NAMES.get(code, '(not named)')}")
     print("The layout and names come from an emulator's source, not a car: compare with what the module does.")
+
+
+def cmd_blocks(s: Session) -> None:
+    """VW/Audi measuring blocks, each field decoded by its formula id (ADR-0020). Reads only (KWP 21 nn)."""
+    table = blocks.load_table()
+    bad = [g for g in s.args.groups if not 0 <= g <= 255]
+    if bad:
+        raise Obd2ToolError(f"Measuring block groups are 0 to 255, not {bad[0]}.")
+    n = 0
+    with Tp20(s.link, int(s.args.tp20, 16)) as ch:
+        while s.args.count == 0 or n < s.args.count:
+            for group in s.args.groups:
+                try:
+                    fields = kwp.with_session(ch, lambda c: kwp.read_block(c, group))
+                except kwp.KwpNegative as e:
+                    print(f"tp20 {s.args.tp20} group {group:03d}: refused: {e}")
+                    continue
+                print(f"tp20 {s.args.tp20} group {group:03d}:" + ("" if fields else " (empty)"))
+                for i, v in enumerate(table.decode_block(fields), 1):
+                    mark = f"formula from {table.credit(v.source)}, unverified on a car" if v.decoded else ""
+                    print(f"  {i}  id {v.formula_id:<3d}  {v.text():24}  {mark}".rstrip())
+            n += 1
+            wait_until = time.monotonic() + s.args.interval
+            while (s.args.count == 0 or n < s.args.count) and time.monotonic() < wait_until:
+                time.sleep(min(0.2, max(0.0, wait_until - time.monotonic())))
+                ch.keepalive()
+    print("The formula id says how to compute a value, not what it measures; the formulas are a community "
+          "table (ADR-0020), not checked on this car.")
 
 
 def cmd_did(s: Session) -> None:
@@ -589,6 +617,7 @@ def cmd_ports(_args: argparse.Namespace) -> None:
 WRITE_COMMANDS = {"clear-codes": cmd_clear_codes, "write-did": cmd_write_did, "approve": cmd_approve,
                   "io-control": cmd_io_control, "routine": cmd_routine}
 COMMANDS = {**WRITE_COMMANDS, "baseline": cmd_baseline, "module-functions": cmd_module_functions, "modules": cmd_modules, "module-dtc": cmd_module_dtc, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
+COMMANDS["blocks"] = cmd_blocks
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -620,6 +649,11 @@ def build_parser() -> argparse.ArgumentParser:
     bl.add_argument("--tp20", metavar="RANGE", help="as for `modules` (VW/Audi only)")
     mf = sub.add_parser("module-functions", help="what one VW/Audi TP2.0 module says it supports (31 B8 00 00)")
     mf.add_argument("--tp20", metavar="ADDR", required=True)
+    blk = sub.add_parser("blocks", help="VW/Audi measuring blocks of one TP2.0 module, decoded (KWP 21 nn; reads only)")
+    blk.add_argument("--tp20", metavar="ADDR", required=True, help="module address, hex, e.g. 01")
+    blk.add_argument("groups", metavar="GROUP", nargs="+", type=int, help="group numbers, decimal, 0 to 255")
+    blk.add_argument("--count", type=int, default=1, help="read the groups N times (default 1; 0: until Ctrl-C)")
+    blk.add_argument("--interval", type=float, default=1.0, help="seconds between rounds (default 1)")
     didp = sub.add_parser("did", help="read UDS data identifiers from one module")
     didp.add_argument("--tx", required=True)
     didp.add_argument("--rx")

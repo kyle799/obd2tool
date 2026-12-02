@@ -1,0 +1,1403 @@
+# VW/Audi measuring block formulas (ADR-0020).
+#
+# A measuring block (KWP2000 readDataByLocalIdentifier 21 nn over TP2.0; "group reading" in KWP1281) is
+# answered as fields of three bytes: a formula id, then two data bytes called a and b here. The id says
+# how a and b become a value; it does not say what is measured (the same id is an oil temperature in one
+# module and an outside temperature in another). Which fields a group holds is read from the module.
+#
+# NOTHING HERE IS VERIFIED ON A CAR. The table is a community reverse-engineered one, published for
+# KWP1281; that KWP2000 modules use the same ids is taken from VAG Blocks, which decodes its KWP2000
+# answers with it. Every formula was written out here as data, in this file's own form, from the sources
+# below. No table, comment or code was copied from a GPL project: the two GPL projects were read only to
+# compare results (ADR-0003, ADR-0005).
+#
+# An id is decoded only if every source that has it gives the same arithmetic. Where two sources differ
+# the entry is `form = "raw"` with the reason, and the tool shows the bytes. An id with no entry here
+# appeared in no permissively licensed or plain-documentation source; it is shown raw too.
+#
+# Format, kept to a few fixed forms so that a generator can emit a C table (ADR-0004). Per [[formula]]:
+#   id        the formula id, 1..255
+#   form      one of the forms below
+#   unit      printed after the value ("" when the sources give none or differ; see `note`)
+#   decimals  digits shown after the point (default 0); display only
+#   sources   keys of the [source.*] tables: every source that has this id. For a decoded entry they all
+#             agree and the first is the one the tool names. For a "raw" entry they are the ones compared.
+#   note      for people: something a reader of the value should know
+#   reason    "raw" entries only: why the id is not decoded, with what each source says
+#
+# Forms (a and b are unsigned bytes, 0..255; keys not given take the default):
+#   "ab"      value = a * (b - center) * scale + offset                  center 0, offset 0
+#   "word"    w = 256 * a + b  (high = "a", default)  or  256 * b + a  (high = "b");
+#             signed = true reads w as 16-bit two's complement (w - 65536 when w >= 32768);
+#             value = (w - center) * scale + offset                      center 0, scale 1, offset 0
+#   "linear"  value = a * ka + b * kb + offset                           offset 0
+#             signed_b = true reads b as 8-bit two's complement (b - 256 when b >= 128)
+#   "ratio"   value = (b - center) * scale / a, with a = 0 taken as 1    center 0
+#   "compare" a text: texts[0] when the test holds, else texts[1];
+#             test = "b_eq_0" (b == 0) or "b_lt_a" (b < a)
+#   "ascii"   the two bytes as two characters, a then b
+#   "bytes"   the two bytes shown as they are, a then b, in base 2 or 16 (`base`)
+#   "time"    a as hours and b as minutes, shown as hh:mm
+#   "raw"     not decoded: shown as the id and the two bytes
+#
+# Signs: for ids 4 and 27 the sources print a magnitude and the words BTDC or ATDC; here the value is
+# signed, positive before top dead centre. "deg KW" is degrees of crank angle (German Kurbelwinkel), the
+# sources' "Deg k/w".
+
+[source.kw1281test]
+name = "kw1281test (gmenounos/kw1281test), Blocks/SensorValue.cs"
+url = "https://github.com/gmenounos/kw1281test"
+revision = "e951bf25df62f2896321d8249dd2d39ec385dd48"
+license = "MIT"
+use = "formulas written from it"
+
+[source.blafusel]
+name = "Florian Schäffer, blafusel.de, \"OBD-2: KW 1281\", section \"KW1281 - Sensordaten\" (ids 1 to 70)"
+url = "https://www.blafusel.de/obd/obd2_kw1281.html#7"
+revision = "read 2026-12-02"
+license = "documentation on a copyrighted site, no open license; the formulas are read as facts"
+use = "formulas compared; nothing copied"
+
+[source.nefmoto-list]
+name = "\"KWP1281 Measuring Block Value Formulas.txt\" from the NefMoto forum (topic 22), as mirrored in a gist by mnaberez (ids 1 to 70)"
+url = "https://gist.github.com/mnaberez/453fb349a9a46283ac4f789181b792ac"
+revision = "6a63fbf27ca2e8c9e2df867313c2bf9c86b66357"
+license = "none stated; the formulas are read as facts"
+use = "formulas compared; nothing copied"
+
+[source.klinekwp1281lib]
+name = "KLineKWP1281Lib (domnulvlad/KLineKWP1281Lib), src/KLineKWP1281Lib.cpp"
+url = "https://github.com/domnulvlad/KLineKWP1281Lib"
+revision = "84f90a9a1dc28d8706187fdbf9144e60799e6afe"
+license = "GPL-3.0"
+use = "reference only: results compared, no code, table or comment copied"
+
+[source.vag-blocks]
+name = "VAG Blocks (jazdw/vag-blocks), kwp2000.cpp: the one source that decodes KWP2000 answers over TP2.0"
+url = "https://github.com/jazdw/vag-blocks"
+revision = "dd08cd0701b2b9319b40fb3c5005549bc392eda2"
+license = "GPL-3.0"
+use = "reference only: results compared, no code, table or comment copied"
+
+[[formula]]
+id = 1
+form = "ab"
+scale = 0.2
+unit = "rpm"
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+
+[[formula]]
+id = 2
+form = "ab"
+scale = 0.002
+unit = "%"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 3
+form = "ab"
+scale = 0.002
+unit = "deg"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 4
+form = "ab"
+center = 127
+scale = -0.01
+unit = "deg BTDC"
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+note = "The sources give the magnitude and call it ATDC when b > 127; here ATDC is negative."
+
+[[formula]]
+id = 5
+form = "ab"
+center = 100
+scale = 0.1
+unit = "°C"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 6
+form = "ab"
+scale = 0.001
+unit = "V"
+decimals = 3
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 7
+form = "ab"
+scale = 0.01
+unit = "km/h"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+
+[[formula]]
+id = 8
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib", "vag-blocks"]
+reason = "Sources disagree: 0.1*a*b without a unit (blafusel, nefmoto-list, kw1281test, klinekwp1281lib); a 16-bit binary value (vag-blocks)."
+
+[[formula]]
+id = 9
+form = "ab"
+center = 127
+scale = 0.02
+unit = "deg"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 10
+form = "compare"
+test = "b_eq_0"
+texts = ["cold", "warm"]
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 11
+form = "ab"
+center = 128
+scale = 0.0001
+offset = 1
+unit = ""
+decimals = 3
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 12
+form = "ab"
+scale = 0.001
+unit = "Ohm"
+decimals = 3
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 13
+form = "ab"
+center = 127
+scale = 0.001
+unit = "mm"
+decimals = 3
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 14
+form = "ab"
+scale = 0.005
+unit = "bar"
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 15
+form = "ab"
+scale = 0.01
+unit = "ms"
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 16
+form = "bytes"
+base = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+note = "Bit flags. nefmoto-list: b holds the flags and a is the mask of the bits in use; klinekwp1281lib shows b AND a. Both bytes are shown, nothing is masked."
+
+[[formula]]
+id = 17
+form = "ascii"
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+
+[[formula]]
+id = 18
+form = "ab"
+scale = 0.04
+unit = "mbar"
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+
+[[formula]]
+id = 19
+form = "ab"
+scale = 0.01
+unit = "l"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 20
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib", "vag-blocks"]
+reason = "Sources disagree: a*(b-128)/128 % (blafusel, nefmoto-list, kw1281test, klinekwp1281lib); a*b/128 - 1 % (vag-blocks)."
+
+[[formula]]
+id = 21
+form = "ab"
+scale = 0.001
+unit = "V"
+decimals = 3
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+
+[[formula]]
+id = 22
+form = "ab"
+scale = 0.001
+unit = "ms"
+decimals = 3
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+
+[[formula]]
+id = 23
+form = "ab"
+scale = 0.00390625
+unit = "%"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+
+[[formula]]
+id = 24
+form = "ab"
+scale = 0.001
+unit = "A"
+decimals = 3
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 25
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
+reason = "Sources disagree: b*1.421 + a/182 g/s (blafusel, kw1281test); (256*b + a)/182 (second form in nefmoto-list); (256*b + a)/180 (klinekwp1281lib)."
+
+[[formula]]
+id = 26
+form = "linear"
+ka = -1
+kb = 1
+unit = "°C"
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+
+[[formula]]
+id = 27
+form = "ab"
+center = 128
+scale = 0.01
+unit = "deg BTDC"
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+note = "The sources give the magnitude and call it ATDC when b < 128 (blafusel marks that with ???); here ATDC is negative."
+
+[[formula]]
+id = 28
+form = "linear"
+ka = -1
+kb = 1
+unit = ""
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 29
+form = "compare"
+test = "b_lt_a"
+texts = ["map 1", "map 2"]
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 30
+form = "ab"
+scale = 0.0833333333
+unit = "deg KW"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 31
+form = "ab"
+scale = 0.000390625
+unit = ""
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+note = "Unit left out: °C in blafusel and nefmoto-list, none in kw1281test and klinekwp1281lib."
+
+[[formula]]
+id = 32
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
+reason = "Sources disagree at b = 128: 128 (blafusel, nefmoto-list, kw1281test: b - 256 only when b > 128); -128 (klinekwp1281lib: b as a signed byte)."
+
+[[formula]]
+id = 33
+form = "ratio"
+scale = 100
+unit = "%"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+
+[[formula]]
+id = 34
+form = "ab"
+center = 128
+scale = 0.01
+unit = ""
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+note = "Unit left out: kW in blafusel and vag-blocks, degrees of crank angle (KW) in nefmoto-list, kw1281test and klinekwp1281lib."
+
+[[formula]]
+id = 35
+form = "ab"
+scale = 0.01
+unit = "l/h"
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+
+[[formula]]
+id = 36
+form = "word"
+scale = 10
+unit = "km"
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 37
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib", "vag-blocks"]
+reason = "No formula in any source (blafusel: an oil pressure text, with ???; klinekwp1281lib: a text from a table; vag-blocks: a 16-bit binary value)."
+
+[[formula]]
+id = 38
+form = "ab"
+center = 128
+scale = 0.001
+unit = "deg KW"
+decimals = 3
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 39
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib", "vag-blocks"]
+reason = "Sources disagree: a*b/256 (blafusel, nefmoto-list, kw1281test, vag-blocks); a*b/255 (klinekwp1281lib). Unit mg/h, or mg/stroke in vag-blocks."
+
+[[formula]]
+id = 40
+form = "linear"
+ka = 25.5
+kb = 0.1
+offset = -400
+unit = "A"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 41
+form = "linear"
+ka = 255
+kb = 1
+unit = "Ah"
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 42
+form = "linear"
+ka = 25.5
+kb = 0.1
+offset = -400
+unit = "kW"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 43
+form = "linear"
+ka = 25.5
+kb = 0.1
+unit = "V"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 44
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
+reason = "Sources disagree: the two numbers as hours:minutes (blafusel, kw1281test, klinekwp1281lib); two characters (nefmoto-list)."
+
+[[formula]]
+id = 45
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
+reason = "Sources disagree: 0.001*a*b (blafusel, kw1281test); 0.1*a*b (klinekwp1281lib; nefmoto-list with the unit '/100')."
+
+[[formula]]
+id = 46
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
+reason = "Sources disagree: (a*b - 3200)*0.0027 (blafusel, nefmoto-list); (256*a + b - 32768)*0.00275 (kw1281test, klinekwp1281lib). Degrees of crank angle."
+
+[[formula]]
+id = 47
+form = "ab"
+center = 128
+scale = 1
+unit = "ms"
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 48
+form = "linear"
+ka = 255
+kb = 1
+unit = ""
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 49
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib", "vag-blocks"]
+reason = "Sources disagree: a*b/40 (blafusel, kw1281test, klinekwp1281lib, vag-blocks); a*b/4 (nefmoto-list). Unit mg/h, or mg/stroke in vag-blocks."
+
+[[formula]]
+id = 50
+form = "ratio"
+center = 128
+scale = 100
+unit = "mbar"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 51
+form = "ab"
+center = 128
+scale = 0.00392156863
+unit = ""
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+note = "Unit left out: mg/h in blafusel, nefmoto-list, kw1281test and klinekwp1281lib, mg/stroke in vag-blocks."
+
+[[formula]]
+id = 52
+form = "ab"
+center = 50
+scale = 0.02
+unit = "Nm"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 53
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
+reason = "Sources disagree: (b-128)*1.4222 + 0.006*a g/s (blafusel, nefmoto-list, kw1281test); ((b-128)*256 + a)/180 (klinekwp1281lib)."
+
+[[formula]]
+id = 54
+form = "word"
+scale = 1
+unit = ""
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+
+[[formula]]
+id = 55
+form = "ab"
+scale = 0.005
+unit = "s"
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib", "vag-blocks"]
+
+[[formula]]
+id = 56
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
+reason = "Sources disagree: 256*a + b (blafusel, nefmoto-list, kw1281test); a different expression in klinekwp1281lib. A workshop code."
+
+[[formula]]
+id = 57
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
+reason = "Sources disagree: 256*a + b + 65536 (blafusel, nefmoto-list, kw1281test); a different expression in klinekwp1281lib. A workshop code."
+
+[[formula]]
+id = 58
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
+reason = "Sources disagree: 1.0225*b, or 1.0225*(256-b) when b > 128 (blafusel, nefmoto-list); 1.023 * b as a signed byte (kw1281test, klinekwp1281lib). Per second."
+
+[[formula]]
+id = 59
+form = "word"
+scale = 0.000030517578125
+unit = ""
+decimals = 3
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 60
+form = "word"
+scale = 0.01
+unit = "s"
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 61
+form = "ratio"
+center = 128
+scale = 1
+unit = ""
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 62
+form = "ab"
+scale = 0.256
+unit = "s"
+decimals = 1
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 63
+form = "ascii"
+sources = ["kw1281test", "blafusel", "nefmoto-list"]
+note = "blafusel, nefmoto-list and kw1281test put a question mark after the two characters."
+
+[[formula]]
+id = 64
+form = "linear"
+ka = 1
+kb = 1
+unit = "Ohm"
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 65
+form = "ab"
+center = 127
+scale = 0.01
+unit = "mm"
+decimals = 2
+sources = ["kw1281test", "blafusel", "nefmoto-list", "klinekwp1281lib"]
+
+[[formula]]
+id = 66
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
+reason = "Sources disagree: a*b/511.12 V (blafusel, nefmoto-list, kw1281test); a*b/512 (klinekwp1281lib)."
+
+[[formula]]
+id = 67
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
+reason = "Sources disagree: 2.5*(256*a + b) deg unsigned (blafusel, nefmoto-list); signed (kw1281test, klinekwp1281lib)."
+
+[[formula]]
+id = 68
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
+reason = "Sources disagree: (256*a + b)/7.365 deg/s unsigned (blafusel, nefmoto-list); 0.1358 * the signed word (kw1281test, klinekwp1281lib)."
+
+[[formula]]
+id = 69
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
+reason = "Sources disagree: (256*a + b)*0.3254 bar unsigned (blafusel, nefmoto-list); 0.3255 * the signed word (kw1281test, klinekwp1281lib)."
+
+[[formula]]
+id = 70
+form = "raw"
+sources = ["blafusel", "nefmoto-list", "kw1281test", "klinekwp1281lib"]
+reason = "Sources disagree: (256*a + b)*0.192 m/s^2 unsigned (blafusel, nefmoto-list); signed (kw1281test, klinekwp1281lib)."
+
+[[formula]]
+id = 71
+form = "ab"
+scale = 1
+unit = "cm"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 72
+form = "raw"
+sources = ["kw1281test", "klinekwp1281lib"]
+reason = "kw1281test and klinekwp1281lib agree on (255*a + b*(211 - a))/4080 V, which none of this file's forms can express."
+
+[[formula]]
+id = 73
+form = "ab"
+scale = 0.01
+unit = "Ohm"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 74
+form = "ab"
+scale = 0.1
+unit = "months"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 75
+form = "word"
+scale = 1
+unit = ""
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 76
+form = "linear"
+ka = 255
+kb = 1
+unit = "kOhm"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 77
+form = "linear"
+ka = 0.0625
+kb = 0.0147058824
+unit = "V"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 78
+form = "linear"
+ka = 0
+kb = 1.819
+signed_b = true
+unit = "/s"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 79
+form = "linear"
+ka = 0
+kb = 1
+unit = ""
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 80
+form = "word"
+scale = 0.01
+unit = "kOhm"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 81
+form = "raw"
+sources = ["kw1281test", "klinekwp1281lib", "vag-blocks"]
+reason = "Sources disagree: 0.04375 * the signed word, deg (kw1281test, klinekwp1281lib); 112*a + 0.436*b (vag-blocks, marked 'check formula')."
+
+[[formula]]
+id = 82
+form = "word"
+signed = true
+scale = 0.00981
+unit = "m/s^2"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 83
+form = "word"
+signed = true
+scale = 0.01
+unit = "bar"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 84
+form = "word"
+signed = true
+scale = 0.0973
+unit = "m/s^2"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 85
+form = "word"
+signed = true
+scale = 0.002865
+unit = "deg/s"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 86
+form = "ab"
+scale = 0.1
+unit = "A"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 87
+form = "ab"
+center = 128
+scale = 0.1
+unit = "deg/s"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 88
+form = "ab"
+scale = 0.01
+unit = "kOhm"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 89
+form = "word"
+scale = 1
+unit = "h"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 90
+form = "ab"
+scale = 0.1
+unit = "kg"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 91
+form = "ab"
+center = 128
+scale = 0.1
+unit = "deg"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 92
+form = "ab"
+scale = 1
+unit = "km"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 93
+form = "ab"
+center = 128
+scale = 0.001
+unit = "Nm"
+decimals = 3
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 94
+form = "raw"
+sources = ["kw1281test", "klinekwp1281lib", "vag-blocks"]
+reason = "Sources disagree: a*(b-128)*0.1 Nm (kw1281test, klinekwp1281lib); a*(b/50 - 1) (vag-blocks, marked 'check formula')."
+
+[[formula]]
+id = 96
+form = "ab"
+scale = 0.1
+unit = "mbar"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 97
+form = "linear"
+ka = -5
+kb = 5
+unit = "°C"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 98
+form = "ab"
+scale = 0.1
+unit = "/km"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 99
+form = "word"
+signed = true
+scale = 1
+unit = ""
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 100
+form = "ab"
+scale = 0.1
+unit = "bar"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 101
+form = "ab"
+scale = 0.001
+unit = "l/mm"
+decimals = 3
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 102
+form = "ab"
+scale = 0.1
+unit = "mm"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 103
+form = "linear"
+ka = 1
+kb = 0.05
+unit = "V"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 104
+form = "ab"
+center = 128
+scale = 0.2
+unit = "ml"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 105
+form = "ab"
+center = 128
+scale = 0.01
+unit = "m"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 106
+form = "ab"
+center = 128
+scale = 0.1
+unit = "km/h"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 107
+form = "bytes"
+base = 16
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 112
+form = "ab"
+center = 128
+scale = 0.001
+unit = "deg"
+decimals = 3
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 113
+form = "ab"
+center = 128
+scale = 0.01
+unit = ""
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 114
+form = "ab"
+center = 128
+scale = 1
+unit = "m"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 115
+form = "word"
+signed = true
+scale = 1
+unit = "W"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 116
+form = "word"
+signed = true
+scale = 1
+unit = "rpm"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 117
+form = "ab"
+center = 64
+scale = 0.01
+unit = "°C"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 119
+form = "ab"
+scale = 0.01
+unit = "%"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 120
+form = "ab"
+scale = 1.41
+unit = "deg"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 121
+form = "word"
+high = "b"
+scale = 0.5
+unit = ""
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 122
+form = "word"
+high = "b"
+center = 32768
+scale = 0.01
+unit = ""
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 124
+form = "ab"
+scale = 0.1
+unit = "mA"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 125
+form = "linear"
+ka = 1
+kb = -1
+unit = "dB"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 126
+form = "ab"
+scale = 0.1
+unit = ""
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 127
+form = "raw"
+sources = ["kw1281test", "klinekwp1281lib"]
+reason = "kw1281test and klinekwp1281lib both show a date packed into the bits of a and b, which none of this file's forms can express."
+
+[[formula]]
+id = 128
+form = "ab"
+scale = 1
+unit = "rpm"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 129
+form = "ab"
+scale = 0.00390625
+unit = "%"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 130
+form = "ab"
+scale = 0.000390625
+unit = "A"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 131
+form = "ab"
+scale = 0.5
+offset = -30
+unit = "deg"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 132
+form = "ab"
+scale = 0.5
+unit = "deg"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 133
+form = "ab"
+scale = 0.00390625
+unit = "V"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 134
+form = "ab"
+scale = 1
+unit = "km/h"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 135
+form = "ab"
+scale = 1
+unit = ""
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 137
+form = "ab"
+scale = 0.01
+unit = "ms"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 138
+form = "ab"
+scale = 0.001
+unit = "V"
+decimals = 3
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 142
+form = "ascii"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 143
+form = "ab"
+center = 128
+scale = 0.01
+unit = "deg KW"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 144
+form = "ab"
+scale = 0.01
+unit = "l/h"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 145
+form = "ab"
+scale = 0.01
+unit = ""
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 146
+form = "ab"
+center = 128
+scale = 0.0001
+offset = 1
+unit = ""
+decimals = 3
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 148
+form = "ab"
+center = 128
+scale = 0.25
+unit = ""
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 149
+form = "ab"
+center = 100
+scale = 0.1
+unit = "°C"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 150
+form = "word"
+high = "b"
+scale = 0.00555555556
+unit = "g/s"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 151
+form = "ab"
+center = 128
+scale = 0.01
+unit = "deg KW"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 152
+form = "ab"
+scale = 0.025
+unit = "mg/h"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 153
+form = "ab"
+center = 128
+scale = 0.00392156863
+unit = "mg/h"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 154
+form = "ab"
+scale = 1
+unit = "deg"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 155
+form = "ab"
+scale = 0.01
+offset = -90
+unit = "deg"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 156
+form = "word"
+scale = 1
+unit = "cm"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 157
+form = "word"
+signed = true
+scale = 1
+unit = "cm"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 158
+form = "word"
+scale = 0.01
+unit = "km/h"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 159
+form = "word"
+high = "b"
+center = 32512
+scale = 0.1
+unit = "°C"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 161
+form = "bytes"
+base = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 162
+form = "ab"
+scale = 0.448
+unit = "deg"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 163
+form = "time"
+unit = "h:min"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 164
+form = "raw"
+sources = ["kw1281test", "klinekwp1281lib"]
+reason = "kw1281test and klinekwp1281lib agree on b %, less 100 when b is 101 to 200, which none of this file's forms can express."
+
+[[formula]]
+id = 165
+form = "word"
+high = "b"
+center = 32768
+scale = 1
+unit = "mA"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 166
+form = "word"
+signed = true
+scale = 2.5
+unit = "deg/s"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 167
+form = "ab"
+scale = 0.001
+unit = "mOhm"
+decimals = 3
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 168
+form = "word"
+scale = 0.01
+unit = "%"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 169
+form = "ab"
+scale = 1
+offset = 200
+unit = "mV"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 170
+form = "ab"
+scale = 0.000390625
+unit = "g"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 171
+form = "ab"
+scale = 0.000390625
+unit = "g"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 172
+form = "ab"
+scale = 1
+unit = "mg/km"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 173
+form = "ab"
+scale = 0.1
+unit = "mg/s"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 174
+form = "ab"
+scale = 0.01
+unit = "km"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 175
+form = "ab"
+scale = 0.005
+unit = "bar"
+decimals = 2
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 176
+form = "ab"
+scale = 0.1
+unit = "ppm"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 177
+form = "word"
+center = 32768
+scale = 1
+unit = "Nm"
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 178
+form = "word"
+center = 32768
+scale = 0.117647059
+unit = "deg/s"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 179
+form = "word"
+scale = 10
+unit = ""
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 180
+form = "ab"
+scale = 0.00390625
+unit = "kg/h"
+decimals = 1
+sources = ["kw1281test", "klinekwp1281lib"]
+
+[[formula]]
+id = 181
+form = "ab"
+scale = 0.001
+unit = "mg/s"
+decimals = 3
+sources = ["kw1281test", "klinekwp1281lib"]
