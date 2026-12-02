@@ -1,0 +1,46 @@
+# Architecture
+
+## Layers (ADR-0004)
+
+| Layer | Files | Knows about |
+|---|---|---|
+| CLI | `cli.py` | Commands, output, the log file |
+| Decoding | `obd.py`, `pids.py`, `data/*.toml` | SAE J1979 services and scaling; nothing about adapters |
+| Guard | `safety.py` | Which services and adapter commands may be sent (ADR-0002) |
+| Link | `link.py`, `elm327.py`, `isotp.py` | How a request becomes frames and frames become one message per ECU |
+| Transport | `transport/` | Moving text lines to and from the adapter |
+
+`ObdLink.query(service, data)` is the only way decoding reaches a car. It checks the guard, then the link
+sends the request and returns `{can_id: message}` for every ECU that answered.
+
+## The ELM327 session
+
+Start-up (in `Elm327Link.__init__`): `ATZ` (reset; the reply carries the version), `ATE0` (no echo), `ATL0`,
+`ATS1` (spaces), `ATH1` (headers: show which ECU sent each frame), `ATSP0` (find the protocol automatically).
+
+The first OBD request (`0100`) makes the adapter search for the protocol; `ATDPN` then reports it. Protocols
+6-9 (ISO 15765-4 CAN) are handled; the others raise `NotSupportedYet` (status F1).
+
+Each answer line is one CAN frame: `7E8 06 41 0C 1A F8 00 00 00` (11-bit id) or
+`18 DA F1 10 06 41 ...` (29-bit id). `isotp.reassemble` groups frames by id and rebuilds each message from
+the single/first/consecutive frame bytes, dropping padding. `NO DATA` means no ECU answered; other error
+lines raise `LinkError`.
+
+## Services used
+
+| Command | Requests | Notes |
+|---|---|---|
+| `info` | `ATI`/`AT@1`/`ATRV`/`ATDPN`, `09 02` | VIN per ECU |
+| `pids` | `01 00/20/40...`, `09 00` | Follows the "next range supported" bit |
+| `live`, `log` | `01 xx` per chosen PID | Default PIDs: rpm, speed, coolant, load, module voltage, if supported |
+| `dtc` | `01 01`, `03`, `07`, `0A`, `02 00 00`, `02 xx 00` | MIL and count; stored, pending, permanent; freeze frame 0 |
+
+## Parameter data format
+
+See ADR-0004 and the header of `data/sae_j1979_service01.toml`. Value = big-endian unsigned integer of
+`bytes` bytes from `start`, times `scale`, plus `offset`. `kind = "raw"` shows hex (bit fields).
+
+## Transcripts (ADR-0006)
+
+`{"description", "source", "exchanges": [{"cmd", "lines"}]}`. The fake replays each command's answers in
+order, repeating the last. `--record` writes this format with the VIN redacted.

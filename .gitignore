@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+# Recordings and logs from real cars never go in the repo unredacted.
+*.jsonl
+recordings/

@@ -1,0 +1,35 @@
+# obd2tool
+
+Read README.md, then docs/status.md, docs/vehicles.md and ADR-0002 (read-only) before changing anything.
+ADR-0004 explains the layers and the data file format.
+
+## Rules
+- **Read-only.** Every request goes through `src/obd2tool/safety.py`. Never add a service or adapter command to
+  its allowlists, or another path to the adapter, without a new ADR and the owner's OK; each list change
+  updates `tests/test_safety.py`. Clearing codes, coding, adaptations and flashing need the owner's explicit
+  OK each time, engine off, with the change printed first. Nothing writes or runs active tests while the
+  vehicle is moving.
+- **Never:** disable or remove emissions controls (EGR, DPF, catalyst, NOx/SCR, monitors) on any vehicle;
+  circumvent immobilizers, keys or security access.
+- **Don't invent facts about the vehicles.** Read them from the car or a cited source, mark them verified or
+  unverified in docs/vehicles.md, or ask the owner. Synthetic fixtures say so in their `source`.
+- **The repo is public.** No VINs, logs, location, the owner's email, home hostnames or credentials in
+  commits. Recordings are committed only VIN-redacted (`--record` does it) and after a person has read them.
+  Logs live in `~/.local/share/obd2tool/`.
+- **Push each tested commit without asking** (the owner, 2026-12-02): `make test` must pass first.
+- Don't install toolchains on the host. Everything runs through the `Makefile` (container); the adapter goes
+  in with `--device`.
+- The owner's `~/truck_computer` repo switches relays on a real truck: don't change it from here. Firmware
+  reuse goes through this repo's data files (ADR-0004).
+- PID scaling changes in `data/*.toml` update `tests/test_pids.py`; a format change is a new ADR (the C
+  generator depends on it).
+- Open-source code: check the license, pin the version, keep attribution, record it in ADR-0005 or a new
+  ADR. No GPL code in the package (ADR-0003).
+- Decisions are talked through with the owner, written as Proposed, Accepted once the owner agrees. Never
+  rewrite an accepted ADR except its Status. Behaviour changes update the matching doc in the same commit
+  (configuration.md, operations.md, status.md) and new ADRs get a row in docs/adr/README.md.
+
+## Battle Station
+No long-running containers. The `obd2tool-dev` image is only run one-shot (`docker run --rm` from the
+Makefile), so it needs no labels. If a service is ever added (an app backend, say), label it per
+`~/battle_station/docs/registering-apps.md`.

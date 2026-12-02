@@ -1,0 +1,18 @@
+# Vehicles
+
+Only facts from the owner, from the car or from a cited source. Everything else is marked **unverified**
+or **unknown**. Update this page with what `info` and `pids` show at each car (no VINs: the page is public).
+
+| Vehicle | Known (source) | Unverified / unknown | OBD-II with the vLinker FS |
+|---|---|---|---|
+| 1987 Ford Bronco II, manual | Ford EEC-IV, no OBD-II port; currently doesn't start (fuel pressure good, likely no spark) (owner) | | No. EEC-IV has its own self-test connector that flashes codes; a later, separate feature |
+| 2009 Audi Q7 (4L) | Factory immobilizer (owner) | Engine and options unknown: read from the car (VIN via `info`, door label). Protocol: unverified (expected ISO 15765-4 CAN if US-market MY2008+; check with `info`). Which modules use KWP2000 over VW TP2.0 vs UDS: unknown | Generic OBD-II expected; verify on 2026-12-03 or later |
+| 2011 Audi | | Model unknown: ask the owner | Probably; verify |
+| 2013 VW Jetta TDI | Diesel (owner) | Engine code, protocol per module: unverified | Generic OBD-II expected; verify |
+| 2022 Ram 2500 | Has a security gateway (owner) | Engine unknown: ask the owner | Generic OBD-II reads expected; deeper access needs an authorized gateway unlock |
+
+## Readings log
+
+| Date | Vehicle | Protocol (`info`) | ECUs answering | Notes |
+|---|---|---|---|---|
+| | | | | (none yet) |

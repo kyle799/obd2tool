@@ -1,0 +1,29 @@
+# Everything runs in a container (ADR-0001). Nothing is installed on the host.
+IMAGE    ?= obd2tool-dev
+DEVICE   ?= $(firstword $(wildcard /dev/serial/by-id/*))
+DATA_DIR ?= $(HOME)/.local/share/obd2tool
+ARGS     ?= info
+DOCKER_RUN = docker run --rm -v $(CURDIR):/work:Z -w /work
+
+.PHONY: build test run shell ports
+
+build:
+	docker build -q -t $(IMAGE) . >/dev/null
+
+test: build
+	$(DOCKER_RUN) $(IMAGE) python -m pytest -q
+
+# make run ARGS="dtc"   (DEVICE=/dev/ttyUSB0 to pick another adapter)
+run: build
+	@test -n "$(DEVICE)" || { echo "No adapter found in /dev/serial/by-id/. Plug it in, or set DEVICE=."; exit 1; }
+	@mkdir -p $(DATA_DIR)
+	$(DOCKER_RUN) -it --device $(realpath $(DEVICE)):/dev/obd \
+	  --group-add $(shell stat -c %g $(realpath $(DEVICE))) --user $(shell id -u):$(shell id -g) \
+	  -v $(DATA_DIR):/data:Z -e OBD2TOOL_DATA_DIR=/data -e OBD2TOOL_PORT=/dev/obd \
+	  $(IMAGE) python -m obd2tool $(ARGS)
+
+shell: build
+	$(DOCKER_RUN) -it $(IMAGE) bash
+
+ports:
+	@ls -l /dev/serial/by-id/ 2>/dev/null || echo "No USB serial devices."

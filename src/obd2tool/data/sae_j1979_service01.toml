@@ -1,0 +1,309 @@
+# Standard OBD-II service 01 (and 02, freeze frame) parameters.
+#
+# Source: SAE J1979 / ISO 15031-5 scaling, as tabulated at
+# https://en.wikipedia.org/wiki/OBD-II_PIDs. These are the standard's
+# definitions, not facts about any particular vehicle: which of them a car supports is read from the
+# car (`obd2tool pids`).
+#
+# Format (ADR-0004), kept simple enough to generate C tables from for the ESP32 firmware:
+#   pid          the PID byte
+#   name         unique snake_case id, used on the command line and in logs
+#   description  for people
+#   start        first data byte after the PID (default 0, i.e. "A")
+#   bytes        how many data bytes, read as one big-endian unsigned integer (1, 2 or 4)
+#   scale/offset value = raw * scale + offset
+#   unit         printed after the value
+#   decimals     digits shown after the point (default: from scale)
+#   kind         "linear" (default) or "raw" (shown as hex; bit fields not decoded yet)
+
+[[pid]]
+pid = 0x01
+name = "monitor_status"
+description = "Monitor status since DTCs cleared (MIL, DTC count, readiness)"
+bytes = 4
+kind = "raw"
+
+[[pid]]
+pid = 0x03
+name = "fuel_system_status"
+description = "Fuel system status"
+bytes = 2
+kind = "raw"
+
+[[pid]]
+pid = 0x04
+name = "engine_load"
+description = "Calculated engine load"
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+
+[[pid]]
+pid = 0x05
+name = "coolant_temp"
+description = "Engine coolant temperature"
+bytes = 1
+offset = -40
+unit = "°C"
+
+[[pid]]
+pid = 0x06
+name = "stft_bank1"
+description = "Short term fuel trim, bank 1"
+bytes = 1
+scale = 0.78125
+offset = -100
+unit = "%"
+
+[[pid]]
+pid = 0x07
+name = "ltft_bank1"
+description = "Long term fuel trim, bank 1"
+bytes = 1
+scale = 0.78125
+offset = -100
+unit = "%"
+
+[[pid]]
+pid = 0x08
+name = "stft_bank2"
+description = "Short term fuel trim, bank 2"
+bytes = 1
+scale = 0.78125
+offset = -100
+unit = "%"
+
+[[pid]]
+pid = 0x09
+name = "ltft_bank2"
+description = "Long term fuel trim, bank 2"
+bytes = 1
+scale = 0.78125
+offset = -100
+unit = "%"
+
+[[pid]]
+pid = 0x0A
+name = "fuel_pressure"
+description = "Fuel pressure (gauge)"
+bytes = 1
+scale = 3
+unit = "kPa"
+
+[[pid]]
+pid = 0x0B
+name = "intake_map"
+description = "Intake manifold absolute pressure"
+bytes = 1
+unit = "kPa"
+
+[[pid]]
+pid = 0x0C
+name = "engine_rpm"
+description = "Engine speed"
+bytes = 2
+scale = 0.25
+unit = "rpm"
+decimals = 0
+
+[[pid]]
+pid = 0x0D
+name = "vehicle_speed"
+description = "Vehicle speed"
+bytes = 1
+unit = "km/h"
+
+[[pid]]
+pid = 0x0E
+name = "timing_advance"
+description = "Timing advance (before TDC)"
+bytes = 1
+scale = 0.5
+offset = -64
+unit = "°"
+
+[[pid]]
+pid = 0x0F
+name = "intake_air_temp"
+description = "Intake air temperature"
+bytes = 1
+offset = -40
+unit = "°C"
+
+[[pid]]
+pid = 0x10
+name = "maf_rate"
+description = "Mass air flow rate"
+bytes = 2
+scale = 0.01
+unit = "g/s"
+
+[[pid]]
+pid = 0x11
+name = "throttle_position"
+description = "Throttle position"
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+
+[[pid]]
+pid = 0x1C
+name = "obd_standard"
+description = "OBD standards this vehicle conforms to"
+bytes = 1
+kind = "raw"
+
+[[pid]]
+pid = 0x1F
+name = "run_time"
+description = "Run time since engine start"
+bytes = 2
+unit = "s"
+
+[[pid]]
+pid = 0x21
+name = "distance_with_mil"
+description = "Distance traveled with MIL on"
+bytes = 2
+unit = "km"
+
+[[pid]]
+pid = 0x22
+name = "fuel_rail_pressure_rel"
+description = "Fuel rail pressure (relative to manifold vacuum)"
+bytes = 2
+scale = 0.079
+unit = "kPa"
+
+[[pid]]
+pid = 0x23
+name = "fuel_rail_pressure"
+description = "Fuel rail gauge pressure (diesel, or gasoline direct injection)"
+bytes = 2
+scale = 10
+unit = "kPa"
+
+[[pid]]
+pid = 0x2C
+name = "commanded_egr"
+description = "Commanded EGR"
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+
+[[pid]]
+pid = 0x2F
+name = "fuel_level"
+description = "Fuel tank level input"
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+
+[[pid]]
+pid = 0x31
+name = "distance_since_clear"
+description = "Distance traveled since codes cleared"
+bytes = 2
+unit = "km"
+
+[[pid]]
+pid = 0x33
+name = "baro_pressure"
+description = "Absolute barometric pressure"
+bytes = 1
+unit = "kPa"
+
+[[pid]]
+pid = 0x42
+name = "module_voltage"
+description = "Control module voltage"
+bytes = 2
+scale = 0.001
+unit = "V"
+decimals = 2
+
+[[pid]]
+pid = 0x43
+name = "absolute_load"
+description = "Absolute load value"
+bytes = 2
+scale = 0.39215686274509803
+unit = "%"
+
+[[pid]]
+pid = 0x44
+name = "commanded_lambda"
+description = "Commanded air-fuel equivalence ratio (lambda)"
+bytes = 2
+scale = 0.000030517578125
+unit = ""
+
+[[pid]]
+pid = 0x45
+name = "relative_throttle"
+description = "Relative throttle position"
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+
+[[pid]]
+pid = 0x46
+name = "ambient_air_temp"
+description = "Ambient air temperature"
+bytes = 1
+offset = -40
+unit = "°C"
+
+[[pid]]
+pid = 0x49
+name = "accel_pedal_d"
+description = "Accelerator pedal position D"
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+
+[[pid]]
+pid = 0x4C
+name = "commanded_throttle"
+description = "Commanded throttle actuator"
+bytes = 1
+scale = 0.39215686274509803
+unit = "%"
+
+[[pid]]
+pid = 0x4D
+name = "time_with_mil"
+description = "Time run with MIL on"
+bytes = 2
+unit = "min"
+
+[[pid]]
+pid = 0x4E
+name = "time_since_clear"
+description = "Time since trouble codes cleared"
+bytes = 2
+unit = "min"
+
+[[pid]]
+pid = 0x5C
+name = "oil_temp"
+description = "Engine oil temperature"
+bytes = 1
+offset = -40
+unit = "°C"
+
+[[pid]]
+pid = 0x5E
+name = "fuel_rate"
+description = "Engine fuel rate"
+bytes = 2
+scale = 0.05
+unit = "L/h"
+
+[[pid]]
+pid = 0xA6
+name = "odometer"
+description = "Odometer"
+bytes = 4
+scale = 0.1
+unit = "km"

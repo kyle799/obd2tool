@@ -1,0 +1,74 @@
+# obd2tool: read-only OBD-II diagnostics over an ELM327 adapter
+
+- **Library** (`src/obd2tool`): talks to a car through an ELM327-compatible adapter, reassembles CAN (ISO-TP)
+  answers per ECU and decodes the standard SAE J1979 services. It only reads ([ADR-0002](docs/adr/0002-read-only-by-default.md)).
+- **CLI** (`obd2tool`): `info`, `pids`, `live`, `dtc`, `log`, `ports`.
+- **Parameter definitions as data** (`src/obd2tool/data/*.toml`), simple enough to generate C tables from for
+  ESP32 firmware later ([ADR-0004](docs/adr/0004-layers-and-data-definitions.md)).
+- **Tests without a car**: a fake ELM327 replays recorded or synthetic sessions; VINs are redacted
+  ([ADR-0006](docs/adr/0006-tests-replay-redacted-transcripts.md)).
+- Runs in a container; nothing is installed on the host ([ADR-0001](docs/adr/0001-python-library-and-cli.md)).
+
+```
+ CLI (cli.py) ──> decoding (obd.py, pids.py + data/*.toml)
+                        │ ObdLink.query(service, data)   <- read-only guard (safety.py)
+                        v
+                 link: Elm327Link (elm327.py, isotp.py)    [later: raw CAN link, ESP32]
+                        │ AT commands / hex lines
+                        v
+                 transport: serial port | fake (replay) | recorder
+                        │ USB
+                        v
+                 ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
+```
+
+Status (2026-12-02): the library, CLI and 80 tests pass against a synthetic CAN session. Nothing has run on a
+car yet: the adapter arrives 2026-12-03. Only CAN protocols are handled. Manufacturer (Audi/VW, Ram)
+module diagnostics are not started. See [docs/status.md](docs/status.md).
+
+## Where to go
+
+| Want to | Go |
+|---|---|
+| Run the tests | `make test` |
+| Read a car | [docs/operations.md](docs/operations.md), then `make run ARGS="info"` |
+| See what's known about each vehicle | [docs/vehicles.md](docs/vehicles.md) |
+| Add or fix a PID definition | `src/obd2tool/data/sae_j1979_service01.toml` (format in [ADR-0004](docs/adr/0004-layers-and-data-definitions.md)) |
+| Know what may be sent to a car | [ADR-0002](docs/adr/0002-read-only-by-default.md), `src/obd2tool/safety.py` |
+| See what's open | [docs/status.md](docs/status.md) |
+
+## Documentation
+
+| Doc | What's in it |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | Layers, the ELM327 session, data flow, the data file format |
+| [docs/configuration.md](docs/configuration.md) | Environment variables, CLI options, Makefile variables |
+| [docs/operations.md](docs/operations.md) | Runbook at the car; troubleshooting table |
+| [docs/security.md](docs/security.md) | What the tool may send, privacy (VINs, logs), known weaknesses |
+| [docs/status.md](docs/status.md) | Where things stand, findings F1..., next steps |
+| [docs/vehicles.md](docs/vehicles.md) | The vehicles, what's verified and what isn't |
+| [docs/adr/](docs/adr/README.md) | Decisions |
+
+## Layout
+
+```
+Dockerfile, Makefile        dev/run image and the only way to run things (no host installs)
+pyproject.toml              package metadata; pyserial pinned
+src/obd2tool/
+  cli.py                    the commands
+  obd.py                    SAE J1979 services: supported PIDs, values, DTCs, freeze frame, VIN
+  pids.py                   loads data/*.toml, decodes values
+  data/sae_j1979_service01.toml   standard PID scaling
+  safety.py                 read-only allowlists (ADR-0002)
+  link.py                   ObdLink: the interface decoding uses
+  elm327.py                 ObdLink over an ELM327 (AT session, line parsing, protocols)
+  isotp.py                  ISO-TP reassembly per sender
+  logfile.py                JSONL logs under ~/.local/share/obd2tool/logs
+  transport/serial_port.py  USB serial, baud probing
+  transport/fake.py         replays a transcript
+  transport/recorder.py     records a transcript, VIN redacted
+tests/                      pytest; fixtures/ holds transcripts and make_synthetic.py
+docs/                       see Documentation
+```
+
+License: MIT ([LICENSE](LICENSE)).

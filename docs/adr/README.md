@@ -1,0 +1,30 @@
+# Architecture Decision Records
+
+One file per decision, numbered `NNNN-short-slug.md`. An accepted ADR is not rewritten except to change its
+**Status** (Accepted -> Superseded by ADR-NNNN, Amended by ...). A new decision is a new file. A change that
+contradicts an Accepted ADR is raised with the owner first; if it goes ahead, it's a new ADR that supersedes
+the old one.
+
+Decisions are talked through with the owner, written as **Proposed**, and marked **Accepted** once the owner
+agrees.
+
+Template:
+
+```
+# ADR-NNNN: Title
+Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superseded by ADR-NNNN
+
+## Context
+## Options considered      (optional)
+## Decision
+## Consequences
+```
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](0001-python-library-and-cli.md) | A Python library plus a CLI, MIT licensed, run in a container | Accepted |
+| [0002](0002-read-only-by-default.md) | Read-only by default, enforced by allowlists | Proposed |
+| [0003](0003-own-elm327-layer.md) | Our own ELM327 layer; python-OBD as a reference only | Accepted |
+| [0004](0004-layers-and-data-definitions.md) | Transport, link and decoding layers; parameter definitions as TOML data | Proposed |
+| [0005](0005-open-source-survey.md) | Open-source projects: what we use, with their licenses | Proposed |
+| [0006](0006-tests-replay-redacted-transcripts.md) | Tests replay ELM327 transcripts; fixtures are synthetic or VIN-redacted | Proposed |

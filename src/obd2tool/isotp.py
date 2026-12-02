@@ -1,0 +1,53 @@
+"""ISO 15765-2 (ISO-TP) reassembly of received CAN frames into one message per sender.
+
+Used by the ELM327 link (headers on, so each frame is shown) and, later, by a raw CAN link.
+"""
+
+from dataclasses import dataclass
+
+from obd2tool.errors import LinkError
+
+
+@dataclass(frozen=True)
+class Frame:
+    can_id: int
+    data: bytes
+
+
+def reassemble(frames: list[Frame]) -> dict[int, bytes]:
+    """Group frames by CAN id and reassemble each sender's message. Frames of one sender must be in
+    the order received. Padding after the declared length is dropped."""
+    by_id: dict[int, list[Frame]] = {}
+    for f in frames:
+        by_id.setdefault(f.can_id, []).append(f)
+    return {can_id: _one(can_id, fs) for can_id, fs in by_id.items()}
+
+
+def _one(can_id: int, frames: list[Frame]) -> bytes:
+    first = frames[0].data
+    if not first:
+        raise LinkError(f"Empty CAN frame from 0x{can_id:X}")
+    kind = first[0] >> 4
+    if kind == 0:  # single frame
+        length = first[0] & 0x0F
+        if length == 0 or length > len(first) - 1:
+            raise LinkError(f"Bad single frame from 0x{can_id:X}: {first.hex(' ')}")
+        if len(frames) > 1:
+            raise LinkError(f"0x{can_id:X} sent more than one single frame")
+        return bytes(first[1 : 1 + length])
+    if kind == 1:  # first frame
+        length = ((first[0] & 0x0F) << 8) | first[1]
+        out = bytearray(first[2:])
+        expected_seq = 1
+        for f in frames[1:]:
+            if not f.data or f.data[0] >> 4 != 2:
+                raise LinkError(f"Expected a consecutive frame from 0x{can_id:X}: {f.data.hex(' ')}")
+            seq = f.data[0] & 0x0F
+            if seq != expected_seq:
+                raise LinkError(f"0x{can_id:X}: frame sequence {seq}, expected {expected_seq}")
+            expected_seq = (expected_seq + 1) & 0x0F
+            out += f.data[1:]
+        if len(out) < length:
+            raise LinkError(f"0x{can_id:X}: message cut short ({len(out)} of {length} bytes)")
+        return bytes(out[:length])
+    raise LinkError(f"Unexpected frame type from 0x{can_id:X}: {first.hex(' ')}")
