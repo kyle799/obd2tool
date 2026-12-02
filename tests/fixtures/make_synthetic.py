@@ -65,6 +65,7 @@ ex: list[tuple[str, list[str]]] = [
     ("0104", frames("7E8", b"\x41\x04\x33")),
     ("0142", frames("7E8", b"\x41\x42\x36\xB0")),
     ("0101", frames("7E8", b"\x41\x01\x81\x07\x65\x04") + frames("7E9", b"\x41\x01\x00\x00\x00\x00")),
+    ("0103", frames("7E8", b"\x41\x03\x02\x00")),
     ("03", frames("7E8", b"\x43\x01\x01\x33") + frames("7E9", b"\x43\x00")),
     ("07", frames("7E8", b"\x47\x00") + frames("7E9", b"\x47\x00")),
     ("0A", frames("7E8", b"\x4A\x01\x01\x33")),

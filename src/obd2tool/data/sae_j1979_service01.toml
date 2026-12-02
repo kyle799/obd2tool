@@ -14,21 +14,104 @@
 #   scale/offset value = raw * scale + offset
 #   unit         printed after the value
 #   decimals     digits shown after the point (default: from scale)
-#   kind         "linear" (default) or "raw" (shown as hex; bit fields not decoded yet)
+#   kind         "linear" (default), "raw" (shown as hex) or "bits" (bit fields, below)
+#
+# Bit fields (ADR-0017). A "bits" entry has no scale; it lists `layouts`, and each [layout.NAME] has
+# `fields`. The `bytes` of the entry are read as one big-endian unsigned integer, as for "linear", and
+# bit 0 is its least significant bit. For a 4-byte parameter A B C D: A7..A0 = 31..24, B7..B0 = 23..16,
+# C7..C0 = 15..8, D7..D0 = 7..0. Per field:
+#   name         unique within the PID
+#   description  for people
+#   bit, width   value = (raw >> bit) & ((1 << width) - 1); width defaults to 1
+#   enum         name of an [enum.NAME] table (number = "text"); a number not in the table is shown as
+#                the number. Without `enum` the field is a plain number.
+#   present_bit  the field exists only when this bit is 1 (a "supported" bit)
+#   when_bit, when_value   the field applies only when bit `when_bit` equals `when_value` (default 1)
+# Bits no field names (reserved ones) are not shown; the raw bytes are still in the logs.
+
+# --- PID 01 and 41: monitor status. Bit layout from the "Service 01 PID 01" and "Service 01 PID 41"
+# sections of https://en.wikipedia.org/wiki/OBD-II_PIDs (SAE J1979). In byte B and in byte D a 0 means
+# the test is complete; B3 picks the meaning of C and D. Not defined here, so never shown: B7 (reserved)
+# and, for compression ignition, C2/D2 and C4/D4 (reserved). The source says C4/D4 for spark ignition
+# was once listed as A/C refrigerant and is now the gasoline particulate filter.
+
+[enum.off_on]
+0 = "off"
+1 = "on"
+
+[enum.ignition]
+0 = "spark"
+1 = "compression"
+
+# obd.readiness() takes every field with this enum as a monitor.
+[enum.monitor]
+0 = "complete"
+1 = "not complete"
+
+[layout.mil]
+fields = [
+  { name = "mil", description = "Malfunction indicator lamp", bit = 31, enum = "off_on" },
+  { name = "dtc_count", description = "Confirmed emissions-related DTCs", bit = 24, width = 7 },
+]
+
+[layout.readiness]
+fields = [
+  { name = "ignition", description = "Ignition type", bit = 19, enum = "ignition" },
+  { name = "misfire", description = "Misfire", bit = 20, present_bit = 16, enum = "monitor" },
+  { name = "fuel_system", description = "Fuel system", bit = 21, present_bit = 17, enum = "monitor" },
+  { name = "components", description = "Components", bit = 22, present_bit = 18, enum = "monitor" },
+  # spark ignition (B3 = 0)
+  { name = "catalyst", description = "Catalyst", bit = 0, present_bit = 8, when_bit = 19, when_value = 0, enum = "monitor" },
+  { name = "heated_catalyst", description = "Heated catalyst", bit = 1, present_bit = 9, when_bit = 19, when_value = 0, enum = "monitor" },
+  { name = "evaporative_system", description = "Evaporative system", bit = 2, present_bit = 10, when_bit = 19, when_value = 0, enum = "monitor" },
+  { name = "secondary_air", description = "Secondary air system", bit = 3, present_bit = 11, when_bit = 19, when_value = 0, enum = "monitor" },
+  { name = "gasoline_particulate_filter", description = "Gasoline particulate filter", bit = 4, present_bit = 12, when_bit = 19, when_value = 0, enum = "monitor" },
+  { name = "oxygen_sensor", description = "Oxygen sensor", bit = 5, present_bit = 13, when_bit = 19, when_value = 0, enum = "monitor" },
+  { name = "oxygen_sensor_heater", description = "Oxygen sensor heater", bit = 6, present_bit = 14, when_bit = 19, when_value = 0, enum = "monitor" },
+  # compression ignition (B3 = 1)
+  { name = "nmhc_catalyst", description = "NMHC catalyst", bit = 0, present_bit = 8, when_bit = 19, enum = "monitor" },
+  { name = "nox_scr", description = "NOx/SCR monitor", bit = 1, present_bit = 9, when_bit = 19, enum = "monitor" },
+  { name = "boost_pressure", description = "Boost pressure", bit = 3, present_bit = 11, when_bit = 19, enum = "monitor" },
+  { name = "exhaust_gas_sensor", description = "Exhaust gas sensor", bit = 5, present_bit = 13, when_bit = 19, enum = "monitor" },
+  { name = "pm_filter", description = "PM filter monitoring", bit = 6, present_bit = 14, when_bit = 19, enum = "monitor" },
+  # both
+  { name = "egr_vvt", description = "EGR and/or VVT system", bit = 7, present_bit = 15, enum = "monitor" },
+]
+
+# --- PID 03: fuel system status, one byte per fuel system. Values from the "Service 01 PID 03" section
+# of the same article, which calls any other value invalid (shown here as the number). It says the second
+# byte describes a second fuel system if there is one, and not how a missing one reads, so its 0 is
+# shown as tabulated ("engine off").
+
+[enum.fuel_system]
+0 = "engine off"
+1 = "open loop (engine not warm enough)"
+2 = "closed loop (oxygen sensor feedback)"
+4 = "open loop (engine load, or fuel cut on deceleration)"
+8 = "open loop (system failure)"
+16 = "closed loop (fault in the feedback system)"
+
+[layout.fuel_system]
+fields = [
+  { name = "fuel_system_1", description = "Fuel system 1", bit = 8, width = 8, enum = "fuel_system" },
+  { name = "fuel_system_2", description = "Fuel system 2", bit = 0, width = 8, enum = "fuel_system" },
+]
 
 [[pid]]
 pid = 0x01
 name = "monitor_status"
 description = "Monitor status since DTCs cleared (MIL, DTC count, readiness)"
 bytes = 4
-kind = "raw"
+kind = "bits"
+layouts = ["mil", "readiness"]
 
 [[pid]]
 pid = 0x03
 name = "fuel_system_status"
 description = "Fuel system status"
 bytes = 2
-kind = "raw"
+kind = "bits"
+layouts = ["fuel_system"]
 
 [[pid]]
 pid = 0x04
@@ -212,6 +295,15 @@ name = "baro_pressure"
 description = "Absolute barometric pressure"
 bytes = 1
 unit = "kPa"
+
+# Same layout as PID 01 for bytes B, C and D; the source says byte A is always zero, so it is not decoded.
+[[pid]]
+pid = 0x41
+name = "monitor_status_drive_cycle"
+description = "Monitor status this drive cycle (readiness)"
+bytes = 4
+kind = "bits"
+layouts = ["readiness"]
 
 [[pid]]
 pid = 0x42

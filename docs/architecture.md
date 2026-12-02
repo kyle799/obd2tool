@@ -53,8 +53,22 @@ ADR-0009); the runner doesn't. Everyday changes (W1) don't use plans (ADR-0011):
 
 ## Parameter data format
 
-See ADR-0004 and the header of `data/sae_j1979_service01.toml`. Value = big-endian unsigned integer of
-`bytes` bytes from `start`, times `scale`, plus `offset`. `kind = "raw"` shows hex (bit fields).
+See ADR-0004, ADR-0017 and the header of `data/sae_j1979_service01.toml`. Value = big-endian unsigned
+integer of `bytes` bytes from `start`, times `scale`, plus `offset`. `kind = "raw"` shows hex.
+
+`kind = "bits"` (ADR-0017) splits the same integer into fields instead: the entry names `layouts`, each
+`[layout.NAME]` lists `fields`, and bit 0 is the least significant bit.
+
+| Field key | Meaning |
+|---|---|
+| `name`, `description` | Id within the PID; text for people |
+| `bit`, `width` | `(raw >> bit) & ((1 << width) - 1)`; `width` defaults to 1 |
+| `enum` | Name of an `[enum.NAME]` table, number = text; an unlisted number is shown as the number |
+| `present_bit` | The field exists only when this bit is 1 |
+| `when_bit`, `when_value` | The field applies only when that bit equals `when_value` (default 1) |
+
+PID 01, 41 (readiness monitors) and 03 (fuel system status) use it. `obd.readiness()` takes the fields with
+`enum = "monitor"` as the monitors that `dtc` and `clear-codes` print.
 
 ## Transcripts (ADR-0006)
 

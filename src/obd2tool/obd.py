@@ -15,7 +15,7 @@ NEGATIVE = 0x7F
 @dataclass(frozen=True)
 class Reading:
     definition: PidDef
-    value: float | str | None
+    value: float | str | dict | None
     raw: bytes
 
     def text(self) -> str:
@@ -91,6 +91,34 @@ class MonitorStatus:
 def monitor_status(link: ObdLink) -> dict[int, MonitorStatus]:
     answers = _positive(link.query(0x01, b"\x01"), 0x01, b"\x01")
     return {ecu: MonitorStatus(bool(d[0] & 0x80), d[0] & 0x7F) for ecu, d in answers.items() if d}
+
+
+@dataclass(frozen=True)
+class Readiness:
+    """PID 01 (since codes were cleared) or 41 (this drive cycle) of one ECU. `monitors` holds the
+    supported ones as (name, description, complete); `ignition` and `monitors` are None when the answer
+    is too short to decode. `mil_on` and `dtc_count` only mean something for PID 01."""
+
+    mil_on: bool
+    dtc_count: int
+    ignition: str | None
+    monitors: list[tuple[str, str, bool]] | None
+
+
+def readiness(link: ObdLink, catalog: Catalog, pid: int = 0x01) -> dict[int, Readiness]:
+    """Readiness monitors per ECU, decoded with the bit fields of the data file (ADR-0017)."""
+    definition = catalog.by_pid[pid][0]
+    result = {}
+    for ecu, data in _positive(link.query(0x01, bytes([pid])), 0x01, bytes([pid])).items():
+        if not data:
+            continue
+        fields = definition.decode_fields(data)
+        ignition = monitors = None
+        if fields is not None:
+            ignition = next((str(f.label(v)) for f, v in fields if f.name == "ignition"), None)
+            monitors = [(f.name, f.description, v == 0) for f, v in fields if f.enum == "monitor"]
+        result[ecu] = Readiness(bool(data[0] & 0x80), data[0] & 0x7F, ignition, monitors)
+    return result
 
 
 def freeze_frame(link: ObdLink, catalog: Catalog) -> dict[int, tuple[str | None, list[Reading]]]:
