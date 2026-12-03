@@ -7,6 +7,7 @@ import pytest
 
 from obd2tool import cli, discovery, kwp, sim, uds
 from obd2tool.elm327 import Elm327Link
+from obd2tool.isotp import Frame
 from obd2tool.link import Target
 from obd2tool.tp20 import Tp20, split
 
@@ -169,3 +170,47 @@ def test_scan_with_an_answer_id_offset():
     assert found == [Target(0x742, 0x4C2)]
     assert uds.text(uds.read_did(link, found[0], 0xF187)) == "SIMOFFSET"
     assert discovery.scan_uds11(link, range(0x100, 0x104), rx_offset=-0x280) == []   # would be below 0
+
+
+class ScriptedLink:
+    """Answers raw frames from a script, as the Q7 did on 2026-12-03 (recording q7-tp20-scan5)."""
+
+    def __init__(self, script):
+        self.script = list(script)
+        self.sent = []
+
+    def _raw_frames(self, send_id, rx_filter, frame, timeout_ms):
+        self.sent.append((frame.hex(" ").upper(), timeout_ms))
+        lines = self.script.pop(0) if self.script else []
+        return [Frame(int(ln[:3], 16), bytes.fromhex(ln[4:])) for ln in lines]
+
+
+Q7_ESP_IDENT = [
+    ["203 00 D0 00 03 90 07 01"],
+    ["300 A1 0F 8A FF 4A FF"],
+    ["300 B1", "300 10 80 03 7F 1A 78"],                 # ACK, then "response pending"
+    ["300 21 80 24 5A 9B 34 4C 30", "300 22 39 31 30 35 31 37 42", "300 23 20 20 30 30 31 30 03",
+     "300 24 01 84 11 00 00 0E 2C", "300 25 7A B6 45 53 50 20 41", "300 16 4C 4C 52"],  # all in our ACK's answer
+    [], [],
+]
+
+
+def test_tp20_frames_after_a_pending_answer_are_kept():
+    link = ScriptedLink(Q7_ESP_IDENT)
+    with Tp20(link, 0x03) as ch:
+        assert ch.timeout_ms == 70  # T1 0x8A = 100 ms
+        answer = ch.request(bytes.fromhex("1A9B"))
+    assert answer[:2] == bytes.fromhex("5A9B") and b"ESP ALLR" in answer
+    assert [f for f, _ in link.sent][3:5] == ["B1", "B7"]
+
+
+def test_tp20_repeated_last_frame_is_acked_again():
+    script = [["203 00 D0 00 03 90 07 01"], ["300 A1 0F 8A FF 4A FF"],
+              ["300 B1", "300 10 00 03 5A 9B 41"],
+              ["300 10 00 03 5A 9B 41"],                  # our ACK was late: the module repeats its frame
+              ["300 B2", "300 11 00 03 5A 9B 42"], [], [], []]
+    link = ScriptedLink(script)
+    with Tp20(link, 0x03) as ch:
+        assert ch.request(bytes.fromhex("1A9B")) == bytes.fromhex("5A9B41")
+        assert ch.request(bytes.fromhex("1A9B")) == bytes.fromhex("5A9B42")
+    assert [f for f, _ in link.sent][2:] == ["10 00 02 1A 9B", "B1", "11 00 02 1A 9B", "B1", "B2", "A8"]

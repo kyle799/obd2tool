@@ -66,6 +66,17 @@ def split(message: bytes, block_size: int) -> list[bytes]:
 SETUP_MS = 40
 
 
+def timing_ms(byte: int) -> float:
+    """A TP2.0 timing parameter: the top two bits pick the unit (0.1, 1, 10 or 100 ms), the rest count."""
+    return (byte & 0x3F) * (0.1, 1.0, 10.0, 100.0)[byte >> 6]
+
+
+def data_wait_ms(ack_timeout_ms: float) -> int:
+    """How long the adapter listens after a frame. The adapter answers only after this much silence, so an
+    ACK leaves about this late: stay well inside the module's ACK timeout (T1), but never under 40 ms."""
+    return max(40, min(150, int(ack_timeout_ms * 0.7)))
+
+
 @dataclass
 class Channel:
     dest: int
@@ -85,6 +96,7 @@ class Tp20:
         self._tx_seq = 0
         self._rx_seq = 0
         self._last = 0.0
+        self._backlog: list[Frame] = []  # frames that arrived after the end of the last message
 
     def _send(self, send_id: int, rx_filter: str, frame: bytes, timeout_ms: int | None = None) -> list[Frame]:
         check_frame(frame, send_id)
@@ -109,6 +121,8 @@ class Tp20:
         if a1 is None or len(a1) < 6:
             raise LinkError(f"TP2.0: no parameters answer from 0x{self.dest:02X}")
         self.channel = Channel(self.dest, tx, max(1, min(a1[1], 0x0F)))
+        self.timeout_ms = data_wait_ms(timing_ms(a1[2]))
+        self._backlog = []
         self._tx_seq = self._rx_seq = 0
         return self
 
@@ -152,7 +166,8 @@ class Tp20:
         data = bytearray()
         length: int | None = None
         polls = 0
-        pending = list(frames)
+        pending = self._backlog + list(frames)
+        self._backlog = []
         while True:
             while pending:
                 f = pending.pop(0).data
@@ -168,7 +183,10 @@ class Tp20:
                     raise LinkError(f"TP2.0: unexpected frame {f.hex(' ')}")
                 seq = f[0] & 0x0F
                 if seq == (self._rx_seq - 1) & 0x0F and (data or length is None):
-                    continue  # the module repeated a frame because our ACK was late
+                    # The module repeated a frame because our ACK was late: ACK it again, use it once.
+                    if not kind & 0x2:
+                        pending += self._send(self.channel.tx, f"{TESTER_RX:03X}", bytes([0xB0 | self._rx_seq]))
+                    continue
                 if seq != self._rx_seq:
                     raise LinkError(f"TP2.0: sequence {seq}, expected {self._rx_seq}")
                 self._rx_seq = (self._rx_seq + 1) & 0x0F
@@ -184,6 +202,7 @@ class Tp20:
                 if last:
                     if len(data) < length:
                         raise LinkError(f"TP2.0: message cut short ({len(data)} of {length} bytes)")
+                    self._backlog = pending  # the next message may have started in the same answer
                     return bytes(data[:length])
             polls += 1
             if polls > self.polls:
