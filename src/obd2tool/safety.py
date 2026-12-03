@@ -53,6 +53,7 @@ READ_ONLY_AT = {
     "M0",     # memory off: a protocol found by the search is not saved to the adapter's EEPROM
     "CAF0",   # CAN auto formatting off (raw frames, for VW TP2.0)
     "CRA",    # reset the receive filter
+    "V0", "V1",  # variable frame length off (the default) / on: frames go out with their own length
     "FCSM0", "FCSM1",  # flow control: automatic, or the header and data set below
 }
 

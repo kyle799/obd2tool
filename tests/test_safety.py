@@ -55,7 +55,7 @@ def test_only_read_services_were_sent_during_a_full_session(link, fake, catalog)
 
 
 @pytest.mark.parametrize("cmd", ["ATSH7E0", "AT SH 18 DA 10 F1", "ATCRA7E8", "ATCRA 7XX", "ATCRA18DAF1XX", "ATCRA",
-                                 "ATFCSH7E0", "ATFCSD300000", "ATFCSM1", "ATFCSM0", "ATST19", "ATCAF0", "ATM0"])
+                                 "ATFCSH7E0", "ATFCSD300000", "ATFCSM1", "ATFCSM0", "ATST19", "ATCAF0", "ATM0", "ATV1", "ATV0"])
 def test_addressing_commands_allowed(cmd):
     safety.check_at_command(cmd)
 

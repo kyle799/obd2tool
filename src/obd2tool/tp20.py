@@ -61,6 +61,11 @@ def split(message: bytes, block_size: int) -> list[bytes]:
     return out
 
 
+# The wait during channel setup. A module repeats its setup answer about every 20 ms and gives up after
+# ten repeats (Q7, 2026-12-03), so the parameters request has to leave well inside 200 ms.
+SETUP_MS = 40
+
+
 @dataclass
 class Channel:
     dest: int
@@ -71,7 +76,7 @@ class Channel:
 class Tp20:
     """One TP2.0 channel to one module. Use as a context manager; `request` sends a KWP2000 read."""
 
-    def __init__(self, link, dest: int, timeout_ms: int = 100, polls: int = 10):
+    def __init__(self, link, dest: int, timeout_ms: int = 40, polls: int = 40):
         self.link = link
         self.dest = dest
         self.timeout_ms = timeout_ms
@@ -81,15 +86,15 @@ class Tp20:
         self._rx_seq = 0
         self._last = 0.0
 
-    def _send(self, send_id: int, rx_filter: str, frame: bytes) -> list[Frame]:
+    def _send(self, send_id: int, rx_filter: str, frame: bytes, timeout_ms: int | None = None) -> list[Frame]:
         check_frame(frame, send_id)
-        frames = self.link._raw_frames(send_id, rx_filter, frame, self.timeout_ms)
+        frames = self.link._raw_frames(send_id, rx_filter, frame, timeout_ms or self.timeout_ms)
         self._last = time.monotonic()
         return frames
 
     def open(self) -> "Tp20":
         setup = bytes([self.dest, 0xC0, 0x00, 0x10, 0x00, 0x03, 0x01])
-        answer = [f for f in self._send(SETUP_ID, f"{SETUP_ID + self.dest:03X}", setup) if f.data]
+        answer = [f for f in self._send(SETUP_ID, f"{SETUP_ID + self.dest:03X}", setup, SETUP_MS) if f.data]
         if not answer:
             raise LinkError(f"TP2.0: no module answered at address 0x{self.dest:02X}")
         d = answer[0].data
@@ -99,7 +104,7 @@ class Tp20:
         tx = d[4] | ((d[5] & 0x0F) << 8)
         if rx != TESTER_RX or d[3] >> 4 or d[5] >> 4:
             raise LinkError(f"TP2.0: unexpected channel ids from 0x{self.dest:02X}: {d.hex(' ')}")
-        params = self._send(tx, f"{TESTER_RX:03X}", PARAMS)
+        params = self._send(tx, f"{TESTER_RX:03X}", PARAMS, SETUP_MS)
         a1 = next((f.data for f in params if f.data[:1] == b"\xa1"), None)
         if a1 is None or len(a1) < 6:
             raise LinkError(f"TP2.0: no parameters answer from 0x{self.dest:02X}")
@@ -162,6 +167,8 @@ class Tp20:
                 if kind > 0x3:
                     raise LinkError(f"TP2.0: unexpected frame {f.hex(' ')}")
                 seq = f[0] & 0x0F
+                if seq == (self._rx_seq - 1) & 0x0F and (data or length is None):
+                    continue  # the module repeated a frame because our ACK was late
                 if seq != self._rx_seq:
                     raise LinkError(f"TP2.0: sequence {seq}, expected {self._rx_seq}")
                 self._rx_seq = (self._rx_seq + 1) & 0x0F

@@ -45,3 +45,4 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0021](0021-discovery-sweeps.md) | Discovery sweeps: everything one module answers, in one saved file | Accepted |
 | [0022](0022-local-profile-overlay-and-block-field-names.md) | Findings go to a local file first, laid over the profile; names for measuring block fields | Accepted; amends ADR-0019 |
 | [0023](0023-supported-field-flags-for-multi-field-pids.md) | Supported-field flags for multi-field PIDs; the diesel and aftertreatment PIDs | Accepted |
+| [0024](0024-variable-frame-length-for-tp20.md) | Variable frame length (ATV1) and adapter timing for VW TP2.0 | Accepted |

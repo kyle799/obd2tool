@@ -50,11 +50,15 @@
 - Diesel and aftertreatment PIDs (2026-12-02, ADR-0023): 61-63, 69, 6B, 6D, 70, 71, 73-79, 7A-7C, 83, 85, 88,
   8B, 9B, A1, A4 decode from data, honouring the ECU's supported-field flags; `live`/`log --pids diesel`.
   Synthetic data only.
+- First car run (2026-12-03, 2009 Audi Q7, vLinker FS, laptop with Fedora and SELinux enforcing; reads only):
+  `info` and `baseline` work (two OBD ECUs, 7E8 and 7E9; supported PIDs, codes, freeze frame, readiness).
+  The UDS scan of 7E0-7E7 found no module. The TP2.0 scan found 27 modules after ADR-0024; 12 gave
+  their identification. Recordings and snapshots are on the laptop, outside the repo.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 534 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 536 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -77,6 +81,7 @@
 | F20 | Low | `--vehicle NAME` (also on `blocks`) is not checked against the connected car: the wrong name prints the wrong meaning | Bind a profile to the vehicle by the VIN hash the approvals use, kept outside the repo |
 | F23 | Low | Local findings exist on one machine until moved into the repo by hand; a local row wins over a later-corrected packaged row | Move rows after each visit (docs/vehicles.md); `profile show` marks which is which |
 | F24 | Medium | The diesel PID layouts rest on Wikipedia and the OBDb signal set (both CC BY-SA; only facts used); PID 70's scaling and PID 7C's byte positions are uncertain in Wikipedia and follow OBDb; 6B wide-range sensors are not decoded. Which PIDs the Ram and the Jetta list is unknown. OBDb asks products shipping its data to contact the project | First diesel run: `pids`, then `live --pids diesel`; compare boost and exhaust temperature with something known. Owner: decide whether to contact OBDb |
+| F25 | High | TP2.0 on the Q7 is not reliable yet: some modules fail with a sequence error or a closed channel (timing of acknowledgements through the adapter), several refuse `1A 9B`, and addresses 01 and 02 do not answer | Tune from the recordings; try another identification read where `1A 9B` is refused |
 | F21 | Low | The register lists one ECU twice when it appears in both snapshot kinds (`7E8` from `ecus`, `7E0/7E8` from `modules`) | Merge them for 11-bit OBD ids once seen on a car |
 | F22 | Medium | Measuring block formulas (ADR-0020) are a community table published for KWP1281, never checked on a car; 17 ids are decoded from the majority of sources and marked on screen (the owner, 2026-12-02), among them air mass (49), injection quantity (39) and mass flow (25, 53); 7 stay raw (32, 37, 45, 46, 72, 127, 164); fields have a value and unit but no name. Ids 71-181 come from one MIT source that cross-checked a GPL one | First run on the Q7: check 3 known values; settle the marked ids from the car. Ids 71-181 from the one MIT source: accepted by the owner 2026-12-02 |
 | F10 | Low | Decided (ADR-0010): a module that refuses a read gets KWP `10 89` and one retry. Whether the Q7's modules need it is unverified | See on the Q7 |

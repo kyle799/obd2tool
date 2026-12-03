@@ -123,7 +123,7 @@ class Elm327Link(ObdLink):
             return
         header = "ATSH18DB33F1" if self.protocol in ("7", "9") else "ATSH7DF"
         for key, cmd in (("caf", "ATCAF1"), ("fcsm", "ATFCSM0"), ("cra", "ATCRA"), ("sh", header),
-                         ("st", "ATST32")):
+                         ("st", "ATST32"), ("at", "ATAT1"), ("v", "ATV0")):
             if key in self._settings:
                 self._set(key, cmd)
         self._settings.clear()
@@ -139,6 +139,8 @@ class Elm327Link(ObdLink):
         self._connect()
         width = 8 if tx > 0x7FF else 3
         self._set("caf", "ATCAF1")
+        if "v" in self._settings:
+            self._set("v", "ATV0")
         self._set("sh", f"ATSH{tx:0{width}X}")
         self._set("cra", f"ATCRA{rx_filter}")
         self._set("fcsh", f"ATFCSH{tx:0{width}X}")
@@ -153,6 +155,11 @@ class Elm327Link(ObdLink):
         before the timeout. Only tp20.py calls this, after its own guard (tests/test_safety.py)."""
         self._connect()
         self._set("caf", "ATCAF0")
+        # Adaptive timing off: after fast OBD answers the adapter waits less than ATST allows, and a
+        # module reached through the gateway answers later than that (Q7, 2026-12-03: no answer).
+        self._set("at", "ATAT0")
+        # Frames at their own length: TP2.0 modules ignore a setup frame padded to 8 bytes.
+        self._set("v", "ATV1")
         self._set("sh", f"ATSH{send_id:03X}")
         self._set("cra", f"ATCRA{rx_filter}")
         self._timeout(timeout_ms)
