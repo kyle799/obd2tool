@@ -16,6 +16,8 @@
 | `--replay FILE` | none | Use a transcript instead of an adapter |
 | `--sim` | off | Practice: the built-in made-up car (`sim.practice_car()`) instead of an adapter, new on every run. The data directory becomes its `sim` subfolder (approvals, run logs, snapshots, logs, provenance register, local findings files), and the first line on stderr says it is the simulator. Not with `--replay` or `--port` (exit 2) |
 | `--record FILE` | none | Record the session to FILE, VIN redacted |
+| `--can INTERFACE` | none | The raw CAN link (ADR-0028): a SocketCAN interface (`can0`) instead of an ELM327 adapter. With `--sim`: the practice car on a simulated bus (any name, e.g. `sim`). Not with `--replay`, `--port` or `--record` (exit 2). The bit rate is set on the interface, outside the tool |
+| `--can-29bit` | off | With `--can`: OBD-II broadcasts on 29-bit ids (18DB33F1) instead of 7DF |
 | `baseline [--label NAME] [--uds11/--uds29/--tp20 RANGE]` | OBD ids only | `info`, `ecus --save`, `pids`, `dtc`, `modules --save` in one run; the snapshots go into the provenance register under NAME. Reads only |
 | `dtc` | - | MIL, stored/pending/permanent codes, freeze frame 0, readiness monitors per ECU (PID 01, ADR-0017) |
 | `modules --uds11 RANGE` | 7E0-7E7 when no option is given | 11-bit UDS request ids to try, hex, e.g. `700-7FF` |
@@ -66,6 +68,15 @@
 | `live/log --pids diesel` | - | Preset (ADR-0023): the diesel and aftertreatment PIDs the car lists as supported, out of 5C, 5E, 61-63, 69, 6B, 6D, 70, 71, 73-79, 7A-7C, 83, 85, 88, 8B, 9B, A1, A4. Can be mixed with others (`diesel,engine_rpm`). A value the ECU flags as absent reads `not supported`; a NOx sensor with no result reads `no data`. Exit 2 when the car lists none of them. Several of these answers are multi-frame, so a poll of the whole preset takes longer than the default five |
 | `live/log --interval S` | 1.0 | Seconds between polls |
 | `live/log --count N` | 0 (until Ctrl-C) | Number of polls |
+| `log --format jsonl\|truck` | `jsonl` | `truck`: raw answers as `O,unix,uptime_ms,ecu,pid,data` lines of the truck_computer log, in `logs/<time>-obd.csv` (ADR-0027) |
+| `telemetry decode FILE` | - | Offline: decode the `O` lines of a truck_computer log with the data file; other line types are skipped |
+| `gen-c [--out FILE]` | standard output | Offline: the C header with the PID tables, bit fields and decoder for firmware (ADR-0027) |
+| `bus record [--seconds S] [--out FILE]` | 10 s; `captures/<time>-<interface>.log` in the data directory | Needs `--can`. Writes the bus traffic as a candump log; opens the bus listen-only and never sends (ADR-0029) |
+| `bus summary FILE` | - | Offline: per id the count, period, length and which bits ever changed |
+| `bus diff BEFORE AFTER` | - | Offline: ids, byte values and changing bits only the second capture has |
+| `bus decode FILE --defs NAME\|FILE [--all]` | the last value of each signal | Offline: signal values from a definitions file (a packaged name, or a path to a `.toml`) |
+| `bus start-check FILE --defs NAME\|FILE` | - | Offline: the start conditions against the last values in the capture. Exit 0 only if every one holds; 1 otherwise, also when a signal is missing or no condition is defined |
+| `bus defs [NAME]`, `bus check` | - | Offline: list or show the packaged definitions (every row with its source); validate them all (exit 1 if one is bad) |
 
 ## Makefile variables
 
@@ -75,3 +86,5 @@
 | `ARGS` | `info` | Arguments to `obd2tool` for `make run`; for `make profile`, what follows `profile` (`list`, `show NAME`, `name-field ...`; no adapter). For `make sim` (practice, no adapter): `baseline --label practice --uds11 700-7FF --tp20 01-7F` when not given |
 | `DATA_DIR` | `~/.local/share/obd2tool` | Mounted at `/data` for logs and snapshots (`run`, `sim`, `compare`, `provenance`, `profile`); `make sim` writes only to its `sim` subfolder. Paths the tool prints start with `/data` |
 | `IMAGE` | `obd2tool-dev` | Image name |
+| `OUT` | `build/obd2tool_pids.h` | Where `make gen-c` writes the header (a path inside the repo folder; `build/` is not committed) |
+| `CAN` | `can0` | The SocketCAN interface for `make can` (runs with the host's network) |

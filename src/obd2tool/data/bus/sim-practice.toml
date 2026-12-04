@@ -1,0 +1,156 @@
+# Bus messages of the simulator's practice car. EVERYTHING HERE IS MADE UP: it models no vehicle and says
+# nothing about any real car's ids, bytes or behaviour. It exists so the format (ADR-0029), the decoder,
+# the capture tools and the start check can be tested and practised without a car.
+
+vehicle = "sim-practice"
+source = "synthetic: made up for the simulator (sim.py); models no vehicle"
+
+[[message]]
+id = 0x3C0
+name = "sim_body_status"
+bus = "sim comfort"
+length = 4
+period_ms = 100
+source = "synthetic"
+verified = false
+
+  [[message.signal]]
+  name = "window_fl_position"
+  description = "front left window, 0 closed to 100 fully open"
+  start = 0
+  width = 8
+  unit = "%"
+
+  [[message.signal]]
+  name = "interior_lamp"
+  start = 8
+  width = 1
+  values = { 0 = "off", 1 = "on" }
+
+  [[message.signal]]
+  name = "hood"
+  start = 9
+  width = 1
+  values = { 0 = "closed", 1 = "open" }
+
+  [[message.signal]]
+  name = "doors_closed"
+  start = 10
+  width = 1
+  values = { 0 = "no", 1 = "yes" }
+
+  [[message.signal]]
+  name = "cabin_setpoint"
+  description = "climate control set temperature"
+  start = 16
+  width = 8
+  scale = 0.5
+  offset = 10.0
+  unit = "°C"
+
+[[message]]
+id = 0x1A0
+name = "sim_drive_status"
+bus = "sim drive"
+length = 4
+period_ms = 20
+source = "synthetic"
+verified = false
+
+  [[message.signal]]
+  name = "gear"
+  start = 0
+  width = 3
+  values = { 0 = "P", 1 = "R", 2 = "N", 3 = "D" }
+
+  [[message.signal]]
+  name = "brake_pedal"
+  start = 3
+  width = 1
+  values = { 0 = "released", 1 = "pressed" }
+
+  [[message.signal]]
+  name = "engine_running"
+  start = 4
+  width = 1
+  values = { 0 = "no", 1 = "yes" }
+
+  # Big-endian on purpose, so both byte orders are exercised.
+  [[message.signal]]
+  name = "wheel_speed"
+  start = 16
+  width = 16
+  byte_order = "big"
+  scale = 0.01
+  unit = "km/h"
+
+[[command]]
+name = "window_fl_open"
+feature = "windows"
+id = 0x3B5
+data = "01 64"
+repeat_ms = 100
+sets = { window_fl_position = 100 }
+source = "synthetic"
+verified = false
+
+[[command]]
+name = "window_fl_close"
+feature = "windows"
+id = 0x3B5
+data = "01 00"
+repeat_ms = 100
+sets = { window_fl_position = 0 }
+source = "synthetic"
+verified = false
+
+[[command]]
+name = "interior_lamp_on"
+feature = "lighting"
+id = 0x3B6
+data = "01"
+sets = { interior_lamp = "on" }
+source = "synthetic"
+verified = false
+
+[[command]]
+name = "cabin_setpoint_21"
+feature = "climate"
+id = 0x3B7
+data = "16"
+sets = { cabin_setpoint = 21.0 }
+source = "synthetic"
+verified = false
+
+[[start_condition]]
+signal = "gear"
+equals = "P"
+why = "the car must not move when the engine starts"
+source = "synthetic"
+verified = false
+
+[[start_condition]]
+signal = "hood"
+equals = "closed"
+why = "nobody is working on the engine"
+source = "synthetic"
+verified = false
+
+[[start_condition]]
+signal = "doors_closed"
+equals = "yes"
+source = "synthetic"
+verified = false
+
+[[start_condition]]
+signal = "engine_running"
+equals = "no"
+why = "never crank a running engine"
+source = "synthetic"
+verified = false
+
+[[start_condition]]
+signal = "wheel_speed"
+max = 0.0
+source = "synthetic"
+verified = false

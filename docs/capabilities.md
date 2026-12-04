@@ -23,13 +23,13 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 |---|---|---|---|
 | Manufacturer trouble codes, read | Works on the Q7 (TP2.0) and the Ram (UDS, through the gateway), 2026-12-03 | - | Q7 engine and transmission don't open a channel (F25); Q5 and Jetta unread |
 | Manufacturer trouble codes, clear | Built (simulator): `clear-codes` | - | First car run (F15); the Ram needs the bypass cable or an authorized unlock |
-| Live telemetry to the home server | `live` and `log` work on the Q7 and Ram; no output in the server's format | Not built: C tables (F6) | Roadmap phase 11 |
-| Module discovery and communication | Works on the Q7 and Ram | Not built: raw CAN link | Roadmap phase 12 |
-| Comfort features (windows, lighting, climate) | UDS output tests built (simulator): `io-control`; VW/Audi KWP output tests not built | Not built: no bus message data or format | Output identifiers per car (F19); roadmap phase 13 |
+| Live telemetry to the home server | `live` and `log` work on the Q7 and Ram; `log --format truck` writes the server's log lines (synthetic, ADR-0027) | C tables built: `gen-c` (ADR-0027) | The board writing `O` lines and the server reading them (truck_computer) |
+| Module discovery and communication | Works on the Q7 and Ram | Raw CAN link built (simulated bus): `--can` (ADR-0028) | First hardware run (F29) |
+| Comfort features (windows, lighting, climate) | UDS output tests built (simulator): `io-control`; VW/Audi KWP output tests not built | Format, capture tools and a simulated body controller built (made-up data, ADR-0029); no real message known | Output identifiers per car (F19); captures from each car (F28) |
 | Stationary maintenance (parking brake service, ABS bleeding) | UDS `routine` built (simulator); VW/Audi basic settings not built | - | Routine identifiers and basic-settings requests from the car or a cited source; which cars have an electronic parking brake is unread; roadmap phase 14 |
 | Service interval reset | Not built | - | VW/Audi adaptation requests and the cars' channels (F17) |
 | Module configuration backup and restore | UDS: `did`, `sweep` and `write-did` built (simulator); no backup store. VW/Audi coding read and write not built | - | Roadmap phase 7; security access per module (RO-3) |
-| Remote engine start | No diagnostic service starts an engine; the readings a start depends on are not identified for any car | Not built: data, simulator model, tests. The start runs on the truck_computer board | Roadmap phase 15 |
+| Remote engine start | No diagnostic service starts an engine; the readings a start depends on are not identified for any car | Start conditions as data and `bus start-check` built (made-up data, ADR-0029). The start sequence and the start run on the truck_computer board | Each car's conditions from captures; the board's sequence (truck_computer ADR-0016) |
 
 ## Reads, analysis and infrastructure
 
@@ -67,11 +67,11 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | Session approvals, write guard, parked check, run log (W1) | Supported (simulator) | None | `approvals.py`, `safety.py`, `writes.py` | First car run |
 | Plan format, digest, confirmation check (W2) | Supported (synthetic plans; no capability registered) | None | `plan.py`, `plan FILE` | ADR-0009 accepted |
 | Write guard, runner, run log, backup store | Unsupported: not built | None to build (simulator only) | programming | Its ADR, after ADR-0009 |
-| C tables for the ESP32 | Unsupported: not built (F6) | None | generator | Roadmap phase 11 (ADR-0026) |
-| Telemetry output in the home server's format | Unsupported: not built | None | `live`, `log` | Roadmap phase 11 |
-| Raw CAN link (SocketCAN, the board) | Unsupported: not built | As the command sent over it | link | Roadmap phase 12; its ADR |
-| Bus captures and bus message definitions (normal traffic) | Unsupported: not built; no capture exists | None (offline) | data, analysis | Roadmap phase 13; format ADR after the first capture |
-| Remote start readings, sequence data and simulator model | Unsupported: not built | None | data, `sim.py` | Roadmap phase 15 |
+| C tables for the ESP32 | Supported (compiled and compared with Python in the tests): `gen-c` | None | `cgen.py` | Use in the firmware (F6) |
+| Telemetry lines of the truck_computer log (`O`) | Supported (synthetic) | None | `log --format truck`, `telemetry decode` | The board and server side (truck_computer) |
+| Raw CAN link (SocketCAN) | Supported (simulated bus only) | As the command sent over it | `--can`, `canlink.py` | First hardware run (F29) |
+| Bus captures: record (receive only), summary, diff | Supported (synthetic) | None | `bus`, `buscap.py` | First capture at a car (F28) |
+| Bus message, command and start-condition definitions; decode; start check | Supported (made-up practice file only) | None; nothing here sends a bus message | `busmsg.py`, `data/bus/` | Real definitions from captures (F30) |
 
 ## Writes (each needs its own ADR before it is built)
 

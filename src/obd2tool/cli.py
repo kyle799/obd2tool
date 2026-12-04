@@ -8,8 +8,10 @@ import sys
 import time
 
 from obd2tool import __version__, approvals, discovery, kwp, obd, plan, profiles, safety, snapshots, uds, writes
-from obd2tool import blocks, provenance, sim
+from obd2tool import blocks, buscli, cgen, provenance, sim, telemetry
 from obd2tool import sweep
+from obd2tool.canbus import SimBus, SocketCanBus
+from obd2tool.canlink import CanLink
 from obd2tool.elm327 import Elm327Link
 from obd2tool.errors import LinkError, Obd2ToolError
 from obd2tool.link import Target
@@ -37,6 +39,17 @@ def ecu_name(can_id: int) -> str:
 class Session:
     def __init__(self, args: argparse.Namespace):
         self.args = args
+        self.recorder = None
+        self.catalog = load_catalog()
+        self.saved: list = []   # snapshot files written during this run
+        if args.can:            # the raw CAN link (ADR-0028); `--sim --can sim` is the practice car on a bus
+            if args.sim:
+                car = sim.practice_car()
+                bus = SimBus(car.uds, car)
+            else:
+                bus = SocketCanBus(args.can)
+            self.link = CanLink(bus, bits29=args.can_29bit)
+            return
         if args.sim:
             transport = sim.practice_car()
         elif args.replay:
@@ -48,8 +61,6 @@ class Session:
             transport = open_serial(port, args.baud)
         self.recorder = RecordingTransport(transport) if args.record else None
         self.link = Elm327Link(self.recorder or transport)
-        self.catalog = load_catalog()
-        self.saved: list = []   # snapshot files written during this run
 
     def close(self) -> None:
         if self.recorder:
@@ -168,8 +179,55 @@ def cmd_dtc(s: Session) -> None:
     print_readiness(status)
 
 
+def _log_truck(s: Session, defs: list) -> None:
+    """`log --format truck`: the raw answers as `O` lines of the truck_computer log (ADR-0027)."""
+    path = data_dir() / "logs" / f"{time.strftime('%Y-%m-%dT%H%M%S')}-obd.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    print(f"Logging {', '.join(d.name for d in defs)} to {path} (Ctrl-C to stop)", file=sys.stderr)
+    start, n = time.monotonic(), 0
+    with path.open("a", encoding="utf-8") as f:
+        f.write(f"# obd2tool log version={__version__} format=truck\n")
+        while s.args.count == 0 or n < s.args.count:
+            for pid in dict.fromkeys(d.pid for d in defs):
+                for ecu, readings in sorted(obd.read_pid(s.link, s.catalog, pid).items()):
+                    line = telemetry.ObdLine(int(time.time()), int((time.monotonic() - start) * 1000), ecu, pid,
+                                             readings[0].raw)
+                    f.write(line.text() + "\n")
+            f.flush()
+            n += 1
+            if s.args.count == 0 or n < s.args.count:
+                time.sleep(s.args.interval)
+
+
+def cmd_gen_c(args: argparse.Namespace) -> int:
+    text = cgen.generate()
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as f:
+            f.write(text)
+        print(f"Wrote {args.out} (data sha256 {cgen.data_digest()[:12]})", file=sys.stderr)
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+def cmd_telemetry(args: argparse.Namespace) -> int:
+    catalog = load_catalog()
+    try:
+        with open(args.file, encoding="utf-8") as f:
+            for line, name, value, unit in telemetry.decode_file(f, catalog):
+                when = "" if line.unix is None else time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(line.unix))
+                print(f"{when:20} {line.uptime_ms:>10}  {ecu_name(line.ecu)}  {name:28} "
+                      f"{catalog.by_name[name].format(value)}")
+    except (OSError, ValueError) as e:
+        print(f"obd2tool: {e}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def cmd_log(s: Session) -> None:
     defs = selected_pids(s)
+    if s.args.format == "truck":
+        return _log_truck(s, defs)
     log = JsonlLog()
     print(f"Logging {', '.join(d.name for d in defs)} to {log.path} (Ctrl-C to stop)", file=sys.stderr)
     log.write({"event": "start", "protocol": s.link.describe()["protocol"], "pids": [d.name for d in defs]})
@@ -738,6 +796,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--sim", action="store_true", help="practice: a built-in simulated car instead of an adapter; "
                    "data goes to the `sim` subfolder of the data directory")
     p.add_argument("--record", metavar="FILE", help="record the session to FILE (VIN redacted)")
+    p.add_argument("--can", metavar="INTERFACE", help="use a SocketCAN interface (can0) instead of an ELM327 "
+                   "adapter; with --sim: the practice car on a simulated bus")
+    p.add_argument("--can-29bit", action="store_true", help="with --can: OBD-II broadcasts on 29-bit ids")
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("ports", help="list USB serial devices")
     sub.add_parser("info", help="adapter, protocol, VIN")
@@ -856,6 +917,7 @@ def build_parser() -> argparse.ArgumentParser:
     pl = sub.add_parser("plan", help="check and show a plan file (offline; nothing is sent or run)")
     pl.add_argument("file")
     provenance.add_parser(sub)
+    buscli.add_parser(sub)
     sub.add_parser("dtc", help="stored, pending and permanent codes, and the freeze frame")
     for name, help_text in (("live", "chosen PIDs, refreshing"), ("log", "log chosen PIDs to a file")):
         sp = sub.add_parser(name, help=help_text)
@@ -863,6 +925,14 @@ def build_parser() -> argparse.ArgumentParser:
                         "aftertreatment PIDs the car supports")
         sp.add_argument("--interval", type=float, default=1.0, help="seconds between polls (default 1)")
         sp.add_argument("--count", type=int, default=0, help="stop after N polls (default: until Ctrl-C)")
+        if name == "log":
+            sp.add_argument("--format", choices=("jsonl", "truck"), default="jsonl",
+                            help="jsonl (default): decoded values; truck: raw `O` lines of the truck_computer log")
+    gc = sub.add_parser("gen-c", help="C header with the PID tables and a decoder, for firmware (offline)")
+    gc.add_argument("--out", metavar="FILE", help="write here instead of standard output")
+    tl = sub.add_parser("telemetry", help="decode the `O` lines of a truck_computer log file (offline)")
+    tl.add_argument("action", choices=("decode",))
+    tl.add_argument("file")
     return p
 
 
@@ -870,6 +940,10 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.sim and (args.replay or args.port):
         print("obd2tool: --sim is the built-in simulated car; it can't be combined with --replay or --port.",
+              file=sys.stderr)
+        return 2
+    if args.can and (args.replay or args.port or args.record):
+        print("obd2tool: --can is the raw CAN link; --replay, --port and --record are for the ELM327 adapter.",
               file=sys.stderr)
         return 2
     set_practice(args.sim)
@@ -892,8 +966,14 @@ def _dispatch(args: argparse.Namespace) -> int:
         return cmd_approvals(args)
     if args.command == "plan":
         return cmd_plan(args)
+    if args.command == "gen-c":
+        return cmd_gen_c(args)
+    if args.command == "telemetry":
+        return cmd_telemetry(args)
     if args.command == "provenance":
         return provenance.command(args)
+    if args.command == "bus":
+        return buscli.command(args)
     if args.command == "profile":
         return cmd_profile(args)
     session = None

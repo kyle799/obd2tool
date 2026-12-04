@@ -8,7 +8,10 @@
 | Decoding | `obd.py`, `pids.py`, `data/*.toml` | SAE J1979 services and scaling; nothing about adapters |
 | Guard | `safety.py` | Which reads and adapter commands may be sent (ADR-0002), and which requests each write capability may send under a grant (ADR-0011) |
 | Approval and changes | `approvals.py`, `writes.py` | The owner's session approvals; parked check, save, change, read back, run log |
-| Link | `link.py`, `elm327.py`, `isotp.py` | How a request becomes frames and frames become one message per ECU |
+| Link | `link.py`, `elm327.py`, `canlink.py`, `isotp.py` | How a request becomes frames and frames become one message per ECU. Two links: the ELM327 adapter, and a raw CAN bus with the tool's own ISO-TP (ADR-0028) |
+| CAN bus | `canbus.py` | Frames to and from SocketCAN or the simulated bus; nothing about what they mean |
+| Bus traffic | `buscap.py`, `busmsg.py`, `data/bus/*.toml` | Captures of normal traffic, and what messages, commands and start conditions mean (ADR-0029). Receives and decodes; never sends |
+| Firmware tables and telemetry | `cgen.py`, `telemetry.py` | The PID tables as a C header; OBD readings as lines of the truck_computer log (ADR-0027) |
 | Transport | `transport/` | Moving text lines to and from the adapter |
 
 Module reads (ADR-0008): `ObdLink.uds(target, payload)` sends one UDS request to one module (physical
@@ -16,6 +19,12 @@ addressing: `ATSH` request id, `ATCRA` answer id, flow control from the request 
 `ATFCSM1`); `uds_scan` accepts any answer matching a pattern, for discovery. VW TP2.0 (`tp20.py`) uses raw
 frames (`ATCAF0`) through `Elm327Link._raw_frames`, which only tp20.py calls. Settings are sent only when they
 change and put back to the OBD-II defaults before the next broadcast request.
+
+The raw CAN link (ADR-0028): `CanLink` implements the same private methods on a `CanBus`. It pads requests
+to 8 bytes, answers a first frame with flow control `30 00 00` on the physical id, waits for the module's
+flow control before the rest of a long request, extends the wait on "response pending" (7F xx 78) and
+drops frames left over from before a request. `canlink.py` is the only file that sends on a bus
+(`tests/test_safety.py`).
 
 `ObdLink.query(service, data)` is the only way decoding reaches a car. It checks the guard, then the link
 sends the request and returns `{can_id: message}` for every ECU that answered.

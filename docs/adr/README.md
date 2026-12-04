@@ -47,4 +47,7 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0023](0023-supported-field-flags-for-multi-field-pids.md) | Supported-field flags for multi-field PIDs; the diesel and aftertreatment PIDs | Accepted |
 | [0024](0024-variable-frame-length-for-tp20.md) | Variable frame length (ATV1) and adapter timing for VW TP2.0 | Accepted |
 | [0025](0025-uds-reads-inside-tp20.md) | UDS reads inside a VW TP2.0 channel | Accepted |
-| [0026](0026-whole-vehicle-scope.md) | The whole vehicle platform is in scope here: everything through the OBD-II port first, data and tests for what the truck_computer board will reach | Accepted |
+| [0026](0026-whole-vehicle-scope.md) | The whole vehicle platform is in scope here: everything through the OBD-II port first, data and tests for what the truck_computer board will reach | Accepted; amended by ADR-0029 (bus format decided before the first capture) |
+| [0027](0027-c-tables-and-telemetry-lines.md) | Generated C tables for firmware, and OBD readings as `O` lines of the truck_computer log | Accepted |
+| [0028](0028-raw-can-link.md) | A raw CAN link next to the ELM327 one | Accepted |
+| [0029](0029-bus-captures-messages-and-start-conditions.md) | Bus captures, bus message definitions and start conditions | Accepted |

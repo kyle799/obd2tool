@@ -31,6 +31,9 @@ and docs/roadmap.md.
 - The owner's `~/truck_computer` repo switches relays on a real truck: don't change it from here. Firmware
   reuse goes through this repo's data files (ADR-0004). Bus messages, capture analysis, simulator models and
   tests for what its board does on a vehicle's CAN bus belong here (ADR-0026).
+- On a CAN bus (`--can`), `canlink.py` is the only code that sends, under `ObdLink`'s guard (ADR-0028). Bus
+  captures and bus definitions never send, and captures never go into the repo (ADR-0029). Bus definition
+  rows follow the vehicle-facts rule: a source and verified or not; made-up rows say so.
 - PID scaling changes in `data/*.toml` update `tests/test_pids.py`; a format change is a new ADR (the C
   generator depends on it).
 - Open-source code: check the license, pin the version, keep attribution, record it in ADR-0005 or a new

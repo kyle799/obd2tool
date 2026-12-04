@@ -112,4 +112,14 @@ def test_raw_frames_only_used_by_tp20():
 
     root = Path(obd2tool.__file__).parent
     users = sorted(p.name for p in root.rglob("*.py") if "_raw_frames(" in p.read_text())
-    assert users == ["elm327.py", "tp20.py"]
+    assert users == ["canlink.py", "elm327.py", "tp20.py"]   # canlink: the raw CAN link's version (ADR-0028)
+
+
+def test_only_the_can_link_sends_on_a_bus():
+    """ADR-0028, ADR-0029: canlink.py (under ObdLink's guard) is the one place that puts a frame on a
+    CAN bus. The capture and bus-message code never sends."""
+    import obd2tool
+
+    root = Path(obd2tool.__file__).parent
+    senders = sorted(p.name for p in root.rglob("*.py") if "bus.send(" in p.read_text())
+    assert senders == ["canlink.py"]

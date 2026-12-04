@@ -68,11 +68,22 @@
   identifiers and F194 are refused by the 2022 engine (requestOutOfRange): that list is for 2013-2019. 74B
   refuses 22 and 19 (serviceNotSupported) and 10 03 (subFunctionNotSupported). Charging 13.7-14.3 V at idle;
   the cranking dip was not captured (the log started after the engine did).
+- Built 2026-12-03 for ADR-0026, synthetic data and the simulator only; nothing below has run on a car, a
+  CAN interface or the board:
+  - C tables (ADR-0027): `gen-c` writes the PID tables, bit fields and a decoder as one C99 header; the
+    tests compile it and compare every entry with the Python decoder.
+  - Telemetry lines (ADR-0027): `log --format truck` writes `O,unix,uptime_ms,ecu,pid,data` lines;
+    `telemetry decode` reads them from any truck_computer log.
+  - Raw CAN link (ADR-0028): `--can INTERFACE` runs every command over SocketCAN with the tool's own ISO-TP;
+    `--sim --can sim` is the practice car on a simulated bus, TP2.0 modules included.
+  - Bus traffic (ADR-0029): `bus record` (receive only), `summary`, `diff`, `decode`, `start-check`, `defs`,
+    `check`; the definitions format for messages, commands and start conditions; a made-up practice file
+    and a simulated body controller that applies each command's expected effect.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 542 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 597 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -86,7 +97,7 @@
 | F3 | Low | Service 06 is allowed but not decoded; PID 1C (obd_standard) is still raw. Bit-field PIDs 01, 41, 03 done 2026-12-02 (ADR-0017), unverified on a car | Read PID 01 on a car and compare with another scan tool; service 06 needs its own format |
 | F4 | Low | `make run` device access from the container (group, SELinux) untested on this host | Test with the adapter |
 | F5 | Info | Manufacturer module diagnostics (Audi/VW KWP2000-over-TP2.0, UDS; Ram behind its gateway) not started; needs addressing commands that ADR-0002 doesn't allow yet | Propose an ADR after the generic OBD-II run on the Q7 |
-| F6 | Medium | No C table generator for the ESP32 yet (ADR-0004); planned work since ADR-0026 | Roadmap phase 11 |
+| F6 | Low | The C table generator exists (ADR-0027, 2026-12-03); the header has not been compiled for the ESP32 or used by the firmware | In truck_computer: take the `make gen-c` header into the firmware build |
 | F13 | Info | ADR-0009 (plan format, now W2 only) is Proposed; `plan.py` is built and tested offline | Owner accepts or changes it before the W2 runner is designed |
 | F15 | Medium | `clear-codes` has only run on the simulator. The KWP2000 form (`14 FF 00`, answer `54 FF 00`) agrees with a TP2.0 module emulator built against real diagnostic software (domnulvlad/KWP1281-VWTP2.0_converter_ESP32, `responses.h`), but has not been sent to a car | First use on the Q7: one module with `--tp20`, then check with `module-dtc` |
 | F17 | Info | Still to build of the owner's list (2026-12-02): service resets, and the VW/Audi KWP side of coding, adaptations and output tests. Each needs an ADR, and requests from the car or a cited source | Researched 2026-12-02, see "VW/Audi KWP2000 research" below: not enough to build from. Needs a capture from the Q7 or a better source |
@@ -103,7 +114,9 @@
 | F11 | Medium | TP2.0 through an ELM327 depends on the adapter's timing (ATST, 100 ms default here); untested on hardware. Waiting answers are polled with channel tests (A3) | First run on the Q7: `modules --tp20 01-01`, then wider |
 | F12 | Low | VW module address names (01 engine, ...) aren't shown: no source was readable on 2026-12-02 | Add from a cited list, or from the car's gateway list (KWP 1A 9F, used by VAG Blocks) |
 | F9 | Info | Ram: researched 2026-12-02 (profile `ram-2500-2022`, docs/access-methods.md). Sourced but unverified on the truck: reads pass the gateway and actions are silently dropped; six module request ids; body modules answer on id - 0x280 (`modules --rx-offset`). Not found: the full module list (transmission, body, DEF), manufacturer identifiers for soot load or regen, the cable's pinout, 29-bit use, J1939 access, the platform code | First Ram session, reads only: `baseline --label ram`, `modules --uds11 740-76F --rx-offset=-280`, `modules --uds29 00-FF`, then the supported-PID list for the diesel PIDs |
-| F27 | Medium | ADR-0026 (2026-12-03) puts the whole platform in scope here. Not built: telemetry output in the home server's format, the raw CAN link, bus capture decoding and bus message data, comfort feature messages, maintenance procedures, the remote start data and simulator model | Roadmap phases 11-15; docs/capabilities.md, first table |
+| F27 | Medium | ADR-0026 scope, what is still not built: the board and home server side of the `O` line (truck_computer); real bus definitions for any car; maintenance procedures (no routine identifier known, F19); VW/Audi KWP output tests, basic settings, adaptation and coding (F17); a start sequence (the board's) | docs/capabilities.md, first table |
+| F29 | Medium | The raw CAN link (ADR-0028) has only run against the simulated bus. Untested: SocketCAN on real hardware, the container reaching the interface (`--network host`, SELinux), bit rates per car, TP2.0 timing without the adapter | First run with a USB CAN interface or the board: `make can ARGS=info` on the Q7, then `modules --tp20 01-01` |
+| F30 | Low | The bus definitions format (ADR-0029) was decided before any real capture: no multiplexed signals, counters or checksums, no CAN FD, no DBC import, no C tables for bus signals | Amend after the first captures |
 | F28 | Medium | Nothing beyond the OBD-II port is known for any car: no bus capture exists, and whether normal traffic is visible at each car's port is unverified | The truck_computer board's listen-only capture at each car; then the format ADR |
 | F8 | Low | Identity snapshots and future backups hold the VIN and are only under `$OBD2TOOL_DATA_DIR`; there is no redaction for them, so they must never be copied into the repo | Redaction when one is first needed as a fixture |
 
@@ -141,3 +154,6 @@ not tested against a car.
 5. Coding and adaptations, then active tests and service resets (F17). ADR-0009 (F13) when programming is
    near.
 6. Later, asked of the owner: the app's platform (Android phone or laptop).
+7. CAN interface or the board's transceiver arrives: F29 (`make can ARGS=info`), then a listen-only
+   `bus record` at each car's OBD port (F28: is normal traffic visible there?).
+8. In truck_computer: take the generated header (F6) and write `O` lines; the logger and dashboard read them.

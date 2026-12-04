@@ -18,7 +18,7 @@ obd2tool = "obd2tool.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-obd2tool = ["data/*.toml", "data/vehicles/*.toml"]
+obd2tool = ["data/*.toml", "data/vehicles/*.toml", "data/bus/*.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

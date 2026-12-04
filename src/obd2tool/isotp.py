@@ -1,6 +1,7 @@
-"""ISO 15765-2 (ISO-TP) reassembly of received CAN frames into one message per sender.
+"""ISO 15765-2 (ISO-TP): reassembly of received CAN frames into one message per sender, and the frames
+of a message to send.
 
-Used by the ELM327 link (headers on, so each frame is shown) and, later, by a raw CAN link.
+Used by the ELM327 link (headers on, so each frame is shown) and by the raw CAN link (canlink.py).
 """
 
 from dataclasses import dataclass
@@ -53,3 +54,39 @@ def _one(can_id: int, frames: list[Frame]) -> bytes:
             raise LinkError(f"0x{can_id:X}: message cut short ({len(out)} of {length} bytes)")
         return bytes(out[:length])
     raise LinkError(f"Unexpected frame type from 0x{can_id:X}: {first.hex(' ')}")
+
+
+def encode(payload: bytes) -> list[bytes]:
+    """The frames of one message: a single frame up to 7 bytes, else a first frame and consecutive
+    frames (sequence 1, 2, ... 15, 0, ...). Not padded. Up to 4095 bytes."""
+    if not payload or len(payload) > 0xFFF:
+        raise LinkError(f"ISO-TP message of {len(payload)} bytes can't be sent")
+    if len(payload) <= 7:
+        return [bytes([len(payload)]) + payload]
+    out = [bytes([0x10 | (len(payload) >> 8), len(payload) & 0xFF]) + payload[:6]]
+    rest, seq = payload[6:], 1
+    while rest:
+        out.append(bytes([0x20 | seq]) + rest[:7])
+        rest, seq = rest[7:], (seq + 1) & 0x0F
+    return out
+
+
+def is_pending(data: bytes) -> bool:
+    """A single frame carrying 7F xx 78: "response pending", the answer follows."""
+    return len(data) >= 4 and data[0] == 0x03 and data[1] == 0x7F and data[3] == 0x78
+
+
+def complete(frames: list[Frame]) -> bool:
+    """Whether one sender's frames, in order, already hold its whole message."""
+    frames = list(frames)
+    while frames and is_pending(frames[0].data):
+        frames = frames[1:]
+    if not frames or not frames[0].data:
+        return False
+    first = frames[0].data
+    if first[0] >> 4 == 0:
+        return True
+    if first[0] >> 4 == 1 and len(first) >= 2:
+        length = ((first[0] & 0x0F) << 8) | first[1]
+        return len(first) - 2 + sum(len(f.data) - 1 for f in frames[1:]) >= length
+    return True   # not a frame that starts a message: reassemble() reports it

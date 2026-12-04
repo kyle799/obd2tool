@@ -67,6 +67,41 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 8. Log a few minutes | `make run ARGS="log --count 120"` |
 | 9. Record a session for test fixtures | `make run ARGS="--record /data/q7-info.json info"` (lands in `~/.local/share/obd2tool/`) |
 
+## Over a CAN interface (`--can`, ADR-0028)
+
+Not yet run on hardware (status F29). Every command works as with the adapter; the guard and approvals are
+the same.
+
+| Want to | Do |
+|---|---|
+| Bring the interface up | `sudo ip link set can0 up type can bitrate 500000` (the car's bit rate; unverified per car). Add `listen-only on` for a controller that must never acknowledge or send |
+| Read the car | `make can CAN=can0 ARGS="info"`, then any command (`dtc`, `modules`, `did --tx 7E0 F187`, ...) |
+| A car that uses 29-bit OBD ids | add `--can-29bit` after the interface: `make can CAN="can0 --can-29bit" ARGS=info` |
+| Practise | `make sim ARGS="--can sim info"` (the practice car on a simulated bus) |
+
+## Bus traffic (ADR-0029)
+
+For finding out what the normal traffic on a bus means. Recording only receives. Captures stay in
+`~/.local/share/obd2tool/captures` (a bus can carry the VIN): never copy one into the repo.
+
+| Want to | Do |
+|---|---|
+| Record traffic | `make can CAN=can0 ARGS="bus record --seconds 30"` |
+| See which ids exist and which bits change | `make bus ARGS="summary /data/captures/FILE.log"` |
+| Find the message for one thing | Record once with nothing touched, once while operating it (a window switch, a lamp), then `make bus ARGS="diff /data/captures/BEFORE.log /data/captures/AFTER.log"` |
+| Write down what was found | A definitions file outside the repo (format: ADR-0029, example `src/obd2tool/data/bus/sim-practice.toml`), every row with `source` and `verified`; into the repo by hand once read through |
+| Decode a capture | `make bus ARGS="decode /data/captures/FILE.log --defs /data/bus/NAME.toml"` |
+| Check a remote start's conditions | `make bus ARGS="start-check /data/captures/FILE.log --defs /data/bus/NAME.toml"`; exit 0 only if every condition holds |
+| Practise all of it | `make sim ARGS="--can sim bus record"`, then the commands above with `--defs sim-practice` |
+
+## Telemetry and firmware tables (ADR-0027)
+
+| Want to | Do |
+|---|---|
+| Generate the C header for the board's firmware | `make gen-c` (writes `build/obd2tool_pids.h`; `OUT=` for another path inside the repo folder); the header names the data file's SHA-256 |
+| Log readings in the truck_computer log's format | `make run ARGS="log --format truck --pids diesel"` → `logs/<time>-obd.csv` |
+| Read the OBD lines of a log the board uploaded | `obd2tool telemetry decode FILE` (in `make shell`, or with the file under the data directory) |
+
 ## Recording what was found (ADR-0022)
 
 Findings go to a private file per vehicle, `~/.local/share/obd2tool/vehicles/NAME.toml` (printed as
@@ -114,6 +149,9 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 
 | Symptom | Likely cause | Do |
 |---|---|---|
+| `--can`: "Can't open CAN interface" | The interface doesn't exist or is down, or the container isn't on the host's network | `ip link show can0`; use `make can`, not `make run` |
+| `--can`: every request gets no answer | Wrong bit rate, the interface is listen-only, or nothing acknowledges frames (no other node awake) | `ip -details link show can0`; ignition on; try `bus record` to see whether any traffic arrives |
+| `bus record` writes 0 frames at the OBD port | A gateway passes only diagnostic answers to the port | Expected on gateway cars (unverified per car, status F28); normal traffic needs a tap behind the gateway |
 | Ram: a clear, test or write gets no answer, while reads work | The security gateway drops requests that ask a module to act, silently | Expected through the OBD port; needs the bypass cable or an authorized unlock (docs/access-methods.md) |
 | Ram: `modules` finds only 7E0 | Body modules answer on request id - 0x280, outside the ids the scan listens on | `modules --uds11 740-76F --rx-offset=-280` |
 | `Profile ... is not valid`, naming a file in `vehicles/` | A local findings file was edited by hand and a row is wrong | The message lists each problem with its row; fix the file, then `make profile ARGS=check` |

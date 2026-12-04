@@ -23,6 +23,14 @@
 - **Parameter definitions as data** (`src/obd2tool/data/*.toml`), simple enough to generate C tables from for
   ESP32 firmware later ([ADR-0004](docs/adr/0004-layers-and-data-definitions.md)); bit fields for readiness
   monitors and fuel system status ([ADR-0017](docs/adr/0017-bit-fields-in-parameter-data.md)).
+- **Raw CAN link** ([ADR-0028](docs/adr/0028-raw-can-link.md)): `--can can0` runs every command over a SocketCAN
+  interface instead of the adapter, with the tool's own ISO-TP, under the same guard.
+- **Telemetry and firmware tables** ([ADR-0027](docs/adr/0027-c-tables-and-telemetry-lines.md)): `gen-c` writes the PID
+  tables and a decoder as a C header; `log --format truck` and `telemetry decode` write and read OBD readings
+  as `O` lines of the truck_computer log.
+- **Bus traffic** ([ADR-0029](docs/adr/0029-bus-captures-messages-and-start-conditions.md)): `bus record` (receive
+  only), `summary`, `diff`, `decode` and `start-check`; message, command and start-condition definitions as
+  data in `src/obd2tool/data/bus/`. Only a made-up practice file so far.
 - **Tests without a car**: a fake ELM327 replays recorded or synthetic sessions; VINs are redacted
   ([ADR-0006](docs/adr/0006-tests-replay-redacted-transcripts.md)).
 - Runs in a container; nothing is installed on the host ([ADR-0001](docs/adr/0001-python-library-and-cli.md)).
@@ -31,8 +39,8 @@
  CLI (cli.py) ──> decoding (obd.py, pids.py + data/*.toml)   modules: discovery.py, uds.py, kwp.py
                         │ ObdLink.query / .uds / tp20.Tp20     <- guard (safety.py, tp20.check_frame)
                         v
-                 link: Elm327Link (elm327.py, isotp.py, tp20.py)    [later: raw CAN link, ESP32]
-                        │ AT commands / hex lines
+                 link: Elm327Link (elm327.py, isotp.py, tp20.py)  |  CanLink (canlink.py) ──> CAN bus:
+                        │ AT commands / hex lines                    SocketCAN | simulated (canbus.py)
                         v
                  transport: serial port | fake (replay) | recorder | sim (simulated modules)
                         │ USB
@@ -40,11 +48,12 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-03): 542 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-03): 597 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
-approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015). ADR-0009 (the plan format for programming) is Proposed; nothing programs. See [docs/status.md](docs/status.md).
+approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015). ADR-0009 (the plan format for programming) is Proposed; nothing programs.
+Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. See [docs/status.md](docs/status.md).
 
 ## Where to go
 
@@ -66,6 +75,11 @@ approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015
 | See or check the vehicle profiles | `make profile ARGS=list`, `ARGS="show NAME"`, `ARGS=check`; files in `src/obd2tool/data/vehicles/` |
 | Record what was found at a car (module, block field name, identifier) | `make profile ARGS='name-field NAME --tp20 01 1 1 "TEXT" --verified'`; [docs/operations.md](docs/operations.md) "Recording what was found". Findings stay in `~/.local/share/obd2tool/vehicles/` until moved by hand ([ADR-0022](docs/adr/0022-local-profile-overlay-and-block-field-names.md)) |
 | Dump everything one module answers, to study offline | `make run ARGS="sweep --tp20 01"` or `ARGS="sweep --tx 7E0"` (practice: `make sim ARGS=...`) |
+| Run a command over a CAN interface instead of the adapter | `make can CAN=can0 ARGS="info"` ([ADR-0028](docs/adr/0028-raw-can-link.md)); practice: `make sim ARGS="--can sim info"` |
+| Generate the C tables for firmware | `make gen-c` (writes `build/obd2tool_pids.h`; `OUT=` for another path inside the repo folder) ([ADR-0027](docs/adr/0027-c-tables-and-telemetry-lines.md)) |
+| Log OBD readings as truck_computer log lines, and read them back | `make run ARGS="log --format truck"`, then `obd2tool telemetry decode FILE` |
+| Record bus traffic and find what a message means | `make can CAN=can0 ARGS="bus record --seconds 30"`, then `make bus ARGS="summary FILE"`, `ARGS="diff BEFORE AFTER"`; [docs/operations.md](docs/operations.md) "Bus traffic" |
+| Check a remote start's conditions against a capture | `make bus ARGS="start-check FILE --defs NAME"` ([ADR-0029](docs/adr/0029-bus-captures-messages-and-start-conditions.md)) |
 | Check a plan file | `obd2tool plan FILE` ([ADR-0009](docs/adr/0009-plan-format.md)); offline |
 | See what changed between two snapshots | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` |
 | Know what may never be built, and why | [docs/restricted-operations.md](docs/restricted-operations.md) |
@@ -76,7 +90,7 @@ approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015
 
 | Doc | What's in it |
 |---|---|
-| [docs/architecture.md](docs/architecture.md) | Layers, the ELM327 session, data flow, the data file format |
+| [docs/architecture.md](docs/architecture.md) | Layers, the ELM327 session, the raw CAN link, data flow, the data file formats |
 | [docs/configuration.md](docs/configuration.md) | Environment variables, CLI options, Makefile variables |
 | [docs/operations.md](docs/operations.md) | Runbook at the car; troubleshooting table |
 | [docs/security.md](docs/security.md) | What the tool may send, privacy (VINs, logs), known weaknesses |
@@ -103,7 +117,15 @@ src/obd2tool/
   writes.py                 changes: parked check, save, send, read back, run log; holding an output
   link.py                   ObdLink: the interface decoding uses
   elm327.py                 ObdLink over an ELM327 (AT session, line parsing, protocols)
-  isotp.py                  ISO-TP reassembly per sender
+  isotp.py                  ISO-TP: reassembly per sender, and the frames of a message to send
+  canbus.py                 CAN buses: SocketCAN, and the simulator's modules on a bus (ADR-0028)
+  canlink.py                ObdLink over a CAN bus: the tool's own ISO-TP and flow control (ADR-0028)
+  cgen.py                   C header with the PID tables and a decoder, for firmware (ADR-0027)
+  telemetry.py              OBD readings as `O` lines of the truck_computer log (ADR-0027)
+  buscap.py                 bus captures: candump log files, record (receive only), summary, diff (ADR-0029)
+  busmsg.py                 bus message, command and start-condition definitions; a simulated body controller (ADR-0029)
+  buscli.py                 the `bus` command
+  data/bus/*.toml           bus definitions per vehicle; only the made-up sim-practice.toml so far
   uds.py                    UDS reads on one module: identifiers, DTCs, negative responses
   tp20.py                   VW TP2.0 channel over the ELM327 in raw mode, with its frame guard
   kwp.py                    KWP2000 reads over TP2.0: identification, DTCs, measuring blocks
@@ -155,6 +177,7 @@ Thank you to the projects this tool uses or learns from:
 - [isotp-c](https://github.com/SimonCahill/isotp-c) (and the original
   [lishen2/isotp-c](https://github.com/lishen2/isotp-c)) and [iso14229](https://github.com/driftregion/iso14229):
   ISO-TP and UDS in C, for the ESP32 work ahead.
+- [can-utils](https://github.com/linux-can/can-utils): the `candump` log format the bus captures use.
 - The [Ross-Tech wiki](https://wiki.ross-tech.com/): the reference for VW/Audi modules and fault codes.
 - Elm Electronics, for the ELM327 datasheet, and the editors of Wikipedia's
   [OBD-II PIDs](https://en.wikipedia.org/wiki/OBD-II_PIDs) table.

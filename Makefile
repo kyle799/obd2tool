@@ -8,7 +8,7 @@ DOCKER_RUN = docker run --rm -v $(CURDIR):/work:Z -w /work
 # `make sim` with no ARGS: a baseline of the practice car, every module of it.
 SIM_ARGS = $(if $(filter undefined file,$(origin ARGS)),baseline --label practice --uds11 700-7FF --tp20 01-7F,$(ARGS))
 
-.PHONY: build test run sim compare provenance profile shell ports
+.PHONY: build test run sim can bus gen-c compare provenance profile shell ports
 
 build:
 	docker build -q -t $(IMAGE) . >/dev/null
@@ -32,6 +32,28 @@ sim: build
 	$(DOCKER_RUN) -i $$([ -t 0 ] && echo -t) --user $(shell id -u):$(shell id -g) \
 	  -v $(DATA_DIR):/data:Z -e OBD2TOOL_DATA_DIR=/data \
 	  $(IMAGE) python -m obd2tool --sim $(SIM_ARGS)
+
+# make can CAN=can0 ARGS="info"   The raw CAN link (ADR-0028): a SocketCAN interface instead of the adapter.
+# Bring the interface up first (ip link set can0 up type can bitrate 500000). Host network: SocketCAN needs it.
+# make can CAN=can0 ARGS="bus record --seconds 30"   records traffic, receive only (ADR-0029).
+CAN ?= can0
+can: build
+	@mkdir -p $(DATA_DIR)
+	$(DOCKER_RUN) -i $$([ -t 0 ] && echo -t) --network host --user $(shell id -u):$(shell id -g) \
+	  -v $(DATA_DIR):/data:Z -e OBD2TOOL_DATA_DIR=/data \
+	  $(IMAGE) python -m obd2tool --can $(CAN) $(ARGS)
+
+# make bus ARGS="summary /data/captures/FILE.log"   (no adapter needed; also diff, decode, start-check, defs, check)
+bus: build
+	@mkdir -p $(DATA_DIR)
+	$(DOCKER_RUN) --user $(shell id -u):$(shell id -g) -v $(DATA_DIR):/data:Z -e OBD2TOOL_DATA_DIR=/data \
+	  $(IMAGE) python -m obd2tool bus $(ARGS)
+
+# make gen-c [OUT=build/obd2tool_pids.h]   The C header with the PID tables, for firmware (ADR-0027).
+OUT ?= build/obd2tool_pids.h
+gen-c: build
+	@mkdir -p $(dir $(OUT))
+	$(DOCKER_RUN) --user $(shell id -u):$(shell id -g) $(IMAGE) python -m obd2tool gen-c --out $(OUT)
 
 # make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"   (no adapter needed)
 compare: build

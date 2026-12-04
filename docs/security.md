@@ -38,13 +38,24 @@ A connection method never widens what may be sent.
 | Provenance register (`provenance.json`) | `~/.local/share/obd2tool`; no VIN: the vehicle and each module's reported VIN appear as hashes. Holds part, software and serial numbers and the owner's notes |
 | Vehicle profiles (`data/vehicles/*.toml`) | In the public repo; the loader rejects a `vin` key and VIN-shaped values |
 | Local findings (`vehicles/<slug>.toml`) | `~/.local/share/obd2tool`, outside the repo; same checks as the profiles (no `vin` key, no VIN-shaped values); read by a person before rows are moved into the repo |
+| Bus captures (`bus record`) | `~/.local/share/obd2tool/captures`, outside the repo; a bus can carry the VIN and anything else the car broadcasts; not redacted. Never committed |
+| Truck-format logs (`log --format truck`) | `~/.local/share/obd2tool/logs/*-obd.csv`; raw PID answers, no VIN, no location |
+| Bus definitions (`data/bus/*.toml`) | In the public repo: message ids, signals and command frames with their sources. Only the made-up practice file so far |
 | ECU snapshots (`ecus --save`) | `~/.local/share/obd2tool/snapshots`; contain the VIN, calibration IDs and CVNs; not redacted (status F8) |
 
 ## Exposure
 
-None: a local CLI, no network service. The adapter is reached over USB only.
+None: a local CLI, no network service. The adapter is reached over USB only. `make can` runs the container
+with the host's network, because a SocketCAN interface belongs to it; the tool opens nothing but that
+interface.
 
 ## Known weaknesses
+
+- On a raw CAN interface (`--can`) nothing but this tool's guard stands between a command and the bus; an
+  ELM327 at least limits what can be said to what the adapter implements. The guard is the same code and
+  the same tests on both links (ADR-0028).
+- Verified `[[command]]` rows in `data/bus/` will be frames that operate things on a real car, in a public
+  repo (ADR-0029). None exists yet.
 
 - The VIN check on profiles and findings is by shape; a serial number or plate typed into a note is caught
   only at review.
