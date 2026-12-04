@@ -8,7 +8,7 @@
   `module-dtc`, `module-functions`, `blocks`, `sweep` ([ADR-0021](docs/adr/0021-discovery-sweeps.md)), `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)), `obd-tests` ([ADR-0035](docs/adr/0035-service-06-test-results.md)), `backup`; changes `clear-codes`
   ([ADR-0012](docs/adr/0012-clear-codes.md)) `write-did` ([ADR-0014](docs/adr/0014-coding-write-did.md)), `io-control` and `routine`
   ([ADR-0015](docs/adr/0015-active-tests.md));
-  `restore` ([ADR-0034](docs/adr/0034-configuration-backup-and-restore.md)), `regen` ([ADR-0036](docs/adr/0036-dpf-regeneration.md)), `send` ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)), `approve`; offline `compare`, `plan`, `approvals`, `provenance`
+  `restore` ([ADR-0034](docs/adr/0034-configuration-backup-and-restore.md)), `regen` ([ADR-0036](docs/adr/0036-dpf-regeneration.md)), `send` ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)), `approve`; offline `compare`, `fw` ([ADR-0042](docs/adr/0042-offline-firmware-analysis.md)), `plan`, `approvals`, `provenance`
   ([ADR-0018](docs/adr/0018-provenance-register.md)) and `profile` ([ADR-0019](docs/adr/0019-vehicle-profiles.md)).
 - **Manufacturer reads**: UDS on 11 and 29-bit ids, KWP2000 over VW TP2.0; module discovery and
   identification. A simulated adapter with simulated modules (`sim.py`) runs them in tests.
@@ -40,6 +40,9 @@
   (and the stop on Ctrl-C) once one is known. A driving row may start while moving: the only change that
   may. The Ram's and the Jetta's procedures are recorded from public sources, unverified; no start request
   is known for either yet.
+- **Firmware and calibration files, offline** ([ADR-0042](docs/adr/0042-offline-firmware-analysis.md)): `fw info`
+  (format, hashes, entropy, part and software numbers, CRC-32 against the CVNs `ecus` read), `fw compare`,
+  `fw convert` (Intel HEX, S-record, binary). Synthetic files only so far; files stay outside the repo.
 - **Guards for accidents, not limits** ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)): `send` sends any
   request you type to any module, programming included, under a `raw` approval once per session; never
   while moving, shown first, logged.
@@ -65,7 +68,7 @@ identification, and manufacturer reads (UDS module discovery, identification, DT
 First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); TP2.0 recovery from what the recordings show built on the simulator (ADR-0038, F25); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
 approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015). ADR-0009 (the plan format for programming) is Proposed; nothing programs.
-Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. Bus definitions for the Ram, the Jetta and the Q5 imported from opendbc 2026-12-03, unverified (ADR-0037). See [docs/status.md](docs/status.md).
+Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. Bus definitions for the Ram, the Jetta and the Q5 imported from opendbc 2026-12-03, unverified (ADR-0037). See [docs/status.md](docs/status.md). Offline firmware file analysis (`fw`) built 2026-12-03 on synthetic files (ADR-0042); CVN method per maker open (F34).
 
 ## Where to go
 
@@ -100,6 +103,7 @@ Configuration `backup`, `backup compare` and UDS `restore` built on the simulato
 | Watch a diesel's soot and DPF temperatures, check the regeneration conditions, start a regeneration (parked or while driving) | `make run ARGS="regen --vehicle ram-2500-2022 --watch"`; practice: `make sim ARGS="regen --vehicle sim-practice practice-parked --dry-run"`; outdoors only: [docs/operations.md](docs/operations.md) "DPF regeneration" ([ADR-0036](docs/adr/0036-dpf-regeneration.md)) |
 | Record a regeneration procedure found for a vehicle | `make profile ARGS='add-regen NAME ROW --module engine --mode parked --procedure "TEXT" --source "TEXT"'` (every `[[regen]]` key is an option: [docs/configuration.md](docs/configuration.md)) |
 | Send any request by hand (reads, writes, security access, flashing) | `make run ARGS="send --tx 7E0 1003 2E060001"`; changes ask for the `raw` approval once per session ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)) |
+| Look at a firmware or calibration file, check it against the car's CVNs, compare two, convert HEX/S-record/binary | `make fw ARGS="info /data/firmware/FILE.bin --snapshot /data/snapshots/TIME-ecus.json"`, `ARGS="compare A B"`, `ARGS="convert SRC DST"`; files in `~/.local/share/obd2tool/firmware/` ([ADR-0042](docs/adr/0042-offline-firmware-analysis.md)) |
 | Check a plan file | `obd2tool plan FILE` ([ADR-0009](docs/adr/0009-plan-format.md)); offline |
 | See what changed between two snapshots | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` |
 | Know what may never be built, and why | [docs/restricted-operations.md](docs/restricted-operations.md) |
@@ -165,6 +169,7 @@ src/obd2tool/
   provenance.py             the local provenance register: modules seen, changes, VIN match, origin, notes (ADR-0018); offline
   profiles.py               vehicle profiles: load, validate, lay the local findings over them, write the local file (`profile add-*`; ADR-0019, ADR-0022); offline
   data/vehicles/*.toml      one profile per vehicle; every row has source and verified; never a VIN. sim-practice.toml: made up, for --sim
+  fw.py                     firmware and calibration files, offline: Intel HEX and S-record readers and writers, format detection, entropy, identifiers, CRC-32 and CVNs, compare, convert (ADR-0042)
   plan.py                   plan format, validation, SHA-256 digest, confirmation check (ADR-0009); offline
   logfile.py                JSONL logs under ~/.local/share/obd2tool/logs
   transport/serial_port.py  USB serial, baud probing
@@ -215,6 +220,13 @@ Thank you to the projects this tool uses or learns from:
   (facts only) the Jetta's DPF regeneration procedures and measuring blocks.
 - [vag-coding.net](https://www.vag-coding.net/tutorials-information/vcds-fap-regeneration/) (facts only): the
   second source of the VW DPF measuring blocks.
+- [OpenRemap](https://github.com/v-arapidis/openremap-core) (MIT, facts only): the shapes of Bosch hardware and
+  software numbers, Bosch ECU family names and VW/Audi part numbers that `fw info` looks for.
+- [medc17-checksum-tool](https://github.com/ConnorHowell/medc17-checksum-tool) (MIT, facts only): the description
+  of the Bosch MED17/EDC17 CVN as a CRC-32 over regions of the file.
+- Bosch's [repair service ECU pages](https://www.bosch-repair-service.com/en/category/engine-control-unit/): the 0261/0281
+  hardware number prefixes.
+- Greg Cook's [CRC catalogue](https://reveng.sourceforge.io/crc-catalogue/): the CRC-32 parameters and check values.
 - Elm Electronics, for the ELM327 datasheet, and the editors of Wikipedia's
   [OBD-II PIDs](https://en.wikipedia.org/wiki/OBD-II_PIDs) table.
 - [x-engineer.org](https://x-engineer.org/?p=5052) "OBD Diagnostic Service (Mode) $02": the cross-check for the

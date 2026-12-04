@@ -101,6 +101,21 @@
 | `bus diff BEFORE AFTER` | - | Offline: ids, byte values and changing bits only the second capture has |
 | `bus decode FILE --defs NAME\|FILE [--all]` | the last value of each signal | Offline: signal values from a definitions file (a packaged name, or a path to a `.toml`) |
 | `bus start-check FILE --defs NAME\|FILE` | - | Offline: the start conditions against the last values in the capture. Exit 0 only if every one holds; 1 otherwise, also when a signal is missing or no condition is defined |
+| `fw info FILE` | - | Offline (ADR-0042): size, SHA-256, MD5, format (raw, Intel HEX, S-record, ODX, FRF and SGO by file name, ZIP, gzip), address ranges, entropy per block, identifiers, CRC-32 over the image. FRF, SGO, ZIP and gzip are named and not opened. ODX: the `FLASHDATA` blocks, plain or not |
+| `fw info --base HEX` | `0` | Load address of a raw file |
+| `fw info --block N` | 4096 | Entropy block size in bytes; 7.5 bits per byte and up shows as `high (compressed or encrypted?)`, a block of one value as `fill 0xNN` |
+| `fw info/compare --min-len N` | 6 | Shortest printable string |
+| `fw info --strings` | off | Every printable string, not only the identifiers |
+| `fw info --range START-END` | none | Also a CRC-32 over this address range (hex, inclusive); repeatable; exit 2 if nothing is there |
+| `fw info --crc-init HEX` | `FFFFFFFF` | CRC-32 start value (polynomial and final XOR stay IEEE 802.3) |
+| `fw info --cvn HEX`, `--calid TEXT` | none | A CVN to match against the CRC-32s (as is, byte-reversed, without the final XOR); a calibration ID to find in the file. Repeatable. A match is unverified (the maker's CVN method is not public) |
+| `fw info --snapshot FILE` | none | An `ecus --save` snapshot: its calibration IDs and CVNs are used as `--calid` and `--cvn`; nothing else is read from it |
+| `fw compare A B` | - | Offline: both files as images (HEX and S-record by address, raw from 0), length, differing regions, a hex view, strings only in A (`-`) and only in B (`+`) |
+| `fw compare --regions N`, `--rows N`, `--gap N` | 10; 4; 16 | Regions shown in hex; hex rows per region; differences closer than N bytes are one region |
+| `fw convert SRC DST` | - | Offline: Intel HEX, S-record and raw binary in any direction; prints the address ranges. Refuses an existing DST |
+| `fw convert --to bin\|ihex\|srec` | from DST's extension (`.bin`; `.hex`, `.ihex`, `.ihx`; `.s19`, `.s28`, `.s37`, `.srec`, `.mot`) | Output format. S-record output uses S1, S2 or S3 from the highest address |
+| `fw convert --base HEX`, `--range START-END`, `--fill HEX`, `--force` | `0`; all; `FF`; off | A raw input's load address; keep only these ranges (repeatable); the byte for gaps in a binary output; overwrite DST |
+| `fw convert --odx-block ID` | none | With an ODX input: the `FLASHDATA` block (ID or short name) to take out; only inline blocks with no `ENCRYPT-COMPRESS-METHOD` in BINARY, INTEL-HEX or MOTOROLA-S |
 | `bus defs [NAME]`, `bus check` | - | Offline: list or show the packaged definitions (every row with its source); validate them all (exit 1 if one is bad) |
 | `bus import-dbc FILE --source TEXT --out FILE [--vehicle NAME] [--bus NAME] [--note LINE]...` | vehicle: the `--out` file name without `.toml`; bus: none; no notes | Offline (ADR-0037): the messages and signals of a DBC file into a definitions file. `--source` goes on every row, every row is `verified = false`; `--bus` on every message; each `--note` is a header comment line. Signal names become `MESSAGE.SIGNAL`. Multiplexed, float and out-of-range signals and messages over 8 bytes are skipped and listed in the header. Never writes commands or start conditions. Exit 2 on a bad DBC line or a missing file |
 
@@ -154,8 +169,8 @@ When a run needed any retry or recovery, it prints a per-module summary on stder
 | Variable | Default | Meaning |
 |---|---|---|
 | `DEVICE` | first entry in `/dev/serial/by-id/` | Adapter passed into the container as `/dev/obd` |
-| `ARGS` | `info` | Arguments to `obd2tool` for `make run`; for `make profile`, what follows `profile` (`list`, `show NAME`, `name-field ...`; no adapter). For `make sim` (practice, no adapter): `baseline --label practice --uds11 700-7FF --tp20 01-7F` when not given |
-| `DATA_DIR` | `~/.local/share/obd2tool` | Mounted at `/data` for logs and snapshots (`run`, `sim`, `compare`, `provenance`, `profile`); `make sim` writes only to its `sim` subfolder. Paths the tool prints start with `/data` |
+| `ARGS` | `info` | Arguments to `obd2tool` for `make run`; for `make profile`, what follows `profile` (`list`, `show NAME`, `name-field ...`; no adapter). For `make fw`, what follows `fw` (`info /data/firmware/FILE.bin`, `compare A B`, `convert SRC DST`). For `make sim` (practice, no adapter): `baseline --label practice --uds11 700-7FF --tp20 01-7F` when not given |
+| `DATA_DIR` | `~/.local/share/obd2tool` | Mounted at `/data` for logs and snapshots (`run`, `sim`, `compare`, `provenance`, `profile`, `fw`; firmware files go in its `firmware/`); `make sim` writes only to its `sim` subfolder. Paths the tool prints start with `/data` |
 | `IMAGE` | `obd2tool-dev` | Image name |
 | `OUT` | `build/obd2tool_pids.h` | Where `make gen-c` writes the header (a path inside the repo folder; `build/` is not committed) |
 | `CAN` | `can0` | The SocketCAN interface for `make can` (runs with the host's network) |

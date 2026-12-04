@@ -63,9 +63,9 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | Measuring block field names | Supported: per vehicle, module, group and field, from the profile; none recorded yet | None | `profiles.py`, `[[block_field]]` | Name fields at the car |
 | Vehicle profiles | Supported: five starter profiles; local findings overlay and record commands (ADR-0022); the Ram has unverified module rows from public sources | None | `profiles.py`, `data/vehicles/` | Fill in from the cars |
 | Rebuild and maintenance counters kept by the tool | Unsupported: not built | None | store | Roadmap phase 5 |
-| Firmware analysis (image structure, checksums, CVN, diff) | Unsupported: not built | None | analysis | Any time: offline |
+| Firmware analysis (format, hashes, entropy, identifiers, CRC-32 against CVNs, diff, HEX/S-record conversion) | Supported (synthetic files): `fw info`, `fw compare`, `fw convert` (ADR-0042). FRF and SGO named, not opened; ODX blocks unpacked only when plain | None | `fw.py` | The CVN algorithm per maker (F34); a first real file |
 | Configuration management (decode, diff, version coding data) | Partly: backups and their diff (`backup compare`, ADR-0034) keep raw values; decoding is not built | None | config | Named coding definitions per make |
-| Calibration analysis (identify, compare, record source) | Unsupported: calibration IDs and CVNs are read; nothing else | None | analysis | With backups |
+| Calibration analysis (identify, compare, record source) | Partly: calibration IDs and CVNs are read (`ecus`); a file is searched for them and its CRC-32s matched against the CVNs (`fw info --snapshot`, ADR-0042); recording a file's source is not built | None | `fw.py` | With backups (phase 8) |
 | Simulated adapter and modules (UDS, TP2.0/KWP) | Supported: `sim.py` | None | `sim.py` | J1979 answers beyond 01 00; used by tests today |
 | Bench ECU harness | Not researched | None to build; Auth for writes | hardware | The owner's bench hardware |
 | Session approvals, write guard, parked check, run log (W1) | Supported (simulator) | None | `approvals.py`, `safety.py`, `writes.py` | First car run |

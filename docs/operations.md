@@ -126,6 +126,19 @@ with the same `--note` lines as the file's header (what opendbc lists it for), u
 | Log readings in the truck_computer log's format | `make run ARGS="log --format truck --pids diesel"` → `logs/<time>-obd.csv` |
 | Read the OBD lines of a log the board uploaded | `obd2tool telemetry decode FILE` (in `make shell`, or with the file under the data directory) |
 
+## Firmware and calibration files (ADR-0042)
+
+Offline; no adapter. Put the files in `~/.local/share/obd2tool/firmware/` (`/data/firmware/` in the
+container); they stay out of the repo (`.gitignore` lists the extensions).
+
+| Want to | Do |
+|---|---|
+| See what a file is: size, hashes, format, entropy, part and software numbers | `make fw ARGS="info /data/firmware/FILE.bin"` (`--strings` for every string; `--base 80000000` for a raw file's load address) |
+| Check a file against what the car reports | `make run ARGS="ecus --save"`, then `make fw ARGS="info /data/firmware/FILE.bin --snapshot /data/snapshots/TIME-ecus.json"`: where each calibration ID sits, and which CVN a CRC-32 matches. Add `--range START-END` for a calibration area. A match is unverified; no match says nothing |
+| See what changed between two files | `make fw ARGS="compare /data/firmware/OLD.bin /data/firmware/NEW.bin"` (`--regions 50` for more) |
+| Turn a HEX or S-record into a binary, or back | `make fw ARGS="convert /data/firmware/FILE.hex /data/firmware/FILE.bin"`; `--range 8000-FFFF` for part; `--to srec` or a `.s19`/`.s37` name for S-records |
+| Look inside an ODX file | `make fw ARGS="info /data/firmware/FILE.odx"`, then for a plain block `convert FILE.odx OUT.bin --odx-block ID` |
+
 ## Sending your own requests (`send`, ADR-0031)
 
 | Want to | Do |
@@ -217,6 +230,10 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 
 | Symptom | Likely cause | Do |
 |---|---|---|
+| `fw info`: "VW/Audi flash container (.frf ...)", nothing else | FRF is encrypted (SGO: no public format) | Not opened (ADR-0042) |
+| `fw info`: every CVN "no match" | The maker's CVN covers other ranges or uses another algorithm (not public, status F34) | Try `--range` over the calibration area; the CRC-32s are printed for comparison |
+| `fw convert`/`compare`: "data overlaps at 0x..." | Two HEX/S-record records give the same address | The file is damaged or two images were joined; split it |
+| `fw convert`: "can't tell the output format" | DST's extension is not a known one | `--to bin`, `--to ihex` or `--to srec` |
 | `regen`: "The start request for this procedure is not known yet" | The row has no `start` (status F33) | See "DPF regeneration" above for how to find it |
 | `regen`: "Not started, a condition is not met" | A condition failed or no ECU reports its value (`?`) | Warm the engine, fill up; or `--force` if the reading is wrong |
 | `regen`: "The vehicle is moving" | The row is a parked one | Stop; only `mode = "driving"` rows start while moving |
