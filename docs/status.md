@@ -104,11 +104,19 @@
   stationary desoot"; Jetta "Regeneration while Standing" and "while Driving", with the engine module (01)
   and the measuring block fields of groups 099 and 108. No start request is known for either (F33). The
   practice car has a made-up regeneration (profile `sim-practice`, `--sim` only). Simulator only, both links.
+- Maintenance procedures (2026-12-03, ADR-0040): `[[procedure]]` profile rows (ordered steps, each a
+  description and, once known, its requests, a wait and an Enter pause) and `procedure --vehicle NAME [ROW]`:
+  the documented procedure with its source and steps; with requests in the row: the approval of the
+  capability that covers them, the parked check (again before every step that sends), the steps in order
+  with Enter where the row pauses, a refused step stops it, everything logged; `--dry-run`. Rows recorded
+  from public sources, unverified, without requests: Q5 "epb-pad-change" (module 53, basic settings 007,
+  006, 010); Ram "abs-bleed" and "abs-initialization" (ABS 747). The Q7 (4L) has a pedal parking brake
+  (fact). The practice car has a made-up parking brake (routines 0B01/0B02). Simulator only, both links.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 724 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 752 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -146,6 +154,7 @@
 | F28 | Medium | Nothing beyond the OBD-II port is known for any car: no bus capture exists, and whether normal traffic is visible at each car's port is unverified | The truck_computer board's listen-only capture at each car; then the format ADR |
 | F32 | Medium | Configuration backup and restore (ADR-0034) has only run on the simulator. Unverified on any car: which identifiers hold each car's configuration (no range is known; F180-F19F alone is identity), whether modules accept their old values back one by one (sessions, security access, values checked as a set), and the `1A 9A` answer on VW/Audi modules. KWP coding restore is not built (F17) | At each car, parked: `sweep` a module, then `backup --tx ID --dids RANGES` (VW/Audi: `backup --tp20 ADDR`) before any coding change; first restore on a module whose old value is known, with `--dry-run` first |
 | F33 | Medium | DPF regeneration (ADR-0036): no start request is known for any car. Ram: the dealer tool's "forced stationary desoot" and AlfaOBD's "Particulate filter regeneration" exist (manufacturer bulletin, forum), the bytes are not published, and the gateway drops the start at the OBD port; the conditions on record are from a bulletin for 2010-2012 trucks; no driving regeneration found for a pickup. Jetta: the Ross-Tech procedures (Basic Settings 04, Adaptation 10, Security Access 16) without bytes; KWP or UDS engine computer unconfirmed (F17). Reading OBD PIDs between TP2.0 requests on one open channel has run on the simulator only | Ram, with the bypass cable: a `bus record` capture while AlfaOBD starts a regeneration, then the row's `start`/`stop`. Jetta: `modules --tp20 01-01`, `blocks --tp20 01 99 108`, then the Ross-Tech steps by hand with `send --tp20 01`. Check the Ram's PIDs 8B, 7C, 78 with `regen --vehicle ram-2500-2022 --watch` |
+| F34 | Medium | Brake procedures (ADR-0040): no request is known for any car. Q5: the module at 53 and its basic settings groups (007 open, 006 close, 010 test) come from tool vendors and a third-party guide written for the B8 platform; one OBDeleven forum user reported other channels on a 2014 Q5; KWP2000 over TP2.0 is assumed; the KWP basic settings requests are F17. Ram: the ABS bleed and the ABS Initialization Routine are documented for the 3500 and 4500/5500 and on forums, none names the 2500; the requests are not published and the gateway drops them at the OBD port. Q7 (4L): pedal parking brake; no ABS bleed source found for it. The step runner has run on the simulator only | Q5, parked: `modules --tp20 53-53`, `module-functions --tp20 53`, then a `bus record` capture while VCDS or OBDeleven runs group 007 and 006, or the groups by hand with `send --tp20 53`. Ram, with the bypass cable: a capture of AlfaOBD's ABS bleed; then the rows' steps |
 | F8 | Low | Identity snapshots and module backups (`backup`) hold the VIN and are only under `$OBD2TOOL_DATA_DIR`; there is no redaction for them, so they must never be copied into the repo | Redaction when one is first needed as a fixture |
 
 ## VW/Audi KWP2000 research (2026-12-02)
@@ -183,6 +192,7 @@ not tested against a car.
    near.
 6. Later, asked of the owner: the app's platform (Android phone or laptop).
 6a. Ram: find the service counters (F31).
+6b. Q5 and Ram: the brake procedures' requests (F34).
 7. CAN interface or the board's transceiver arrives: F29 (`make can ARGS=info`), then a listen-only
    `bus record` at each car's OBD port (F28: is normal traffic visible there?).
 8. In truck_computer: take the generated header (F6) and write `O` lines; the logger and dashboard read them.

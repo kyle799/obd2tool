@@ -83,6 +83,9 @@
 | `regen --dry-run` | off | Show the requests, the approval it would ask, the vehicle check and the conditions; send nothing, ask nothing |
 | `regen --force` | off | Start although a condition fails or is not reported. It does not override the moving check of a parked row |
 | `regen --parked`, `--hours H` | off; 2 h | As for `write-did` (no `--idle`: idling is allowed) |
+| `procedure --vehicle NAME [ROW]` | the profile's only `[[procedure]]` row; with several, they are listed | A stationary maintenance procedure (ADR-0040): the row's procedure, source, conditions and steps, each with its requests and `[Enter first]` where the row pauses. No request in any step: says how to find them, sends nothing. Requests: the approval of the capability that covers them (`active-test` for UDS 31 and 2F, else `raw`; none when all are reads), the parked check, a run log (`runs/*-CAPABILITY.jsonl`), then the steps in order: Enter before a pausing step, the parked check again before a step that sends, each request (a refused one stops the procedure), the step's wait. The profile `sim-practice` only with `--sim` |
+| `procedure --dry-run` | off | Show the steps, the approval it would ask and the vehicle check; send nothing, ask nothing |
+| `procedure --idle`, `--parked`, `--hours H` | engine off; off; 2 h | As for `write-did` |
 | `profile add-module/name-field/name-did --verified` | off (`verified = false`) | Read from the car or confirmed by the owner |
 | `profile add-module/name-field/name-did --source TEXT` | with `--verified`: `the car, <today's date>`; otherwise required | Where the finding comes from. These three commands write only `$OBD2TOOL_DATA_DIR/vehicles/NAME.toml` (created if needed), never the packaged profiles; a row with the same key replaces the local one. Exit 2, nothing written, if the result would not be valid |
 | `did/write-did/io-control/routine --vehicle NAME` | off | Print what the profile says the identifier, output or routine is; what is sent is unchanged. An unknown NAME, or a local findings file that is not valid, exits 2 before the adapter is opened |
@@ -123,6 +126,25 @@ In `src/obd2tool/data/vehicles/NAME.toml` or the local findings file. Every row 
 | `blocks` | none | Measuring block groups to show, decimal, comma-separated (TP2.0 modules only); field names from `[[block_field]]` |
 | `drive_speed_min_kmh`, `drive_rpm_min`, `drive_rpm_max` | none | Driving rows only: targets shown live as `IN BAND` or `not now` |
 | `notes` | none | Printed |
+
+## Vehicle profile keys: `[[procedure]]` (ADR-0040)
+
+In `src/obd2tool/data/vehicles/NAME.toml` or the local findings file. Every row also has `source` and
+`verified`. `profile check` refuses a row that breaks a rule below.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `name` | required | Unique in the profile; what `procedure ... ROW` takes |
+| `module` | required | A `[[module]]` id of the profile (UDS request id, or a TP2.0 address); not an `obd` module |
+| `kind` | required | What it is for, e.g. `parking-brake`, `abs-bleed`, `abs-initialization`; printed |
+| `procedure` | required | The documented procedure, as the source gives it; printed |
+| `protocol` | `uds`; `kwp` on a TP2.0 module | On a TP2.0 module, `uds` means UDS inside TP2.0 (always under `raw`) |
+| `conditions`, `duration`, `notes` | none | Printed |
+| `steps` | none | An array of inline tables, in order: `{ description = "...", request = "1003 31010B01", wait_s = 2.0, pause = true }` |
+| step `description` | required | What the step does; printed, and the Enter prompt's text |
+| step `request` | none | Requests as hex, several separated by spaces, sent in order |
+| step `wait_s` | 0 | Seconds to wait after the step (0 to 600, a float); TesterPresent (UDS) or the channel test (TP2.0) keeps the session |
+| step `pause` | false | The owner presses Enter before the step (the work between two steps, e.g. changing the pads) |
 
 ## Makefile variables
 

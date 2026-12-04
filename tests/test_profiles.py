@@ -213,13 +213,16 @@ def test_shipped_profiles_hold_no_vin_like_strings():
 def test_starter_profiles_hold_only_what_docs_vehicles_md_states():
     """Car findings go to the local file first (ADR-0022): nothing in a packaged profile is verified beyond
     the owner's statements. Only the Ram and the Jetta (and the made-up practice car) have module rows, all
-    from cited public sources and unverified."""
+    from cited public sources and unverified; the Q5 has its parking brake module (ADR-0040)."""
     for name in profiles.names():
         p = profiles.load(name)
         assert (p.routines, p.security_access) == ((), ())
-        assert not any(row.verified for row in (*p.modules, *p.identifiers, *p.outputs, *p.block_fields, *p.regens))
-        if name not in ("ram-2500-2022", "vw-jetta-tdi-2013", "sim-practice"):
-            assert (p.modules, p.identifiers, p.outputs, p.regens) == ((), (), (), ())
+        assert not any(row.verified for row in (*p.modules, *p.identifiers, *p.outputs, *p.block_fields, *p.regens,
+                                                *p.procedures))
+        if name not in ("ram-2500-2022", "vw-jetta-tdi-2013", "sim-practice", "audi-q5-2011"):
+            assert (p.modules, p.identifiers, p.outputs, p.regens, p.procedures) == ((), (), (), (), ())
+    q5 = profiles.load("audi-q5-2011")
+    assert [m.id for m in q5.modules] == ["parking-brake"] and (q5.identifiers, q5.outputs) == ((), ())
     ram = profiles.load("ram-2500-2022")
     assert ram.module(0x742).rx == 0x4C2
     assert all("opendbc" in m.source or "JLS" in m.source for m in ram.modules)

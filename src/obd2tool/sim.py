@@ -46,6 +46,30 @@ class Regen:
 
 
 @dataclass
+class ParkingBrake:
+    """A made-up electric parking brake for the practice car (ADR-0040). Routine `open_rid` (UDS 31 01) puts
+    the made-up calipers in the service position, `close_rid` closes them again (refused with
+    conditionsNotCorrect when they are not open); identifier `state_did` reads 01 open, 00 closed. It models
+    no vehicle and no real parking brake."""
+    open_rid: int = 0x0B01
+    close_rid: int = 0x0B02
+    state_did: int = 0x0B00
+    open: bool = False
+
+    def handle(self, req: bytes) -> bytes | None:
+        if req[:1] == b"\x31" and len(req) >= 4 and req[1] == 0x01:
+            rid = int.from_bytes(req[2:4], "big")
+            if rid == self.close_rid and not self.open:
+                return b"\x7f\x31\x22"
+            if rid in (self.open_rid, self.close_rid):
+                self.open = rid == self.open_rid
+                return b"\x71" + req[1:4]
+        if req[:1] == b"\x22" and len(req) == 3 and int.from_bytes(req[1:3], "big") == self.state_did:
+            return b"\x62" + req[1:3] + (b"\x01" if self.open else b"\x00")
+        return None
+
+
+@dataclass
 class UdsModule:
     tx: int                       # id it listens on
     rx: int                       # id it answers from
@@ -71,6 +95,7 @@ class UdsModule:
     tests06: dict[int, bytes] = field(default_factory=dict)
     pids: dict[int, bytes] = field(default_factory=dict)      # more service 01 answers: PID -> data after it
     regen: Regen | None = None                                 # ADR-0036
+    parking_brake: ParkingBrake | None = None                  # ADR-0040
 
     def _service06(self, mid: int) -> bytes | None:
         if mid % 0x20 == 0:           # the support bitmap: listed MIDs, and bit 0 when more follow
@@ -130,6 +155,10 @@ class UdsModule:
             return b"\x54"
         if sid in (0x2F, 0x31):
             self.history.append(req)
+        if self.parking_brake:
+            answer = self.parking_brake.handle(req)
+            if answer is not None:
+                return answer
         if sid == 0x2F and len(req) >= 4:
             did, param = int.from_bytes(req[1:3], "big"), req[3]
             if did not in self.outputs:
@@ -386,6 +415,8 @@ def practice_car() -> SimElm327:
         # ADR-0036: a made-up regeneration (routines 0A01 parked, 0A02 driving; profile sim-practice), coolant
         # 85 °C and fuel 50 % for its conditions.
         regen=Regen((0x0A01, 0x0A02)), pids={0x05: bytes([125]), 0x2F: bytes([128])},
+        # ADR-0040: a made-up parking brake service position (routines 0B01 open, 0B02 close; state in 0B00).
+        parking_brake=ParkingBrake(),
         # Service 06 (ADR-0035): made-up test records, not from any car. One FAIL, one signed value, one
         # UASID the data file shows raw.
         tests06={0x01: bytes.fromhex("01 01 0A 0E66 0CCD 1000" "01 05 10 0050 0000 0064"),

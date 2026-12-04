@@ -40,6 +40,23 @@ In the profiles as `[[regen]]` rows (ADR-0036); `regen --vehicle NAME` shows the
 | 2013 VW Jetta TDI | "Regeneration while Driving": Security Access 16 with the driving-regeneration code, Adaptation 10, channel "Regeneration while Driving", save 1; then drive above 60 km/h at 2000-2500 rpm in 4th or 5th gear for about 10-15 minutes; above 40 g soot this is the only option. Request bytes: not known | Same page (tool vendor) |
 | 2013 VW Jetta TDI | Measuring block 099: field 2 exhaust temperature before the turbo, 3 before the DPF, 4 after the DPF. Block 108: fields 2 and 3 soot mass calculated and measured (block 241 if 108 is empty) | Ross-Tech wiki (tool vendor); vag-coding.net/tutorials-information/vcds-fap-regeneration/ (third party) |
 
+## Brake procedures (2026-12-03, public sources, all unverified on the owner's vehicles)
+
+In the profiles as `[[procedure]]` rows and facts (ADR-0040); `procedure --vehicle NAME` shows them. No
+source gives the request bytes for any of them.
+
+| Vehicle | Fact | Source (rating) |
+|---|---|---|
+| 2009 Audi Q7 (4L) | Foot-operated (pedal) parking brake, not electro-mechanical: no parking brake module (53), no electronic step for a rear pad change | Audi Q7 2007 repair manual index: "Free Play Of Foot Operated Parking Brake, Checking", "Pedal Parking Brake" (manufacturer, manualslib.com/manual/3050838); wiki.ross-tech.com Audi Q7 (4L) module list, no 53 (tool vendor); parts listings for the 4L pedal 7L0721797 (third party) |
+| 2009 Audi Q7 (4L) | ABS bleed with a scan tool: no 4L source found. Brake Electronics (03) basic settings are for sensors: G85 group 060, G200 063, G201 066, G251 069, after Security Access 16 with 40168 | wiki.ross-tech.com/wiki/index.php/Audi_Q7_(4L)_Brake_Electronics (tool vendor); audizine.com threads 713912, 775745 give ABS bleed groups 001 or 002 for other Audis and disagree (forum) |
+| 2011 Audi Q5 (8R) | Electro-mechanical parking brake, module at address 53 (Parking Brake), KWP2000 | wiki.ross-tech.com/wiki/index.php/Working_on_the_Electro-Mechanical_Parking_Brake_(EPB) lists the Q5 (8R) (tool vendor); carport-obd.com/en/wiki/kwp2000-epb-service lists the Q5 8R, "addressed via the KWP2000 protocol" (tool vendor) |
+| 2011 Audi Q5 (8R) | Pad change: 53, Basic Settings 04, group 007 opens the rear calipers; after the pads (both sides) group 006 closes them; group 010 is a function test (open and close 3 times). Wait 30 s after the calipers stop moving. Preconditions: P, parking brake released (cycle ON then OFF; Basic Settings are refused with it on), ignition on and engine off, battery charger (at least 12.0 V), codes checked first; not while the brakes are apart | vag-coding.net/audi/q5-8r/q5-8r-deactivate-activate-electric-handbrake-for-rear-brake-pad-change (third party); wiki.ross-tech.com Audi_Q5_(8R)_Parking_Brake shows the Audi A5 (8T) page (tool vendor); Ross-Tech's EPB page (30 s, OFF); CarPort's wiki (12.0 V, 007/006/010) |
+| 2011 Audi Q5 (8R) | OBDeleven staff give channels 7 (open) and 6 (close) for a Passat B6; a user there reported the channels differed on a 2014 Q5 TDI | forum.obdeleven.com/thread/233 (tool vendor staff post; user report: forum) |
+| 2022 Ram 2500 | ABS bleed: base brake bleed, the scan tool's ABS bleed (ECU VIEW, ABS MISCELLANEOUS FUNCTIONS; the tool cycles the hydraulic control unit's pump and valves, someone works the pedal), base bleed again. The HCU can't be bled without a scan tool; wiTECH and AlfaOBD do it | ramforum.com threads 222539 and 217992 (forum; read from search result summaries, the site refused the page fetch) |
+| 2022 Ram 2500 | A dealer, after replacing an HCU and ABS module: "performed base bleed, ABS bleed and base bleed once again. Performed ABS initialization" (on a 2018 Ram 3500) | static.nhtsa.gov/odi/inv/2022/INRD-PE22012-10693P1.pdf (manufacturer case record in an NHTSA file) |
+| 2022 Ram 2500 | "ABS Initialization Routine" under the ABS tab in "Miscellaneous Functions" of wiTECH: initializes the module and clears offsets; above 10 °C, level ground, wheels straight; without it the ABS lamp flashes. Published for 2019-2022 Ram 3500 and 4500/5500 with ESC, not the 2500 | Stellantis TSB 08-222-24, static.nhtsa.gov/odi/tsbs/2024/MC-11008917-0001.pdf (manufacturer) |
+| 2022 Ram 2500 | The ABS module's request id 747 is from opendbc (already in the profile); the gateway drops non-read requests at the OBD port | Profile `ram-2500-2022` (open source; manufacturer, see docs/access-methods.md) |
+
 ## Readings log
 
 | Date | Vehicle | Protocol (`info`) | ECUs answering | Notes |

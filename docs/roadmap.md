@@ -2,7 +2,7 @@
 
 Phases for ADR-0007. A phase starts once the ADRs it names are Accepted. A W1 change runs on a car with the
 owner's session approval (ADR-0011); programming (W2) needs a hashed plan and a confirmed run (ADR-0007
-section 3). Updated 2026-12-03 (ADR-0026: the whole platform is in scope; phases 11-15 added; 11, 12, 13 and 15 built on synthetic data the same day; regeneration in phase 14, ADR-0036).
+section 3). Updated 2026-12-03 (ADR-0026: the whole platform is in scope; phases 11-15 added; 11, 12, 13 and 15 built on synthetic data the same day; regeneration in phase 14, ADR-0036; brake procedures in phase 14, ADR-0040).
 
 | Phase | What | Class | Needs | State |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ section 3). Updated 2026-12-03 (ADR-0026: the whole platform is in scope; phases
 | 11 | Telemetry: `log --format truck` and `telemetry decode` (`O` lines of the truck_computer log); C table generator `gen-c` | R | ADR-0027 | Built 2026-12-03 (synthetic; the header is compiled in the tests). Open: the board writing `O` lines and the server reading them (truck_computer) |
 | 12 | Raw CAN link next to the ELM327 one: `--can INTERFACE` (SocketCAN), every command | R, then as the command | ADR-0028 | Built 2026-12-03 on the simulated bus; first hardware run open (F29) |
 | 13 | Bus messages (normal traffic): candump captures, `bus record/summary/diff/decode`, per-vehicle definitions of messages and comfort commands, a simulated body controller | R (receive only, offline) | ADR-0029 | Tools and format built 2026-12-03 on made-up data; no real capture or definition yet (F28, F30) |
-| 14 | Stationary maintenance procedures: parking brake service, ABS bleeding, DPF regeneration, per vehicle | W1 | ADR-0015 for UDS routines; ADR-0036 for regeneration; an ADR for VW/Audi basic settings; identifiers from the car or a cited source | `regen` built on the simulator 2026-12-03 (ADR-0036), with the Ram's and the Jetta's procedures recorded unverified and no start request known (F33). Parking brake and ABS: not started; no routine identifier known for any car (F19) |
+| 14 | Stationary maintenance procedures: parking brake service, ABS bleeding, DPF regeneration, per vehicle | W1 | ADR-0015 for UDS routines; ADR-0036 for regeneration; an ADR for VW/Audi basic settings; identifiers from the car or a cited source | `regen` built on the simulator 2026-12-03 (ADR-0036), with the Ram's and the Jetta's procedures recorded unverified and no start request known (F33). Parking brake and ABS: `procedure` and `[[procedure]]` rows built on the simulator 2026-12-03 (ADR-0040); the Q5's rear pad change and the Ram's ABS bleed and initialization recorded unverified, no request known (F34); the Q7 (4L) has a pedal parking brake |
 | 15 | Remote start: start conditions as data and `bus start-check`. The start sequence and the start itself run on the truck_computer board | R here | ADR-0029; captures from each car | Start check built 2026-12-03 on made-up data; no car's conditions known |
 
 Side tracks, any time: K-line/J1850 if a car needs it (F1); EEC-IV

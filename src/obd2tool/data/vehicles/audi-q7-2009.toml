@@ -42,3 +42,17 @@ about = "obd-ii with the vLinker FS"
 text = "Generic OBD-II expected; verify on 2026-12-03 or later"
 source = "docs/vehicles.md (expectation, not read from the car)"
 verified = false
+
+# --- Parking brake (ADR-0040), from public sources, 2026-12-03. None of it read from this car. ---
+
+[[fact]]
+about = "parking brake"
+text = "Foot-operated (pedal) parking brake, not an electro-mechanical one: no parking brake module (53) and no electronic service position for a rear pad change"
+source = "Audi Q7 2007 repair manual, brake system (manufacturer, manualslib.com/manual/3050838): 'Free Play Of Foot Operated Parking Brake, Checking', 'Pedal Parking Brake'; Ross-Tech wiki Audi Q7 (4L) module list has no 53 (tool vendor); parts listings for the 4L parking brake pedal 7L0721797 (third party)"
+verified = false
+
+[[fact]]
+about = "abs bleed"
+text = "No source for a scan-tool ABS bleed on the 4L found. Ross-Tech's Q7 (4L) Brake Electronics (03) page gives basic settings for sensors only (G85 group 060, G200 063, G201 066, G251 069, after Security Access 16 with 40168); forum posts give ABS bleed groups 001 or 002 for other Audis and disagree"
+source = "Ross-Tech wiki, Audi Q7 (4L) Brake Electronics (tool vendor); audizine.com threads 713912 and 775745 (forum, other models)"
+verified = false

@@ -1,7 +1,7 @@
 # EVERYTHING HERE IS MADE UP. The profile of the simulator's practice car (sim.practice_car(), `--sim`):
 # it models no vehicle and says nothing about any real car's modules, requests or behaviour. It exists so
-# the regeneration command (ADR-0036) can be practised and tested without a car. `regen` refuses it
-# without --sim.
+# the regeneration command (ADR-0036) and the procedure command (ADR-0040) can be practised and tested
+# without a car. `regen` and `procedure` refuse it without --sim.
 
 [vehicle]
 slug = "sim-practice"
@@ -47,5 +47,24 @@ pids = "8B, 7C, 78"
 drive_speed_min_kmh = 60.0
 drive_rpm_min = 2000.0
 drive_rpm_max = 2500.0
+source = "synthetic: made up for the simulator (sim.py); models no vehicle"
+verified = false
+
+# ADR-0040: a made-up parking brake service procedure. Routines 0B01 (open) and 0B02 (close) and identifier
+# 0B00 (state) exist only in sim.py's practice car.
+[[procedure]]
+name = "practice-epb-pads"
+module = "engine"
+kind = "parking-brake"
+procedure = "Made up: an extended session, routine 0B01 opens the practice car's made-up rear calipers (service position), the pads are changed, routine 0B02 closes them"
+conditions = "made up: parked, engine off"
+duration = "made up"
+steps = [
+  { description = "Extended session", request = "1003" },
+  { description = "Open the rear calipers (service position)", request = "31010B01", wait_s = 2.0 },
+  { description = "Read the state: 01 open", request = "220B00" },
+  { description = "Pads changed: close the rear calipers", request = "31010B02", wait_s = 2.0, pause = true },
+  { description = "Read the state: 00 closed", request = "220B00" },
+]
 source = "synthetic: made up for the simulator (sim.py); models no vehicle"
 verified = false
