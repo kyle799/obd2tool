@@ -151,6 +151,21 @@ Bench ECU labels (Bosch number, VW part number, hardware and software numbers), 
 |---|---|---|---|---|---|
 | | | | | | (none yet) |
 
+## 2009 Q7 engine and transmission computers (2026-12-04, public sources, all unverified on the car)
+
+Read from the car (readings log): six cylinders, spark ignition; OBD at 7E8 and 7E9; no TP2.0 answer at
+01 or 02, which were the first two setups of every scan (03 answered at once).
+
+| Fact | Source | Rating |
+|---|---|---|
+| The only six-cylinder petrol in the US 2009 Q7 is the 3.6 FSI VR6, engine code BHK | seriouswheels.com/2009-audi-q7.htm (quotes the Audi release), kbb.com 2009 Q7 specs; australiancar.reviews/?p=53050 | Secondary, medium |
+| Engine computer Bosch MED9.1, part family 03H906032 (CA = 0261S02529, Q7 3.6 FSI 4LB 03/2007-05/2010; BG = 0261S02437; CL = 0261S02528) | bosch-repair-service.com MED9.1 pages | Manufacturer repair service, medium |
+| Owners' VCDS scans of US Q7 3.6: "Address 01: Engine (BHK)", software 03H 906 032 CA / BG / L, hardware 03H 906 032 G | audiworld.com threads 2917241 and 2770801; forums.ross-tech.com thread 13515 | Forum (tool output), medium |
+| MED9.1 is a Freescale MPC562/MPC564 (PowerPC); tool vendors list OBD read and write and a plug-side bench mode; some variants only a partial ("virtual") OBD read | autotuner.com MED9.1x page and blog | Tool vendor, medium |
+| Ross-Tech lists 01 Engine and 02 Auto Trans on the Q7 (4L) as CAN (in VCDS terms KWP2000 over TP2.0 for this era: inference) | ross-tech.com/vag-com/cars/applications/q5q7.html | Tool vendor, medium |
+| Transmission: ZF 6HP19 (code 0AT) with the 3.6 FSI; scans show software 4L0 910 156 A/B/C, hardware 0AT 927 156 | sites.google.com/view/pumapowertuning/automatic; the scans above | Forum and wiki, low |
+| Open source: dspl1236/VAGFlasher (MIT) lists MED9.1 over TP2.0, read-only and provisional, never tested on an engine computer; bri3d/VW_Flash (BSD-2) does not cover MED9; no open MED9.1 3.6 definitions found | github.com | Open source, low |
+
 ## Readings log
 
 | Date | Vehicle | Protocol (`info`) | ECUs answering | Notes |

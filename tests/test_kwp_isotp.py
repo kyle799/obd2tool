@@ -89,4 +89,16 @@ def test_probe_of_nothing(monkeypatch, tmp_path, capsys):
     monkeypatch.setenv("OBD2TOOL_DATA_DIR", str(tmp_path))
     assert cli.main(["probe", "--tx", "7E0", "--tp20", "01"]) == 0
     out = capsys.readouterr().out
-    assert "Answers: none" in out and "TP2.0 01 channel setup" in out
+    assert "Answers: none" in out
+    assert [w for w in ("40 ms", "100 ms", "250 ms") if f"TP2.0 01 channel setup, {w} window" in out] == ["40 ms", "100 ms", "250 ms"]
+    assert out.count("channel setup, 40 ms window") == 2
+
+
+def test_probe_stops_trying_once_the_setup_answers(monkeypatch, tmp_path, capsys):
+    s = SimElm327([], [Tp20Module(0x01, 0x740, ident=IDENT)])
+    monkeypatch.setattr(cli, "open_serial", lambda port, baud: s)
+    monkeypatch.setenv("OBD2TOOL_PORT", "/dev/sim")
+    monkeypatch.setenv("OBD2TOOL_DATA_DIR", str(tmp_path))
+    assert cli.main(["probe", "--tx", "7E0", "--tp20", "01"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("channel setup") == 1 and "TP2.0 01 channel setup, 40 ms window   answered" in out

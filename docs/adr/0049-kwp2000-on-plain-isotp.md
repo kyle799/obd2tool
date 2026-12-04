@@ -9,6 +9,11 @@ not; the engine answers OBD-II at 7E8. Which protocol it speaks on its physical 
 Some engine computers of the TP2.0 years answer KWP2000 (ISO 14230-3) carried by plain ISO-TP rather than
 through a TP2.0 channel. The tool could send KWP2000 only inside TP2.0 (ADR-0008), and UDS only on ISO-TP.
 
+Public sources (docs/vehicles.md, 2026-12-04) give this engine as a Bosch MED9.1 that speaks KWP2000
+over TP2.0 at 01, as VCDS reaches it. On every Q7 scan, 01 and 02 were the first two setups and got no
+answer while 03 answered at once, so the setup itself (the first frames, or the 40 ms listen window) is
+as likely a cause as the protocol.
+
 ## Decision
 - `ObdLink.kwp(target, payload)` sends one KWP2000 request on plain ISO-TP to one module, after
   `safety.check_kwp_request`: the same KWP2000 read list as inside TP2.0 (ADR-0002, ADR-0010, ADR-0016).
@@ -19,7 +24,8 @@ through a TP2.0 channel. The tool could send KWP2000 only inside TP2.0 (ADR-0008
 - `module-dtc`, `blocks` and `module-functions` take `--kwp-tx ID` (and `--kwp-rx`) instead of `--tp20`.
 - `probe --tx ID [--tp20 ADDR] [--save]` tries one module every way, identification reads only: UDS
   testerPresent and `22 F187/F189/F191/F197`, KWP2000 `1A 9B` on ISO-TP, and with `--tp20` a channel
-  setup, `1A 9B` and UDS `22 F187` inside it. It prints each outcome (answered, refused, no answer) and
+  setup, `1A 9B` and UDS `22 F187` inside it. The TP2.0 setup is tried with listen windows of 40, 40, 100
+  and 250 ms until one answers, each a single setup frame. It prints each outcome (answered, refused, no answer) and
   which protocols answered.
 
 ## Consequences

@@ -10,7 +10,7 @@ import time
 
 from obd2tool import __version__, approvals, discovery, kwp, obd, plan, profiles, safety, snapshots, uds, writes
 from obd2tool import backup, eec4, flash, fw, monitors, procedure, regen, sweep, visit
-from obd2tool import blocks, buscli, cgen, provenance, sim, telemetry
+from obd2tool import blocks, buscli, cgen, provenance, sim, telemetry, tp20
 from obd2tool.canbus import SimBus, SocketCanBus
 from obd2tool.canlink import CanLink
 from obd2tool.elm327 import Elm327Link
@@ -478,6 +478,7 @@ def cmd_module_functions(s: Session) -> None:
 
 
 PROBE_DIDS = (0xF187, 0xF189, 0xF191, 0xF197)
+PROBE_SETUP_MS = (40, 40, 100, 250)     # TP2.0 setup listen windows, tried in turn until one answers
 
 
 def _probe_try(read) -> tuple[str, str]:
@@ -509,18 +510,23 @@ def cmd_probe(s: Session) -> None:
     rows.append(("KWP2000 1A 9B (identification)", *_probe_try(lambda: kwp.with_session(ch, kwp.identify))))
     if a.tp20:
         name = f"TP2.0 {a.tp20}"
-        try:
-            with Tp20(s.link, int(a.tp20, 16)) as tp:
-                rows.append((f"{name} channel setup", "answered", ""))
-                rows.append((f"{name} KWP2000 1A 9B", *_probe_try(lambda: kwp.with_session(tp, kwp.identify))))
-                rows.append((f"{name} UDS 22 F187", *_probe_try(
-                    lambda: (lambda v: None if v is None else uds.text(v))(
-                        uds.read_did(UdsOverTp20(tp), None, 0xF187)))))
-        except LinkError as e:
-            rows.append((f"{name} channel setup", "no answer", str(e)))
+        # On the Q7 (2026-12-03) 01 and 02, always the first two setups of a scan, never answered, and 03
+        # answered at once: the setup is tried again, with longer listen windows, before 01 counts as silent.
+        for ms in PROBE_SETUP_MS:
+            timing = dataclasses.replace(tp20.DEFAULT_TIMING, setup_ms=ms, setup_tries=1)
+            try:
+                with Tp20(s.link, int(a.tp20, 16), timing=timing) as tp:
+                    rows.append((f"{name} channel setup, {ms} ms window", "answered", ""))
+                    rows.append((f"{name} KWP2000 1A 9B", *_probe_try(lambda: kwp.with_session(tp, kwp.identify))))
+                    rows.append((f"{name} UDS 22 F187", *_probe_try(
+                        lambda: (lambda v: None if v is None else uds.text(v))(
+                            uds.read_did(UdsOverTp20(tp), None, 0xF187)))))
+                break
+            except LinkError as e:
+                rows.append((f"{name} channel setup, {ms} ms window", "no answer", str(e)))
     print(f"Probe of {target}" + (f" and TP2.0 {a.tp20}" if a.tp20 else "") + ". Identification reads only.")
     for label, outcome, detail in rows:
-        print(f"  {label:34} {outcome:10} {detail}".rstrip())
+        print(f"  {label:38} {outcome:10} {detail}".rstrip())
     speaks = []
     if any(o != "no answer" for lab, o, _ in rows if lab.startswith("UDS")):
         speaks.append("UDS on ISO-TP" if any(o == "answered" for lab, o, _ in rows if lab.startswith("UDS 22"))
