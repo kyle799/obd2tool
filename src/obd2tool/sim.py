@@ -184,11 +184,14 @@ class Tp20Module:
     blocks: dict[int, bytes] = field(default_factory=dict)
     needs_session: bool = False   # refuse reads until 10 89
     block_size: int = 0x0F
+    t1: int = 0x8A                # its A1 timings: T1 (ACK timeout) and T3 (frame interval), TP2.0 coding
+    t3: int = 0x4A
     session: bool = False         # reset when a channel is set up
     functions: bytes | None = None   # answer data to the supported-functions query 31 B8 00 00
     # A module that speaks UDS inside TP2.0 (ADR-0025): its identifiers; KWP reads get serviceNotSupported.
     uds_dids: dict[int, bytes] | None = None
     uds_dtcs: list[tuple[bytes, int]] = field(default_factory=list)
+    requests: list[bytes] = field(default_factory=list)   # every complete request received, in order
 
     def kwp(self, req: bytes) -> bytes:
         sid = req[0]
@@ -227,10 +230,35 @@ class Tp20Module:
         return bytes([0x7F, sid, 0x11])
 
 
+@dataclass
+class Faults:
+    """TP2.0 trouble on purpose, for tests (ADR-0038): deterministic, the random part from `seed`. Modelled on
+    what the 2009 Q7's modules did on 2026-12-03 (docs/status.md F25). Counts are used up as they happen;
+    request and frame numbers count from the start of the simulated session."""
+    seed: int = 0
+    ignore_setups: int = 0        # the next N channel setups get no answer
+    ignore_params: int = 0        # the next N parameter requests (A0) get none; the module drops the channel
+    drop_rate: float = 0.0        # chance that a data frame the module sends is lost on the way
+    drop_frames: tuple = ()       # numbers (from 0) of the module's data frames that are lost, repeats counted
+    lose_frames: int = 0          # the next N data frames of the tester never reach the module: no ACK, nothing done
+    drop_acks: int = 0            # the module's next N ACKs are lost; the frames were received and handled
+    late_acks: int = 0            # the module's next N ACKs come with its answer to the tester's next frame
+    slow_polls: int = 0           # each answer message is held until this many channel tests came
+    pending: int = 0              # "response pending" (7F xx 78) this many times before each answer
+    close_on: tuple = ()          # request numbers (from 1): the module carries it out, then closes (A8)
+    silent_tests: int = 0         # the next N channel tests (A3) get no answer
+    repeats: int = 2              # an unacknowledged frame is repeated this often, then the module closes (Q7)
+
+    def __post_init__(self):
+        import random
+        self.rng = random.Random(self.seed)
+
+
 class SimElm327:
-    def __init__(self, uds: list[UdsModule] = (), tp20: list[Tp20Module] = ()):
+    def __init__(self, uds: list[UdsModule] = (), tp20: list[Tp20Module] = (), faults: Faults | None = None):
         self.uds = list(uds)
         self.tp20 = {m.address: m for m in tp20}
+        self.faults = faults
         self.sent: list[str] = []
         self.header = 0x7DF
         self.cra: str | None = None
@@ -240,7 +268,13 @@ class SimElm327:
         self._rx_seq = 0
         self._tx_seq = 0
         self._in = bytearray()
-        self._out: list[bytes] = []   # data frames still to send after an ACK
+        self._out: list[tuple[int, bytes]] = []   # data frames of the current message still to send
+        self._msgs: list[bytes] = []              # messages still to send after the current one
+        self._hold = 0                            # channel tests until the next message leaves
+        self._await: list = []                    # [frame, repeats left] the module wants an ACK for
+        self._late: list[bytes] = []              # ACKs held back by `late_acks`
+        self._requests = 0                        # complete requests received (Faults.close_on)
+        self._data_sent = 0                       # data frames the module sent (Faults.drop_frames)
 
     def close(self) -> None:
         pass
@@ -270,7 +304,7 @@ class SimElm327:
 
     def _at(self, body: str) -> list[str]:
         if body == "Z":
-            self.__init__(self.uds, self.tp20.values())
+            self.__init__(self.uds, self.tp20.values(), self.faults)
             self.sent = []
             return ["ELM327 v1.5"]
         if body == "DPN":
@@ -307,12 +341,20 @@ class SimElm327:
         return out
 
     # --- VW TP2.0 in raw mode ---
+    def _reset_channel(self, m: "Tp20Module | None") -> None:
+        self._chan, self._rx_seq, self._tx_seq, self._in = m, 0, 0, bytearray()
+        self._out, self._msgs, self._hold, self._await, self._late = [], [], 0, [], []
+
     def _raw(self, frame: bytes) -> list[str]:
+        fx = self.faults
         if self.header == 0x200:
             m = self.tp20.get(frame[0])
             if m is None or frame[1] != 0xC0:
                 return []
-            self._chan, self._rx_seq, self._tx_seq, self._in, self._out = m, 0, 0, bytearray(), []
+            if fx and fx.ignore_setups:
+                fx.ignore_setups -= 1
+                return []
+            self._reset_channel(m)
             m.session = False
             answer = bytes([0x00, 0xD0, 0x00, 0x03, m.listen & 0xFF, m.listen >> 8, 0x01])
             return [self._line(0x200 + m.address, answer, False)]
@@ -320,36 +362,115 @@ class SimElm327:
         if m is None or self.header != m.listen:
             return []
         reply = lambda d: self._line(0x300, d, False)
+        late, self._late = self._late, []
         op = frame[0]
         if op == 0xA0:
-            return [reply(bytes([0xA1, m.block_size, 0x8A, 0xFF, 0x4A, 0xFF]))]
-        if op == 0xA3:
-            return [reply(bytes([0xA1, m.block_size, 0x8A, 0xFF, 0x4A, 0xFF]))]
+            if fx and fx.ignore_params:
+                fx.ignore_params -= 1
+                self._chan = None
+                return []
+            return [reply(bytes([0xA1, m.block_size, m.t1, 0xFF, m.t3, 0xFF]))]
         if op == 0xA8:
-            self._chan = None
+            self._reset_channel(None)
             return [reply(b"\xa8")]
-        if op >> 4 == 0xB:            # our ACK: send the next block
-            return [reply(f) for f in self._next_block()]
+        if op == 0xA3:
+            if fx and fx.silent_tests:
+                fx.silent_tests -= 1
+                return [reply(a) for a in late]
+            out = [reply(a) for a in late] + [reply(bytes([0xA1, m.block_size, m.t1, 0xFF, m.t3, 0xFF]))]
+            if self._await:                       # our frame is still not acknowledged: repeat it, or give up
+                f, left = self._await
+                if left <= 0:
+                    self._reset_channel(None)
+                    return out + [reply(b"\xa8")]
+                self._await[1] -= 1
+                return out + self._emit([f], reply, repeat=True)
+            if not self._out and self._msgs:
+                if self._hold > 0:
+                    self._hold -= 1
+                if self._hold == 0:
+                    out += self._release(reply)
+            return out
+        if op >> 4 == 0xB:            # the tester's ACK: the next block, or the next message
+            self._await = []
+            out = [reply(a) for a in late]
+            if self._out:
+                return out + self._emit(self._next_block(), reply)
+            if self._msgs and self._hold == 0 and (fx is None or not fx.slow_polls):
+                out += self._release(reply)
+            return out
         kind, seq = op >> 4, op & 0x0F
-        if kind > 3 or seq != self._rx_seq:
+        if kind > 3:
             return []
+        if fx and fx.lose_frames:
+            fx.lose_frames -= 1
+            return [reply(a) for a in late]
+        out = [reply(a) for a in late]
+        if seq != self._rx_seq:
+            back = (self._rx_seq - seq) & 0x0F
+            if 1 <= back <= m.block_size and not kind & 0x2:   # a block sent again: ACK it again, use it once
+                out += self._ack(reply)
+            return out
         self._rx_seq = (self._rx_seq + 1) & 0x0F
         self._in += frame[1:]
-        out = []
         if not kind & 0x2:
-            out.append(reply(bytes([0xB0 | self._rx_seq])))
+            out += self._ack(reply)
         if kind & 0x1:
             length = int.from_bytes(self._in[:2], "big")
-            answer = m.kwp(bytes(self._in[2 : 2 + length]))
+            req = bytes(self._in[2 : 2 + length])
             self._in = bytearray()
-            body = len(answer).to_bytes(2, "big") + answer
-            chunks = [body[i : i + 7] for i in range(0, len(body), 7)]
-            self._out = []
-            for i, c in enumerate(chunks):
-                last = i == len(chunks) - 1
-                k = 0x1 if last else (0x0 if (i + 1) % m.block_size == 0 else 0x2)
-                self._out.append((k, c))
-            out += [reply(f) for f in self._next_block()]
+            self._requests += 1
+            m.requests.append(req)
+            answer = m.kwp(req)
+            if fx and self._requests in fx.close_on:     # carried out, then the channel is closed
+                self._reset_channel(None)
+                return out + [reply(b"\xa8")]
+            pending = bytes([0x7F, req[0], 0x78])
+            self._msgs = [pending] * (fx.pending if fx else 0) + [answer]
+            self._hold = fx.slow_polls if fx else 0
+            if self._hold == 0:
+                out += self._release(reply)
+        return out
+
+    def _ack(self, reply) -> list[str]:
+        ack = bytes([0xB0 | self._rx_seq])
+        fx = self.faults
+        if fx and fx.drop_acks:
+            fx.drop_acks -= 1
+            return []
+        if fx and fx.late_acks:
+            fx.late_acks -= 1
+            self._late.append(ack)
+            return []
+        return [reply(ack)]
+
+    def _release(self, reply) -> list[str]:
+        """The next message leaves: its first block now, the rest after each ACK."""
+        message = self._msgs.pop(0)
+        bs = self._chan.block_size
+        body = len(message).to_bytes(2, "big") + message
+        chunks = [body[i : i + 7] for i in range(0, len(body), 7)]
+        self._out = []
+        for i, c in enumerate(chunks):
+            last = i == len(chunks) - 1
+            k = 0x1 if last else (0x0 if (i + 1) % bs == 0 else 0x2)
+            self._out.append((k, c))
+        if self._msgs and self.faults:
+            self._hold = self.faults.slow_polls
+        return self._emit(self._next_block(), reply)
+
+    def _emit(self, frames: list[bytes], reply, repeat: bool = False) -> list[str]:
+        """Data frames onto the bus, some lost on the way (Faults). The last one, if it wants an ACK, is
+        remembered so it can be repeated."""
+        fx = self.faults
+        out = []
+        for f in frames:
+            if not repeat and not f[0] >> 4 & 0x2:
+                self._await = [f, fx.repeats if fx else 2]
+            n, self._data_sent = self._data_sent, self._data_sent + 1
+            if fx and (n in fx.drop_frames or (fx.drop_rate and fx.rng.random() < fx.drop_rate)):
+                continue
+            out.append(reply(f))
         return out
 
     def _next_block(self) -> list[bytes]:

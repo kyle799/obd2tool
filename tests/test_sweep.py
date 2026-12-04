@@ -315,7 +315,8 @@ def test_module_closing_the_channel_is_reopened_and_the_group_read_again(data, m
     doc, _, out, _ = run(data, capsys, "--tp20", "17", "--groups", "1-6")
     assert doc["stopped"] is None and doc["reopened"] == 1 and doc["link_errors"] == []
     assert [g["group"] for g in doc["groups"]] == [1, 4] and doc["tried"] == "1-6"
-    assert asked.count(b"\x21\x04") == 3 and asked.count(b"\x10\x89") == 2      # closed; refused; read
+    # closed; the channel reopens itself, starts the session again and sends the read again (ADR-0038)
+    assert asked.count(b"\x21\x04") == 2 and asked.count(b"\x10\x89") == 2
     assert "channel reopened 1 time(s)" in out
 
 

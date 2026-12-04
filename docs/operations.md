@@ -55,7 +55,7 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 5. Supported PIDs per ECU | `make run ARGS="pids"` |
 | 5a. ECUs, calibration IDs, CVNs; save the baseline | `make run ARGS="ecus --save"` |
 | 5c. Modules on the standard OBD ids (UDS) | `make run ARGS="modules --save"` |
-| 5d. VW/Audi: modules over TP2.0 | `make run ARGS="modules --tp20 01-7F --save"`. Only on VW/Audi: it sends on CAN id 0x200 |
+| 5d. VW/Audi: modules over TP2.0 | `make run ARGS="modules --tp20 01-7F --save"`. Only on VW/Audi: it sends on CAN id 0x200. Add `--record /data/FILE.json` (before `modules`) to keep the times and the TP2.0 report of retries and recoveries (ADR-0038) |
 | 5e. Other UDS modules | `make run ARGS="modules --uds11 700-7FF"` or `--uds29 00-FF`; these send TesterPresent to ids outside the OBD range, so use them on a car whose make uses those ids |
 | 5j. VW/Audi: live data of one module | `make run ARGS="blocks --tp20 01 1 2 3"`; add `--count 0` to keep reading. Compare a few values with something known (battery voltage, coolant temperature cold, idle speed) and note the result in docs/vehicles.md |
 | 5k. Everything one module answers, to study later (ADR-0021) | VW/Audi: `make run ARGS="sweep --tp20 01"` (identification, codes, groups 1-255; a few hundred reads to one module). UDS: `make run ARGS="sweep --tx 7E0"` (identifiers F180-F19F); a wider range with `--dids 0000-FFFF` is 65536 reads and takes long: start with a part of it. Engine off, ignition on, the first time. Ctrl-C stops and still saves. The file is in `~/.local/share/obd2tool/snapshots/` and may hold the VIN; the screen does not show it |
@@ -237,7 +237,14 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 | `modules --tp20`: "refused: 0x80" for 1A 9B | The module wants a diagnostic session (10 89); obd2tool starts it and tries once more (ADR-0010) | Note which modules |
 | `modules --tp20`: module listed as `tp20-uds` | It refused KWP (0x11) and answered UDS identifiers inside the channel (ADR-0025) | Read its codes with `module-dtc --tp20 ADDR`, identifiers with `did --tp20 ADDR F187` |
 | `modules --tp20`: "no UDS identifier answered" | It refused KWP and UDS identification both | Note the address; nothing more to try today |
-| `TP2.0: no answer` / sequence errors | Adapter timing too slow or too fast for TP2.0 | Status F11; record the session (`--record`) for analysis |
+| "TP2.0 retries and recoveries this run:" with a line per module | Frames were lost, an ACK was missing, a setup needed a second try or a channel was reopened, and the tool recovered or gave up (ADR-0038) | Nothing if the results are there; keep the printed `TP2.0 log:` file (or the `--record` file, section `tp20`) for status F25 |
+| `TP2.0: frames lost from module 0xNN ... (the read was sent again on a new channel 1 time(s))` | Frames of the answer never reached the tool twice in a row (the adapter misses frames between two commands) | Run the command again; if it repeats, `--record` it for status F25 |
+| `TP2.0: no ACK from module 0xNN for our frames` | The module did not acknowledge our request, also after it was sent again | Check the module still answers (`modules --tp20 NN-NN`); ignition on |
+| `TP2.0: no answer from module 0xNN` | The module was still working after every channel test, or stopped answering | Run it again; a slow module may need a larger `Timing.polls` (docs/configuration.md) |
+| `... The change ... was sent; whether the module carried it out is unknown` | The channel failed after a change left; changes are never sent again by themselves | Read the module (`module-dtc`, `did`, `backup`) to see whether it changed; then decide by hand |
+| `... is closed; the change was not sent` | The module closed the channel before the change | Run the command again |
+| `TP2.0: no parameters answer` | The module answered the setup but not the parameters, on both tries | Run again; `--record` it for status F25 |
+| `TP2.0: no answer` / sequence errors on older versions | Adapter timing too slow or too fast for TP2.0 | Status F11, F25; record the session (`--record`) for analysis |
 | `ecus`: "VIN differs from the other ECUs" | A replacement or donor module, or a module never initialized | Record it as provenance evidence (ADR-0007 section 4); change nothing |
 | `ecus` shows no name or calibration ID | The ECU doesn't support those 09 infotypes | Normal on older ECUs; `pids` lists what 09 supports |
 | Values from several ECUs | Normal: each emissions ECU answers | The ECU id is printed with each value |

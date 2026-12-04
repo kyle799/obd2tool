@@ -63,7 +63,8 @@ def sweep_tp20(link: ObdLink, address: int, groups: range, delay_s: float = DEFA
 
     The `10 89` session is started at most once per channel, at the first refusal (`kwp.with_session`
     would start it again for every group the module does not have). `Tp20.request` keeps the channel
-    alive. After a link error the channel is closed and opened again before the next read; a group whose
+    alive and, after lost frames or a closed channel, opens a new one and sends the read again once, with
+    the session it had (ADR-0038). After a link error the channel is closed and opened again before the next read; a group whose
     read ended with the module closing the channel is tried once more. `MAX_LINK_ERRORS` in a row end the
     sweep. Ctrl-C ends it too. Either way the result so far is returned, with `stopped` saying why.
     A module that does not accept a channel at all raises LinkError: nothing was read."""
@@ -73,6 +74,7 @@ def sweep_tp20(link: ObdLink, address: int, groups: range, delay_s: float = DEFA
                formulas="vag_measuring_blocks.toml (ADR-0020): a community table, unverified on a car; "
                         "the formula id is not what is measured")
     ch = Tp20(link, address).open()
+    reopened_before = ch.stats.reopened       # the channel's own recoveries (ADR-0038) count as reopened too
     state = {"session": False, "streak": 0}
 
     def reopen() -> None:
@@ -156,6 +158,7 @@ def sweep_tp20(link: ObdLink, address: int, groups: range, delay_s: float = DEFA
             ch.close()
         except LinkError:
             pass
+        doc["reopened"] += ch.stats.reopened - reopened_before
     return doc
 
 

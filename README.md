@@ -59,9 +59,9 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-03): 724 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-03): 773 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
-First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
+First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); TP2.0 recovery from what the recordings show built on the simulator (ADR-0038, F25); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
 approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015). ADR-0009 (the plan format for programming) is Proposed; nothing programs.
 Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. See [docs/status.md](docs/status.md).
@@ -146,10 +146,12 @@ src/obd2tool/
   buscli.py                 the `bus` command
   data/bus/*.toml           bus definitions per vehicle; only the made-up sim-practice.toml so far
   uds.py                    UDS reads on one module: identifiers, DTCs, negative responses
-  tp20.py                   VW TP2.0 channel over the ELM327 in raw mode, with its frame guard
+  tp20.py                   VW TP2.0 channel over the ELM327 in raw mode, with its frame guard; timing in one place,
+                            retries and recovery, the report of what it took (ADR-0038)
   kwp.py                    KWP2000 reads over TP2.0: identification, DTCs, measuring blocks
   discovery.py              module scans (UDS 11/29-bit, TP2.0) and identification
-  sim.py                    simulated ELM327 with simulated UDS and TP2.0 modules (tests); practice_car() for --sim
+  sim.py                    simulated ELM327 with simulated UDS and TP2.0 modules (tests); practice_car() for --sim;
+                            Faults: TP2.0 trouble injected on purpose, seeded (ADR-0038)
   data/iso14229_identification.toml   standard UDS identification identifiers
   blocks.py                 VW/Audi measuring block decoding from data/vag_measuring_blocks.toml (ADR-0020)
   sweep.py                  discovery sweeps of one module, saved as a module-sweep snapshot (ADR-0021)
@@ -162,8 +164,8 @@ src/obd2tool/
   logfile.py                JSONL logs under ~/.local/share/obd2tool/logs
   transport/serial_port.py  USB serial, baud probing
   transport/fake.py         replays a transcript
-  transport/recorder.py     records a transcript, VIN redacted
-tests/                      pytest; fixtures/ holds transcripts and make_synthetic.py
+  transport/recorder.py     records a transcript, VIN redacted, with times and the TP2.0 report
+tests/                      pytest; fixtures/ holds transcripts and make_synthetic.py; test_tp20_faults.py: TP2.0 recovery
 docs/                       see Documentation
 ```
 
@@ -198,7 +200,7 @@ Thank you to the projects this tool uses or learns from:
   read only), and ScanGauge's 6.7 Cummins X-Gauge list: unverified starting points for the Ram's body
   modules, two output tests and DPF identifiers.
 - [OVMS3](https://github.com/openvehicles/Open-Vehicle-Monitoring-System-3): the reference for embedded vehicle
-  drivers and VW TP2.0.
+  drivers and VW TP2.0 (its TP2.0 poller, for how a transfer is aborted and a channel closed, ADR-0038).
 - [isotp-c](https://github.com/SimonCahill/isotp-c) (and the original
   [lishen2/isotp-c](https://github.com/lishen2/isotp-c)) and [iso14229](https://github.com/driftregion/iso14229):
   ISO-TP and UDS in C, for the ESP32 work ahead.

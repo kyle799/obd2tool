@@ -1,7 +1,8 @@
 """A fake ELM327 that replays a recorded transcript (ADR-0006).
 
 Transcript format (JSON): {"description": "...", "source": "synthetic" | "recorded ...",
-"exchanges": [{"cmd": "0100", "lines": ["7E8 06 41 00 ..."]}, ...]}
+"exchanges": [{"cmd": "0100", "lines": ["7E8 06 41 00 ..."]}, ...]}. Recordings since 2026-12-03 also
+carry "ms" and "took_ms" per exchange and a "tp20" report (ADR-0038); replay ignores them.
 
 Each command replays its recorded answers in order; the last one repeats. A command that was never
 recorded gets what a real ELM327 says: "?" for AT commands, "NO DATA" for OBD requests.
