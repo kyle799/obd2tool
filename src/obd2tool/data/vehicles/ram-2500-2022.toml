@@ -378,3 +378,39 @@ steps = [
 source = "Stellantis TSB 08-222-24, 2024-10-11, 2019-2022 Ram 3500 pickup, 3500 and 4500/5500 cab chassis (manufacturer, static.nhtsa.gov/odi/tsbs/2024/MC-11008917-0001.pdf); NHTSA INRD-PE22012-10693P1 (dealer case note: initialization after an HCU and ABS module replacement)"
 verified = false
 notes = "Request bytes: not known (status F34). Whether the 2500 has the same routine: unverified (the bulletin does not list it)"
+
+[[fact]]
+about = "remote start: enable by configuration"
+text = "Owners of 2019-2024 Ram HD trucks (one 2020 Tradesman 2500 Cummins, a 2022 Big Horn 2500) report that factory remote start works after setting the body computer's 'VehConfig 1 - Remote Start Present = Yes' with JScan or AlfaOBD through a gateway bypass; 'Cust.Set.Menu 1 - Sound Horn with Remote Start CSM Present' adds the horn chirp. No other module changed. The identifier and bit behind the setting are not published"
+source = "hdrams.com forum thread 'Remote start added to 2020 Tradesman (SOLVED)' (forum), hdrams.com/forum/threads/remote-start-added-to-2020-tradesman-solved.2401/. Rating: medium (many owner reports, forum)"
+verified = false
+
+[[fact]]
+about = "remote start: body computer proxi configuration"
+text = "A Stellantis case for trucks with sales code XBM (remote start) that 'beep once and do not start': restore the BCM proxi configuration, run the proxi alignment, then a full bus sleep cycle. Owners report the same symptom fixed by driving over 30 mph once after enabling"
+source = "Stellantis case S2208000122 (manufacturer), static.nhtsa.gov/odi/tsbs/2022/MC-10221410-9999.pdf; hdrams.com thread above (forum)"
+verified = false
+
+[[fact]]
+about = "remote start: fob"
+text = "A fob with the remote start button, programmed to the RF hub. JScan programs HD fobs since late 2023 (owners); AlfaOBD does not; otherwise a dealer. Used or refurbished fobs often fail to program"
+source = "hdrams.com thread above (forum)"
+verified = false
+
+[[fact]]
+about = "remote start: hood switch"
+text = "Remote start needs the hood closed. Some base trucks have no hood switch wire: owners fit a latch with a switch (pin 1 to BCM connector C1 pin 11, pin 2 to ground) or a 1 kOhm resistor from BCM C1 pin 11 to ground (500 Ohm read as hood ajar). Whether this truck has the switch is unknown"
+source = "2022 Ram 2500 (DJD2) owner's manual (manufacturer), vehicleinfo.mopar.com/assets/publications/en-us/Ram/2022/2500/P141010_22_DJD2_OM_EN_USC_DIGITAL.pdf; wiring from the hdrams.com thread above (forum)"
+verified = false
+
+[[fact]]
+about = "remote start: diesel conditions"
+text = "On the diesel, remote start waits for the Wait To Start light (grid heater) to go out before cranking, and does not start with the Water In Fuel light on. No engine computer change is reported for enabling it"
+source = "2022 Ram 2500 (DJD2) owner's manual (manufacturer), link above"
+verified = false
+
+[[fact]]
+about = "remote start: app"
+text = "The Uconnect app's remote start needs the factory-installed remote start system (manual) and a Ram Connect subscription; one owner who enabled it by configuration says it never appeared in the app"
+source = "2022 Ram 2500/3500 owner's manual (manufacturer), vehicleinfo.mopar.com/assets/publications/en-us/Ram/2022/2500_3500/om_html/GUID-446F2D87-BA5D-44E3-9EBC-EB6608B52489.html; ramforum.com thread 203861 (forum)"
+verified = false

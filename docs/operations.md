@@ -182,6 +182,20 @@ images go in `~/.local/share/obd2tool/plans/` (`/data/plans/` in the container),
 | Read back what was written | `fw read --tx ID --address ADDR --size SIZE --algorithm ALG`, then `make fw ARGS="compare /data/firmware/backups/FILE.bin /data/plans/app.bin"` |
 | Practise | The practice car has a made-up bootloader at 6E0 (F187 `SIM-BOOT-PART-01`, F189 `SIM-BOOT-SW-0001`, 4 KiB at 0x8000, key algorithm `sim`). `make sim ARGS="fw read --tx 6E0 --address 8000 --size 1000 --algorithm sim"` stores its image under `sim/firmware/backups/`; copy that `.bin` to `sim/plans/app.bin`, write a plan with `--tx 6E0 --identity F187=SIM-BOOT-PART-01 --identity F189=SIM-BOOT-SW-0001 --image /data/sim/plans/app.bin@8000 --algorithm sim`, then `make sim ARGS="--can sim flash --plan /data/sim/plans/NAME.json"`. A new practice car is made for every run, so `fw read` and `flash` do not share state there (the tests do) |
 
+## Ram: enabling factory remote start (unverified; Ram profile facts "remote start: ...")
+
+Owners report the remote start logic is in the truck and only switched off. All with the gateway bypass cable.
+
+| Step | Command / action |
+|---|---|
+| 1. Find the body computer | `make run ARGS="modules --save"`; read `F132` (part number) at each answering id with `did` |
+| 2. Back it up | `make run ARGS="backup --tx ID --extended --dids 0000-FFFF"` (long: narrow the range once you know where it answers) |
+| 3. Is there a hood switch? | Open the hood with the key on: a hood-ajar message or a change in a `bus record --elm` capture says yes. No: fit a latch switch or the resistor (Ram fact "remote start: hood switch") |
+| 4. Record a normal key start | `bus record --elm --seconds 30 --out /data/captures/ram-keyoff.log`, then key on, then a start through the Wait To Start light (one file each), then `make bus ARGS="diff BEFORE AFTER"` |
+| 5. The change | Either with JScan or AlfaOBD ("VehConfig 1 - Remote Start Present = Yes"), then step 2 again and `make compare ARGS="OLD NEW"`: the identifier and bits that changed are the finding (record it with `profile add-did`, ADR-0022). Or, once those are known, `write-did` under the `coding` approval (ADR-0014) |
+| 6. The fob | A fob with the remote start button programmed to the RF hub: JScan or a dealer (not this tool) |
+| 7. If it beeps once and doesn't start | Drive over 30 mph once; or restore and align the proxi configuration (Ram fact "remote start: body computer proxi configuration") |
+
 ## Sending your own requests (`send`, ADR-0031)
 
 | Want to | Do |

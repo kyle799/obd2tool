@@ -83,6 +83,20 @@ for this model range), medium (the manufacturer or the same source on another mo
 | PID 8B carries the regeneration status and the average distance between regenerations; ScanGauge strings `TXD 07E0018B` on a 2019 2500. The regeneration row already reads 8B, and `data/sae_j1979_service01.toml` decodes those fields | hdrams.com/forum/goto/post?id=315450 | Low (forum); the PID is SAE J1979 |
 | Enhanced (mode 22) identifiers on 7E0 answer only after a diagnostic session is started: sweep with `--extended` | mopar1973man.com/forums/topic/14597-enhanced-pids-for-mode-22-research (4th gen) | Low (forum, older generation) |
 
+## Ram 2500 factory remote start (2026-12-03, public sources, all unverified on the truck)
+
+The truck has no factory remote start (the owner). Owners of 2019-2024 Ram HD trucks report it is in the truck
+and only switched off. Rows in the Ram profile, facts "remote start: ...".
+
+| Fact | Source | Rating |
+|---|---|---|
+| Enabled with JScan or AlfaOBD through a gateway bypass: body computer "VehConfig 1 - Remote Start Present = Yes"; horn chirp in "Cust.Set.Menu 1"; no other module changed; identifier and bit not published | hdrams.com thread "Remote start added to 2020 Tradesman (SOLVED)" | Forum, medium |
+| "Beeps once, doesn't start": restore and align the BCM proxi configuration, bus sleep; owners: drive over 30 mph once | Stellantis case S2208000122; hdrams.com | Manufacturer; forum |
+| Needs a fob with the remote start button programmed to the RF hub (JScan or a dealer) | hdrams.com | Forum |
+| Needs the hood closed; some base trucks lack the hood switch wire (BCM C1 pin 11) | 2022 DJD2 owner's manual; hdrams.com | Manufacturer; forum |
+| Diesel: waits for the Wait To Start light; not with Water In Fuel on | 2022 DJD2 owner's manual | Manufacturer |
+| The Uconnect app's remote start needs the factory option; may not appear after enabling | 2022 owner's manual; ramforum.com | Manufacturer; forum |
+
 ## DPF regeneration (2026-12-03, public sources, all unverified on the owner's vehicles)
 
 In the profiles as `[[regen]]` rows (ADR-0036); `regen --vehicle NAME` shows them with the readings.
