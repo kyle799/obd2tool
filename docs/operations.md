@@ -162,6 +162,25 @@ container); they stay out of the repo (`.gitignore` lists the extensions).
 | Turn a HEX or S-record into a binary, or back | `make fw ARGS="convert /data/firmware/FILE.hex /data/firmware/FILE.bin"`; `--range 8000-FFFF` for part; `--to srec` or a `.s19`/`.s37` name for S-records |
 | Look inside an ODX file | `make fw ARGS="info /data/firmware/FILE.odx"`, then for a plain block `convert FILE.odx OUT.bin --odx-block ID` |
 
+## Programming a module and backing up its memory (`flash`, `fw read`, ADR-0043)
+
+Built and tested on the simulator only. The runner is generic UDS; what a real module needs (its key
+algorithm, flash files, block sizes, routines) is listed in status F37. Over an ELM327 a request is one CAN
+frame (7 bytes), so real images go over the raw CAN link: `make can CAN=can0 ARGS="flash ..."`. Plans and
+images go in `~/.local/share/obd2tool/plans/` (`/data/plans/` in the container), outside the repo.
+
+| Want to | Do |
+|---|---|
+| Write a plan | `make run ARGS="plan /data/plans/NAME.json --new --name NAME --tx 7E0 --identity F187=PART --identity F189=SOFTWARE --image /data/plans/app.bin@ADDR --algorithm ALG"` (more options: docs/configuration.md). Prints the plan and its SHA-256 |
+| Check a plan and its images, nothing connected | `make run ARGS="flash --plan /data/plans/NAME.json --dry-run"` (or `obd2tool plan FILE`) |
+| Back up the module first (needed by `flash`) | `make can ARGS="fw read --plan /data/plans/NAME.json"`: the plan's `backup` ranges, read twice; or `fw read --tx 7E0 --address ADDR --size SIZE --algorithm ALG`. Stored in `firmware/backups/` only if both reads match |
+| Flash | `make can ARGS="flash --plan /data/plans/NAME.json"`: the plan, the identity check, the backup found, the `programming` approval, then type the plan's name. Progress per 10 %; identity after |
+| Flash through an agent | Tell the agent; it records `approve programming --owner-said "..."` and runs `flash --plan FILE --confirm SHA256` with the digest the plan shows (ADR-0013) |
+| A module with another identity, or no backup | Add `--force` (the confirmation is bound to what the module reports) |
+| The run stopped | The screen and `runs/*-programming-report.json` say the step, the block, counter, address and bytes acknowledged. Run the same `flash` command again: it starts from the sessions and erases and writes every block, after a new confirmation |
+| Read back what was written | `fw read --tx ID --address ADDR --size SIZE --algorithm ALG`, then `make fw ARGS="compare /data/firmware/backups/FILE.bin /data/plans/app.bin"` |
+| Practise | The practice car has a made-up bootloader at 6E0 (F187 `SIM-BOOT-PART-01`, F189 `SIM-BOOT-SW-0001`, 4 KiB at 0x8000, key algorithm `sim`). `make sim ARGS="fw read --tx 6E0 --address 8000 --size 1000 --algorithm sim"` stores its image under `sim/firmware/backups/`; copy that `.bin` to `sim/plans/app.bin`, write a plan with `--tx 6E0 --identity F187=SIM-BOOT-PART-01 --identity F189=SIM-BOOT-SW-0001 --image /data/sim/plans/app.bin@8000 --algorithm sim`, then `make sim ARGS="--can sim flash --plan /data/sim/plans/NAME.json"`. A new practice car is made for every run, so `fw read` and `flash` do not share state there (the tests do) |
+
 ## Sending your own requests (`send`, ADR-0031)
 
 | Want to | Do |
@@ -172,7 +191,7 @@ container); they stay out of the repo (`.gitignore` lists the extensions).
 | An OBD-II broadcast | `send --obd 04` (the first byte is the service) |
 | Change the adapter's own settings | `send --at "ATPP 0C SV 08"` (ADR-0032). Unplug the adapter or `send --at ATZ` before the next command |
 | Approve `raw` through an agent | Tell the agent; it runs `approve raw --owner-said "..."` (ADR-0013) |
-| Flash a module | `send` takes 34/36/37 like anything else (the owner, 2026-12-03). Stable supply, a full backup, and the manufacturer's sequence; a failure part way can leave the module unable to start |
+| Flash a module | From a plan: `flash` (above, ADR-0043). By hand: `send` takes 34/36/37 like anything else (the owner, 2026-12-03); a failure part way can leave the module unable to start |
 
 ## VW/Audi KWP2000 by hand: login, basic settings, adaptation, coding, output tests (ADR-0044)
 
@@ -319,6 +338,15 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 
 | Symptom | Likely cause | Do |
 |---|---|---|
+| `flash`/`fw read`: "This link sends a request of 7 bytes at most" | An ELM327 sends one CAN frame; the plan's addresses, erase record or 34 are longer | The raw CAN link (`make can`); or, for a small module, a plan with `--alfid 22` and an erase without a record |
+| `flash`: "the module's F189 differ from the plan's" | Another module, or already flashed | Check with `did --tx ID F187 F189`; `--force` if it is meant |
+| `flash`: "no stored backup of this module" | No `fw read` of it, or one taken before its identity changed, or not covering the blocks | `fw read --plan FILE`; `--force` if it is meant |
+| `flash`: "Not confirmed" | The name typed or the `--confirm` SHA-256 is not exactly the plan's | `plan FILE` prints both |
+| `flash`: "security access: key: refused, 0x35 invalidKey", then 0x36, 0x37 | The plan's key algorithm is not the module's; the module counts wrong keys and then refuses seeds (the simulator after two; a real module's count and delay are its own) | Fix the algorithm in keys.py or the plan |
+| `flash`: "Stopped at: download ... (unknown)" | The module stopped answering during the transfer (link, supply) | Read the report; run the same command again (it starts over) |
+| `flash`: "check routine: answered 01, the plan expects 00" | The module rejects what was written (missing blocks, wrong image, signature) | Nothing was reset; check the image and the plan; run again |
+| `flash`: "Supply voltage ... is below the plan's" | The adapter measures less than the plan's `min_voltage` (ELM327 `ATRV`) | Raise the supply, or change the plan's `min_voltage` |
+| `fw read`: "The two reads ... differ; nothing was stored" | The memory changed between the reads, or one read came back wrong | Run again; check the range |
 | `fw info`: "VW/Audi flash container (.frf ...)", nothing else | FRF is encrypted (SGO: no public format) | Not opened (ADR-0042) |
 | `fw info`: every CVN "no match" | The maker's CVN covers other ranges or uses another algorithm (not public, status F34) | Try `--range` over the calibration area; the CRC-32s are printed for comparison |
 | `fw convert`/`compare`: "data overlaps at 0x..." | Two HEX/S-record records give the same address | The file is damaged or two images were joined; split it |

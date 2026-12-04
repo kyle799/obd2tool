@@ -5,7 +5,7 @@
 | Variable | Default | Meaning |
 |---|---|---|
 | `OBD2TOOL_PORT` | first entry in `/dev/serial/by-id/` | Serial device of the adapter (`--port` wins) |
-| `OBD2TOOL_DATA_DIR` | `~/.local/share/obd2tool` | Where `log` writes (`logs/YYYY-MM-DDTHHMMSS.jsonl`) and `ecus --save` writes (`snapshots/YYYY-MM-DDTHHMMSS-ecus.json`), `modules --save` and `sweep` (`snapshots/...-sweep-TARGET.json`, ADR-0021), `backup` (`backups/YYYY-MM-DDTHHMMSS-backup-TARGET.json`, ADR-0034), `visit` (`visits/YYYY-MM-DDTHHMMSS-NAME/`, ADR-0039); also `approvals.json` and `runs/` (ADR-0011), and `provenance.json` (ADR-0018); the local findings `vehicles/<slug>.toml` (ADR-0022) |
+| `OBD2TOOL_DATA_DIR` | `~/.local/share/obd2tool` | Where `log` writes (`logs/YYYY-MM-DDTHHMMSS.jsonl`) and `ecus --save` writes (`snapshots/YYYY-MM-DDTHHMMSS-ecus.json`), `modules --save` and `sweep` (`snapshots/...-sweep-TARGET.json`, ADR-0021), `backup` (`backups/YYYY-MM-DDTHHMMSS-backup-TARGET.json`, ADR-0034), `visit` (`visits/YYYY-MM-DDTHHMMSS-NAME/`, ADR-0039), `fw read` (`firmware/backups/YYYY-MM-DDTHHMMSS-TX.json` with `...-TX-ADDR-SIZE.bin`, ADR-0043); also `approvals.json` and `runs/` (ADR-0011; `flash` adds `runs/...-programming-report.json`), and `provenance.json` (ADR-0018); the local findings `vehicles/<slug>.toml` (ADR-0022). Plans are kept in `plans/` by convention (ADR-0009) |
 
 ## CLI options
 
@@ -97,7 +97,15 @@
 | `profile add-module/name-field/name-did --verified` | off (`verified = false`) | Read from the car or confirmed by the owner |
 | `profile add-module/name-field/name-did --source TEXT` | with `--verified`: `the car, <today's date>`; otherwise required | Where the finding comes from. These three commands write only `$OBD2TOOL_DATA_DIR/vehicles/NAME.toml` (created if needed), never the packaged profiles; a row with the same key replaces the local one. Exit 2, nothing written, if the result would not be valid |
 | `did/write-did/io-control/routine --vehicle NAME` | off | Print what the profile says the identifier, output or routine is; what is sent is unchanged. An unknown NAME, or a local findings file that is not valid, exits 2 before the adapter is opened |
-| `plan FILE` | - | Check and show a plan file with its SHA-256 (ADR-0009); needs no adapter, sends nothing. Exit 0 valid, 1 not valid, 2 unreadable |
+| `plan FILE` | - | Check and show a plan file with its SHA-256 (ADR-0009; format 2, ADR-0043); needs no adapter, sends nothing. Exit 0 valid, 1 not valid, 2 unreadable |
+| `plan FILE --new --name NAME --tx ID --identity DID=TEXT... --image FILE@ADDR... --algorithm NAME` | - | Offline (ADR-0043): write a programming plan (format 2) to FILE; each image is hashed, the `backup` section covers the blocks. Images must be in FILE's folder or below. Refuses an existing FILE without `--force`; exit 1 (nothing written) if the result is not valid |
+| `plan --new` options | `--vehicle unknown`, `--access obd-port`, `--rx` the usual answer id, `--level 1`, `--alfid 44`, `--data-format 00`, no `--pre-check`, `--erase-routine FF00`, `--check-routine FF01`, `--check-expect 00`, `--verify none`, `--backup-method upload`, `--backup-session programming`, `--engine off`, `--min-voltage 12.0`, `--recovery` two default lines; `--identity-after DID=TEXT` none | The plan's fields of the same names (see "Plan format 2" below) |
+| `flash --plan FILE [--confirm SHA256] [--force] [--parked] [--hours H]` | confirm by typing the plan's name | Program a module from a format 2 plan (ADR-0043): images checked, request sizes against the link, parked check (engine off unless the plan says idle), supply voltage (ELM327 only), identity, stored backup, the `programming` approval, the confirmation, then the sequence; prints progress per 10 %, the identity after; run log `runs/*-programming.jsonl`, report `runs/*-programming-report.json`. Exit 2 when refused or stopped (where it stopped is printed and in the report) |
+| `flash --confirm SHA256` | none | The plan's full SHA-256 (as `plan FILE` and `--dry-run` print it) instead of typing the name; needed without a terminal |
+| `flash --force` | off | Flash a module whose identity fields differ from the plan's, or that has no stored backup (the confirmation is bound to the identity it reports) |
+| `flash --dry-run` | off | The plan as it would be confirmed, the images checked, the longest fixed request; opens no adapter |
+| `fw read --plan FILE` or `fw read --tx ID [--rx ID] --address HEX --size HEX` | - | Back up module memory (ADR-0043, RO-7): under the `programming` approval, parked, read twice, stored under `firmware/backups/` only if both reads match; back to the default session after. With `--plan`: the plan's `backup` section, target, identity fields and security; `--address`/`--size` replace its ranges |
+| `fw read` options | `--method upload`, `--session programming`, no `--algorithm` (no security access), `--level 1`, `--alfid 44`, `--data-format 00`, `--chunk 128`, `--identity F187,F189` | upload: 35/36/37; read-memory: 23 in pieces of `--chunk` bytes. `--algorithm NAME` (keys.py) turns security access on. `--identity`: identifiers stored with the backup and matched by `flash` |
 | `ecus --save` | off | Also save the identity snapshot (contains the VIN; stays outside the repo) |
 | `live/log --pids a,b` | rpm, speed, coolant, load, module voltage (those supported) | Names or hex PIDs. A hex PID with several values (`78`) gives all of them; a name gives one (`egt_b1s1`) |
 | `live/log --pids diesel` | - | Preset (ADR-0023): the diesel and aftertreatment PIDs the car lists as supported, out of 5C, 5E, 61-63, 69, 6B, 6D, 70, 71, 73-79, 7A-7C, 83, 85, 88, 8B, 9B, A1, A4. Can be mixed with others (`diesel,engine_rpm`). A value the ECU flags as absent reads `not supported`; a NOx sensor with no result reads `no data`. Exit 2 when the car lists none of them. Several of these answers are multi-frame, so a poll of the whole preset takes longer than the default five |
@@ -214,6 +222,36 @@ In `src/obd2tool/data/vehicles/NAME.toml` or the local findings file. Every row 
 | step `request` | none | Requests as hex, several separated by spaces, sent in order |
 | step `wait_s` | 0 | Seconds to wait after the step (0 to 600, a float); TesterPresent (UDS) or the channel test (TP2.0) keeps the session |
 | step `pause` | false | The owner presses Enter before the step (the work between two steps, e.g. changing the pads) |
+
+## Plan format 2: a programming run (ADR-0043)
+
+One JSON object; `plan FILE --new` writes one, `plan FILE` checks it. The SHA-256 covers everything below, so
+any change needs a new confirmation. Hex values are strings.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `kind`, `format`, `name`, `capability`, `class` | required | `plan`, `2`, a-z 0-9 `-` (typed to confirm), `programming`, `W2` |
+| `target.vehicle`, `.access` | required | A label; `obd-port`, `gateway-bypass`, `bench` or `simulator` |
+| `target.protocol`, `.tx`, `.rx` | required | `uds`; request and answer CAN ids (3 or 8 hex digits) |
+| `target.identity` | required | `{"F187": "...", "F189": "..."}`: what the module must report (22 DID, as text); also the fields a stored backup must match |
+| `preconditions.engine`, `.stationary`, `.min_voltage` | required | `off` or `idle`; `true`; volts, checked where the link measures them (ELM327) |
+| `sequence.security.level`, `.algorithm` | required | The seed request's level (odd); a name in `keys.py` (only `sim` today, made up) |
+| `sequence.erase_routine` | required | Routine id of the erase, `FF00` |
+| `sequence.check.routine`, `.data`, `.expect` | required | Check routine (`FF01`), its option bytes, the start its status must have (`00`; empty: anything) |
+| `sequence.reset` | required | `01` (hard reset; the only one the capability covers) |
+| `sequence.pre_check` | none | `{routine, data, expect}` run in the extended session before 10 02 |
+| `sequence.tester_present_s` | 2.0 | 3E 80 when the module has heard nothing this long |
+| `sequence.reset_wait_s` | 1.0 | Wait after the reset before the identity is read |
+| `sequence.erase_timeout_ms`, `.check_timeout_ms`, `.transfer_timeout_ms` | 10000, 10000, 1000 | Answer timeouts (an ELM327 waits at most about 1 s per frame) |
+| `sequence.max_block_length` | the module's | Cap on the bytes of one 36 request |
+| `blocks[].name`, `.file`, `.sha256`, `.bytes` | required | The image: a file in the plan's folder, its SHA-256 and size |
+| `blocks[].address`, `.data_format`, `.address_and_length_format` | required | Where it goes; the data format identifier (`00`: plain); the address and length format (`44`: 4 + 4 bytes; `22` fits an ELM327) |
+| `blocks[].erase` | the block's address and length record | The erase routine's option bytes; `""` for none |
+| `backup.method`, `.session`, `.security`, `.address_and_length_format`, `.data_format`, `.ranges`, `.chunk` | none (no section) | What `fw read --plan` reads: `upload` or `read-memory`, `programming` or `extended`, security access or not, `[{address, size}]` |
+| `verify` | `none` | `upload` or `read-memory`: read each block back after the check routine and compare its SHA-256 |
+| `identity_after` | none | What the module should report after the reset; a difference is reported, exit 2 |
+| `recovery` | required | Text lines shown with the plan |
+| `notes` | none | Text |
 
 ## Makefile variables
 

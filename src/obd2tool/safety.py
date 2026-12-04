@@ -92,6 +92,7 @@ UDS_KNOWN_WRITES = {
     0x2E: "writes a data identifier: coding or adaptation (RO-4)",
     0x2F: "controls an input or output: active test (RO-2)",
     0x31: "runs a routine (RO-2)",
+    0x23: "reads memory by address: firmware read (RO-7)",
     0x34: "starts a download: programming (RO-8)",
     0x35: "starts an upload: firmware read (RO-7)",
     0x36: "transfers data: programming (RO-8)",
@@ -134,6 +135,7 @@ class WriteCapability:
     requests: dict[str, frozenset[bytes]]
     patterns: dict[str, tuple[re.Pattern, ...]] = field(default_factory=dict)  # over the request as hex
     any_request: bool = False   # ADR-0031: every request on every protocol, the owner's own `send`
+    runner_only: bool = False   # ADR-0043: only its own commands take it (`flash`, `fw read`), never a profile row
 
 
 WRITE_CAPABILITIES = {
@@ -171,6 +173,24 @@ WRITE_CAPABILITIES = {
         "Whatever the request does. Writes, routines, security access, resets and programming are all "
         "possible; a failed programming request can leave a module that will not start.",
         {}, any_request=True),
+    # ADR-0043. The programming runner (`flash`, from a hashed and confirmed plan) and firmware reads
+    # (`fw read`). UDS (ISO 14229-1, names as in python-udsoncan v1.26.1): programming session 10 02;
+    # SecurityAccess 27 (seed and key, any level); RoutineControl 31 01 (start) and 31 03 (results) for
+    # eraseMemory FF00, checkProgrammingDependencies FF01 and the plan's pre-check routine, any identifier
+    # outside E200-E2FF (airbag deployment); RequestDownload 34, RequestUpload 35, TransferData 36,
+    # RequestTransferExit 37, ReadMemoryByAddress 23; ECUReset 11 01 (hard reset).
+    "programming": WriteCapability(
+        "programming", "RO-7, RO-8", "Reads or rewrites a module's memory (firmware or calibration)",
+        "Flashing: the module's memory is erased and rewritten; it runs the new software after the reset. "
+        "A run that stops part way leaves the memory part written until a run completes.",
+        {"uds": frozenset({b"\x10\x02", b"\x37", b"\x11\x01"})},
+        {"uds": (re.compile(r"27[0-9A-F]{2}(?:[0-9A-F]{2})*"),
+                 re.compile(r"310[13](?!E2)[0-9A-F]{4}(?:[0-9A-F]{2})*"),
+                 re.compile(r"3[45][0-9A-F]{4}(?:[0-9A-F]{2})+"),
+                 re.compile(r"36[0-9A-F]{2}(?:[0-9A-F]{2})*"),
+                 re.compile(r"37(?:[0-9A-F]{2})+"),
+                 re.compile(r"23[0-9A-F]{2}(?:[0-9A-F]{2})+"))},
+        runner_only=True),
 }
 
 

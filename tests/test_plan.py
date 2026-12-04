@@ -42,8 +42,8 @@ def test_good_plan_validates_and_describes():
     assert "14 FF FF FF" in text and "Freeze frames" in text and plan.digest(doc) in text
 
 
-def test_no_capability_is_registered_in_the_package():
-    assert plan.CAPABILITIES == {}
+def test_only_programming_is_registered_in_the_package():
+    assert set(plan.CAPABILITIES) == {"programming"}      # ADR-0043, format 2 plans (tests/test_flash.py)
     assert "plan: capability 'test-clear' is not registered" in plan.validate(good())
 
 
@@ -89,7 +89,7 @@ def edit(path, value):
     (["class"], "R", "class must be one of"),
     (["capability"], "delete-dpf", "is not registered"),
     (["name"], "Bad Name", "'name' must be"),
-    (["format"], 2, "not a format 1 plan"),
+    (["format"], 3, "not a format 1 plan"),          # format 2 is a programming plan (test_flash.py)
     (["raw"], "anything", "unknown field 'raw'"),
     (["recovery"], ..., "missing 'recovery'"),
 ])

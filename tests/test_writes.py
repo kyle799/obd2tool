@@ -89,7 +89,7 @@ def test_a_grant_covers_only_its_capabilitys_exact_requests(protocol, payload):
 
 
 def test_registered_capabilities():
-    assert set(safety.WRITE_CAPABILITIES) == {"active-test", "clear-codes", "coding", "raw"}
+    assert set(safety.WRITE_CAPABILITIES) == {"active-test", "clear-codes", "coding", "programming", "raw"}
 
 
 @pytest.mark.parametrize("payload, ok", [("2E060001", True), ("2E0600010203", True), ("2E0600", False),

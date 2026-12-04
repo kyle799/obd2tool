@@ -159,11 +159,25 @@
   not stop the visit; Ctrl-C keeps what was saved; `--only`, `--skip`, `--list`. Reads only (the tests wrap
   the guard and fail on any grant). The profile's `[[module]]` rows take `sweep` and `backup_dids`. Simulator
   only, both links (`sim-practice` now lists the practice car's four modules, made up); not yet run at a car.
-- Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
-  confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
-  only; no W2 capability is registered and no runner exists.
+- Plan format (2026-12-02; ADR-0009 accepted by the owner 2026-12-03): `plan.py` validates a plan, computes
+  its SHA-256 and checks a confirmation against plan, target identity, session and age; `plan FILE` shows
+  one. Format 2 for programming runs and `plan FILE --new` (2026-12-03, ADR-0043).
+- Programming runner and firmware backup store (2026-12-03, ADR-0043), simulator only, both links: the
+  `programming` capability (UDS 10 02, 27, 31 01/03 outside E200-E2FF, 34-37, 23, 11 01; never picked by a
+  profile row); `flash --plan FILE` (images by SHA-256, request sizes against the link, parked and engine
+  off, supply voltage where measured, identity compared, a stored backup required, the approval, the
+  plan's name typed or its SHA-256 given, then 10 03, pre-check, 10 02, 27 through a key algorithm in
+  `keys.py`, erase, 34, 36 with the block counter, 37, check routine, optional read-back, 11 01, identity
+  after; 3E 80 in long waits; "response pending" waited out; progress per 10 %; a stop is reported with
+  the step, block, counter, address and bytes acknowledged in `runs/*-programming-report.json`, and the
+  same command starts over); `--dry-run`, `--force`, `--confirm`; `fw read` (upload or read memory, read
+  twice, stored in `firmware/backups/` with a sidecar only when both match). The practice car has a made-up
+  bootloader at 6E0 (`sim.Bootloader`, `sim.FlashFaults`: wrong key, wrong counter, interruption, failing
+  check) and the made-up key algorithm `sim`. Over an ELM327 only plans whose requests fit one CAN frame
+  run (7 bytes; 5 data bytes per transfer): real images need the raw CAN link. Nothing has run on a module
+  (F37).
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 945 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 999 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session and the simulator.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -178,7 +192,7 @@
 | F4 | Low | `make run` device access from the container (group, SELinux) untested on this host | Test with the adapter |
 | F5 | Info | Manufacturer module diagnostics (Audi/VW KWP2000-over-TP2.0, UDS; Ram behind its gateway) not started; needs addressing commands that ADR-0002 doesn't allow yet | Propose an ADR after the generic OBD-II run on the Q7 |
 | F6 | Low | The C table generator exists (ADR-0027, 2026-12-03); the header has not been compiled for the ESP32 or used by the firmware | In truck_computer: take the `make gen-c` header into the firmware build |
-| F13 | Info | ADR-0009 (plan format, for a programming runner only since ADR-0031: flashing by hand goes through `send`) is Proposed; `plan.py` is built and tested offline | Owner accepts or changes it before the W2 runner is designed |
+| F13 | Info | Closed 2026-12-03: the owner accepted ADR-0009 ("Yes, accept and build"); the runner is built on the simulator (ADR-0043, F37) | - |
 | F15 | Medium | `clear-codes` has only run on the simulator. The KWP2000 form (`14 FF 00`, answer `54 FF 00`) agrees with a TP2.0 module emulator built against real diagnostic software (domnulvlad/KWP1281-VWTP2.0_converter_ESP32, `responses.h`), but has not been sent to a car | First use on the Q7: one module with `--tp20`, then check with `module-dtc` |
 | F17 | Info | Still to build of the owner's list (2026-12-02): service resets, and the VW/Audi KWP side of coding, adaptations and output tests. Each needs an ADR, and requests from the car or a cited source | Researched 2026-12-02 and 2026-12-03, see "VW/Audi KWP2000 research" below. Since 2026-12-03 the requests for login, basic settings, adaptation, short coding and output tests have one unverified source, kw1281test (Bosch EDC16 over K-line; login also OpenHaldex-C6 over TP2.0), recorded in `data/vag_kwp2000_requests.toml` (ADR-0044) and named by `send`. Service resets: still the Ross-Tech adaptation channel only. Next: try them by hand on a parked car with `send --tp20 ADDR` (docs/operations.md, "VW/Audi KWP2000 by hand"), start with an adaptation read; what works becomes verified rows, then commands with their own ADR |
 | F19 | Medium | `io-control` and `routine` have only run on the simulator; no output or routine identifier is known for any car, and whether a module releases an output by itself when the link drops is unverified | Identifiers from the car or a cited source into docs/vehicles.md; first test on something harmless (a lamp, a fan) |
@@ -204,6 +218,7 @@
 | F34 | Low | Offline file analysis (ADR-0042) has run on synthetic files only. The CVN algorithm and the ranges it covers are the maker's and not public: `fw info` tries the common CRC-32 (as is, byte-reversed, without the final XOR) over the whole image and the owner's `--range`s, so a match is unverified and no match proves nothing. No pattern found for Cummins calibration IDs (the car's own IDs are searched for instead). ODX handling follows the standard's element names, not a real VW/Audi file; FRF (encrypted) and SGO are named, not opened | With a first file of a car's own module (an RO-7 read, or one the owner has): `fw info --snapshot` against that car's `ecus --save`; record which method and range match, per make, in docs/vehicles.md with the source |
 | F35 | Medium | Brake procedures (ADR-0040): no request is known for any car. Q5: the module at 53 and its basic settings groups (007 open, 006 close, 010 test) come from tool vendors and a third-party guide written for the B8 platform; one OBDeleven forum user reported other channels on a 2014 Q5; KWP2000 over TP2.0 is assumed; the KWP basic settings requests are F17. Ram: the ABS bleed and the ABS Initialization Routine are documented for the 3500 and 4500/5500 and on forums, none names the 2500; the requests are not published and the gateway drops them at the OBD port. Q7 (4L): pedal parking brake; no ABS bleed source found for it. The step runner has run on the simulator only | Q5, parked: `modules --tp20 53-53`, `module-functions --tp20 53`, then a `bus record` capture while VCDS or OBDeleven runs group 007 and 006, or the groups by hand with `send --tp20 53`. Ram, with the bypass cable: a capture of AlfaOBD's ABS bleed; then the rows' steps |
 | F36 | Medium | The TDI swap into the Bronco II (ADR-0045): open questions. ECU variant: the bench ECU's Bosch type is unresolved (EDC17CP14 per sellers, EDC17C46 per Bosch under another part number), and the bulletin's UDS against the profile's KWP2000-over-TP2.0 row is unsettled. Bench pinout: no public pinout found; the owner's wiring diagram. Immobilizer: decided 2026-12-03, the ESP32 board replaces the VW one (ADR-0047); open: the request or file that turns the VW immobilizer off in this engine computer, the unlock method, and the home server's side. Minimum CAN messages: which messages from the cluster, ABS, gateway and transmission the engine computer needs to run without faults, and which modules are coded out (RO-5, authorized for this project's ECUs). Nothing has been read from the bench yet | Read each ECU's label into docs/vehicles.md; build the bench harness from the wiring diagram; `visit --vehicle vw-jetta-tdi-2013` over it (docs/operations.md "Bench"); backups; the owner decides the immobilizer approach; then the CAN map and a first start |
+| F37 | Medium | The programming runner and the backup store (ADR-0043) have run on the simulator only. Needed for a real module, none known yet (first target: the 2013 Jetta TDI engine computer, researched separately): its security access key algorithm and level, from a cited source, into `keys.py`; its flash files as raw images with their addresses (VW/Audi ship FRF containers, which are encrypted and not opened, ADR-0042), and the data format identifier (compressed or encrypted transfer); the erase record, pre-check and check routines and what their status bytes mean; maxNumberOfBlockLength and timing (erase and check times, P2*); whether it supports RequestUpload or ReadMemoryByAddress for a backup at all, and which ranges make a complete one; its identity identifiers before and after; how it behaves after an interrupted transfer (recovery). An ELM327 can't send the usual 4-byte address requests | Per module, from a cited source or a capture of the maker's tool: the facts above into docs/vehicles.md and a plan; a key algorithm in `keys.py` with its source and a test; then `fw read` on a bench ECU of that type before any `flash` |
 | F8 | Low | Identity snapshots and module backups (`backup`) hold the VIN and are only under `$OBD2TOOL_DATA_DIR`; there is no redaction for them, so they must never be copied into the repo | Redaction when one is first needed as a fixture |
 
 ## VW/Audi KWP2000 research (2026-12-02, updated 2026-12-03)
@@ -237,8 +252,8 @@ not tested against a car.
     result in docs/vehicles.md.
 3a. Q7: `module-functions --tp20 ADDR` on each module found; record the raw answers in docs/vehicles.md.
 4. First `clear-codes` on a car (F15).
-5. Coding and adaptations, then active tests and service resets (F17). ADR-0009 (F13) when programming is
-   near.
+5. Coding and adaptations, then active tests and service resets (F17). Programming: the runner is built
+   (ADR-0043); next the first real module's facts (F37).
 6. Later, asked of the owner: the app's platform (Android phone or laptop).
 6a. Ram: find the service counters (F31).
 6b. Q5 and Ram: the brake procedures' requests (F35).

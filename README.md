@@ -8,12 +8,17 @@
   `module-dtc`, `module-functions`, `blocks`, `sweep` ([ADR-0021](docs/adr/0021-discovery-sweeps.md)), `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)), `obd-tests` ([ADR-0035](docs/adr/0035-service-06-test-results.md)), `backup`; changes `clear-codes`
   ([ADR-0012](docs/adr/0012-clear-codes.md)) `write-did` ([ADR-0014](docs/adr/0014-coding-write-did.md)), `io-control` and `routine`
   ([ADR-0015](docs/adr/0015-active-tests.md));
-  `restore` ([ADR-0034](docs/adr/0034-configuration-backup-and-restore.md)), `regen` ([ADR-0036](docs/adr/0036-dpf-regeneration.md)), `send` ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)), `approve`; offline `compare`, `fw` ([ADR-0042](docs/adr/0042-offline-firmware-analysis.md)), `plan`, `approvals`, `provenance`   `restore` ([ADR-0034](docs/adr/0034-configuration-backup-and-restore.md)), `regen` ([ADR-0036](docs/adr/0036-dpf-regeneration.md)), `procedure` ([ADR-0040](docs/adr/0040-maintenance-procedures.md)), `send` ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)), `approve`; offline `compare`, `plan`, `approvals`, `provenance`
+  `restore` ([ADR-0034](docs/adr/0034-configuration-backup-and-restore.md)), `regen` ([ADR-0036](docs/adr/0036-dpf-regeneration.md)), `send` ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)), `approve`; programming `flash` and `fw read` ([ADR-0043](docs/adr/0043-programming-runner.md)); offline `compare`, `fw` ([ADR-0042](docs/adr/0042-offline-firmware-analysis.md)), `plan`, `approvals`, `provenance`   `restore` ([ADR-0034](docs/adr/0034-configuration-backup-and-restore.md)), `regen` ([ADR-0036](docs/adr/0036-dpf-regeneration.md)), `procedure` ([ADR-0040](docs/adr/0040-maintenance-procedures.md)), `send` ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)), `approve`; offline `compare`, `plan`, `approvals`, `provenance`
   ([ADR-0018](docs/adr/0018-provenance-register.md)) and `profile` ([ADR-0019](docs/adr/0019-vehicle-profiles.md)).
 - **Manufacturer reads**: UDS on 11 and 29-bit ids, KWP2000 over VW TP2.0; module discovery and
   identification. A simulated adapter with simulated modules (`sim.py`) runs them in tests.
+- **Programming** ([ADR-0043](docs/adr/0043-programming-runner.md)): `flash --plan FILE` runs a hashed plan
+  (ADR-0009, format 2) on one UDS module: identity check, a stored backup, the `programming` approval and the
+  plan's confirmation, then sessions, security access (key algorithms in `keys.py`), erase, download,
+  transfer, check, reset; a stop is reported with where it stopped. `fw read` backs up module memory, read
+  twice. Built on the simulator's made-up bootloader, both links; no real module yet.
 - **Planned** ([ADR-0007](docs/adr/0007-diagnostic-and-programming-architecture.md)): coding and adaptations,
-  active tests, service resets, backups and calibration management; programming only through a hashed plan.
+  active tests, service resets, backups and calibration management.
   See the [capability matrix](docs/capabilities.md) and the [roadmap](docs/roadmap.md).
 - **Scope** ([ADR-0026](docs/adr/0026-whole-vehicle-scope.md)): the whole vehicle platform. Trouble codes,
   telemetry, module communication, comfort features, maintenance procedures, service resets, configuration
@@ -72,11 +77,11 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-03): 945 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-03): 999 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); TP2.0 recovery from what the recordings show built on the simulator (ADR-0038, F25); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
-approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015). ADR-0009 (the plan format for programming) is Proposed; nothing programs.
+approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015). ADR-0009 (the plan format) accepted 2026-12-03; the programming runner `flash` and the firmware backup store `fw read` built on the simulator the same day (ADR-0043); no real module's key algorithm or files are known (F37).
 Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. Bus definitions for the Ram, the Jetta and the Q5 imported from opendbc 2026-12-03, unverified (ADR-0037). See [docs/status.md](docs/status.md). Offline firmware file analysis (`fw`) built 2026-12-03 on synthetic files (ADR-0042); CVN method per maker open (F34). `procedure` (brake procedures) built on the simulator 2026-12-03 (ADR-0040); no car's requests are known (F35). VW/Audi KWP2000 login, basic settings, adaptation, coding and output test requests recorded 2026-12-03 from one open-source tool (kw1281test), unverified; `send --tp20` names them (ADR-0044, F17).
 Bronco II EEC-IV self-test codes (`eec4`, ADR-0041) built offline 2026-12-03 from public sources; not used on the truck yet.
 TDI swap started 2026-12-03 (ADR-0045; immobilizer on the ESP32 board, ADR-0047): the 2013 Jetta's 2.0 TDI and its engine computer, on a bench with spare ECUs, go into the Bronco II; the bench ECU is the first target for backups, flashing and coding out modules (RO-5). Nothing read from the bench yet; ECU variant, bench pinout, immobilizer approach and minimum CAN messages open (F36).
@@ -124,6 +129,9 @@ Configuration `backup`, `backup compare` and UDS `restore` built on the simulato
 | Send any request by hand (reads, writes, security access, flashing) | `make run ARGS="send --tx 7E0 1003 2E060001"`; changes ask for the `raw` approval once per session ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)) |
 | Look at a firmware or calibration file, check it against the car's CVNs, compare two, convert HEX/S-record/binary | `make fw ARGS="info /data/firmware/FILE.bin --snapshot /data/snapshots/TIME-ecus.json"`, `ARGS="compare A B"`, `ARGS="convert SRC DST"`; files in `~/.local/share/obd2tool/firmware/` ([ADR-0042](docs/adr/0042-offline-firmware-analysis.md)) |
 | Check a plan file | `obd2tool plan FILE` ([ADR-0009](docs/adr/0009-plan-format.md)); offline |
+| Write a programming plan for a module | `make run ARGS="plan /data/plans/NAME.json --new --name NAME --tx 7E0 --identity F187=... --image /data/plans/app.bin@ADDR --algorithm ALG"`; keys in [docs/configuration.md](docs/configuration.md) "Plan format 2" ([ADR-0043](docs/adr/0043-programming-runner.md)) |
+| Back up a module's memory (firmware or calibration), read twice | `make can ARGS="fw read --plan /data/plans/NAME.json"` or `ARGS="fw read --tx 7E0 --address ADDR --size SIZE --algorithm ALG"`; stored in `~/.local/share/obd2tool/firmware/backups/` |
+| Flash a module from a plan | `make can ARGS="flash --plan /data/plans/NAME.json --dry-run"`, then without `--dry-run`: identity, backup, the `programming` approval, the plan's name typed; [docs/operations.md](docs/operations.md) "Programming a module". Raw CAN link for real images |
 | See what changed between two snapshots | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` |
 | Know what may never be built, and why | [docs/restricted-operations.md](docs/restricted-operations.md) |
 | See what the tool can and will do | [docs/capabilities.md](docs/capabilities.md), [docs/roadmap.md](docs/roadmap.md) |
@@ -184,7 +192,8 @@ src/obd2tool/
   kwp.py                    KWP2000 reads over TP2.0: identification, DTCs, measuring blocks
   discovery.py              module scans (UDS 11/29-bit, TP2.0) and identification
   sim.py                    simulated ELM327 with simulated UDS and TP2.0 modules (tests); practice_car() for --sim (made-up freeze frame, service 06, regeneration);
-                            Faults: TP2.0 trouble injected on purpose, seeded (ADR-0038)
+                            Faults: TP2.0 trouble injected on purpose, seeded (ADR-0038); Bootloader: a made-up module to
+                            flash and back up, FlashFaults (ADR-0043)
   data/iso14229_identification.toml   standard UDS identification identifiers
   blocks.py                 VW/Audi measuring block decoding from data/vag_measuring_blocks.toml (ADR-0020)
   vagkwp.py                 VW/Audi KWP2000 login, basic settings, adaptation, coding and output test requests from
@@ -197,12 +206,14 @@ src/obd2tool/
   profiles.py               vehicle profiles: load, validate, lay the local findings over them, write the local file (`profile add-*`; ADR-0019, ADR-0022); offline
   data/vehicles/*.toml      one profile per vehicle; every row has source and verified; never a VIN. sim-practice.toml: made up, for --sim
   fw.py                     firmware and calibration files, offline: Intel HEX and S-record readers and writers, format detection, entropy, identifiers, CRC-32 and CVNs, compare, convert (ADR-0042)
-  plan.py                   plan format, validation, SHA-256 digest, confirmation check (ADR-0009); offline
+  plan.py                   plan format (1, and 2 for programming runs), validation, SHA-256 digest, confirmation check (ADR-0009, ADR-0043); offline
+  flash.py                  the UDS programming runner (`flash`), the firmware backup store (`fw read`), `plan --new` (ADR-0043)
+  keys.py                   security access key algorithms by name; only `sim` (made up) so far (ADR-0043)
   logfile.py                JSONL logs under ~/.local/share/obd2tool/logs
   transport/serial_port.py  USB serial, baud probing
   transport/fake.py         replays a transcript
   transport/recorder.py     records a transcript, VIN redacted, with times and the TP2.0 report
-tests/                      pytest; fixtures/ holds transcripts and make_synthetic.py; test_freeze_frame.py: service 02 on the practice car; test_tp20_faults.py: TP2.0 recovery; test_bus_deps.py: senders, receivers, `bus deps`, the made-up engine ECU
+tests/                      pytest; fixtures/ holds transcripts and make_synthetic.py; test_freeze_frame.py: service 02 on the practice car; test_tp20_faults.py: TP2.0 recovery; test_bus_deps.py: senders, receivers, `bus deps`, the made-up engine ECU; test_flash.py: programming and firmware backups
 docs/                       see Documentation
 ```
 

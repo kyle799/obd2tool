@@ -1,5 +1,5 @@
 # ADR-0009: Plan format: canonical JSON, a SHA-256 digest, and a confirmation bound to plan, target and session
-Date: 2026-12-02   Status: Proposed
+Date: 2026-12-02   Status: Accepted (the owner, 2026-12-03: "Yes, accept and build"); amended by ADR-0043 (format 2 for programming runs, `programming` registered, confirmation by the plan's SHA-256 too)
 
 Scope since ADR-0011 (2026-12-02): plans are for W2 (firmware and calibration programming) only. W1
 changes use the session approval instead.

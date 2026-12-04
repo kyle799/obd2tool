@@ -118,9 +118,13 @@ class SimBus(CanBus):
         self._waiting: dict[int, list[bytes]] = {}       # module tx -> consecutive frames held for flow control
         self._incoming: dict[int, tuple[int, bytearray]] = {}   # module tx -> (length, bytes so far)
 
-    def _answer(self, module, payload: bytes | None) -> None:
+    def _answer(self, module, payload) -> None:
         if payload is None:
             return
+        if isinstance(payload, list):        # several messages: "response pending" first (sim.Bootloader)
+            for one in payload[:-1]:
+                self.queue.append(Frame(module.rx, isotp.encode(one)[0].ljust(8, b"\x00")))
+            payload = payload[-1]
         frames = [f.ljust(8, b"\x00") for f in isotp.encode(payload)]
         self.queue.append(Frame(module.rx, frames[0]))
         if len(frames) > 1:

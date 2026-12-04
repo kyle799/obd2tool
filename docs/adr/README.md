@@ -27,11 +27,11 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0004](0004-layers-and-data-definitions.md) | Transport, link and decoding layers; parameter definitions as TOML data | Accepted; amended by ADR-0017, ADR-0023 and ADR-0026 (raw CAN link and C tables are planned work) |
 | [0005](0005-open-source-survey.md) | Open-source projects: what we use, with their licenses | Accepted |
 | [0006](0006-tests-replay-redacted-transcripts.md) | Tests replay ELM327 transcripts; fixtures are synthetic or VIN-redacted | Accepted |
-| [0007](0007-diagnostic-and-programming-architecture.md) | A modular diagnostic and programming architecture; reads by default, each write only with the owner's approval of the exact change | Accepted; amended by ADR-0010, ADR-0011 and ADR-0026 (scope), ADR-0031 |
+| [0007](0007-diagnostic-and-programming-architecture.md) | A modular diagnostic and programming architecture; reads by default, each write only with the owner's approval of the exact change | Accepted; amended by ADR-0010, ADR-0011 and ADR-0026 (scope), ADR-0031, ADR-0043 (programming runner) |
 | [0008](0008-manufacturer-reads.md) | Manufacturer reads: UDS and VW TP2.0/KWP2000 services and the adapter commands they need | Accepted; amended by ADR-0010 |
-| [0009](0009-plan-format.md) | Plan format: canonical JSON, a SHA-256 digest, and a confirmation bound to plan, target and session (W2 only since ADR-0011) | Proposed |
+| [0009](0009-plan-format.md) | Plan format: canonical JSON, a SHA-256 digest, and a confirmation bound to plan, target and session (W2 only since ADR-0011) | Accepted (the owner, 2026-12-03); amended by ADR-0043 (format 2) |
 | [0010](0010-diagnostic-sessions-as-reads.md) | Starting a standard or extended diagnostic session is part of a read | Accepted |
-| [0011](0011-session-approval.md) | Everyday changes are approved once per session; hashed plans are for programming only | Accepted; amended by ADR-0013, ADR-0031 and ADR-0036 (driving regeneration while moving) |
+| [0011](0011-session-approval.md) | Everyday changes are approved once per session; hashed plans are for programming only | Accepted; amended by ADR-0013, ADR-0031, ADR-0036 (driving regeneration while moving) and ADR-0043 (security access in programming plans) |
 | [0012](0012-clear-codes.md) | Clearing trouble codes (RO-1), the first registered capability | Accepted |
 | [0013](0013-relayed-approval.md) | The owner can give a session approval through an agent | Accepted |
 | [0014](0014-coding-write-did.md) | Coding, first part: writing one UDS data identifier (RO-4) | Accepted |
@@ -63,6 +63,7 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0040](0040-maintenance-procedures.md) | Stationary maintenance procedures: `[[procedure]]` rows in the vehicle profile and the `procedure` command | Accepted |
 | [0041](0041-ford-eec4-self-test.md) | Ford EEC-IV self-test codes for the Bronco II: a code table as data (a new data file format), `eec4` decode, codes, howto | Accepted |
 | [0042](0042-offline-firmware-analysis.md) | Offline firmware and calibration file analysis: `fw info`, `fw compare`, `fw convert` | Accepted |
+| [0043](0043-programming-runner.md) | The UDS programming runner (`flash`), the firmware backup store (`fw read`) and plan format 2 | Accepted (the owner, 2026-12-03); amends ADR-0007, ADR-0009 and ADR-0011 |
 | [0044](0044-vag-kwp-requests.md) | VW/Audi KWP2000 login, basic settings, adaptation, coding and output test requests as data, unverified (a new data file format); `send` names them | Accepted |
 | [0045](0045-tdi-swap-into-bronco-ii.md) | The 2013 Jetta's 2.0 TDI (CJAA per a VW bulletin; confirm on the bench) and its engine computer go into the 1987 Bronco II; engine and ECU on a bench with spare ECUs; the bench ECU is the first target for backup reads, flashing (the programming runner) and coding out modules the Bronco won't have (RO-5 authorized for this project's ECUs); RO-9's project ADR; RO-10 applies; findings about this ECU published in the repo under the vehicle-facts and licence rules | Accepted; immobilizer: ADR-0047 |
 | [0046](0046-bus-senders-and-receivers.md) | Senders and receivers in bus definitions (`sender`, `sender_inferred`, `receivers`), `bus deps` (what a module loses when others are gone), a made-up engine ECU on the simulated bus | Accepted; amends ADR-0029 and ADR-0037 |

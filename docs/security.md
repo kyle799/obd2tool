@@ -17,8 +17,14 @@ F180-F19F; ADR-0014) and `active-test` (UDS 2F, and 31 outside E200-E2FF and FF0
 included, and ELM327 adapter commands with `send --at` (ADR-0032); each request is printed with its name and "read"/"CHANGE"/"PROGRAMMING" first, the vehicle must be
 stopped, and every request and answer is logged. `regen` (ADR-0036) sends the start and stop requests of
 a vehicle profile's `[[regen]]` row under the capability whose list covers them (`raw` when none does). The guards are there to prevent accidents, not to limit
-the owner. A hashed plan (`plan.py`, ADR-0009, proposed) is for a programming runner, which is not built. Each
-restricted operation, with its reason: [restricted-operations.md](restricted-operations.md).
+the owner. `programming` (ADR-0043): UDS 10 02, 27, 31 01/03 outside E200-E2FF (erase FF00, check FF01, a
+plan's pre-check), 34, 35, 36, 37, 23 and 11 01; taken only by `flash` and `fw read`, never by a profile
+row. `flash` runs a hashed plan (format 2, ADR-0009, ADR-0043): the images by SHA-256, the module's identity
+compared, a stored backup of it required, the approval, then a confirmation (the plan's name typed, or its
+SHA-256 given) bound to the plan, the module's identity and the session, checked just before the first
+request; parked, engine off, the supply voltage where the link measures it; every request and answer
+logged, the security key by length only. Each restricted operation, with its reason:
+[restricted-operations.md](restricted-operations.md).
 How modules are reached, including the Ram gateway bypass cable: [access-methods.md](access-methods.md).
 A connection method never widens what may be sent.
 
@@ -47,6 +53,9 @@ A connection method never widens what may be sent.
 | Bus definitions (`data/bus/*.toml`) | In the public repo: message ids, signals and command frames with their sources. The made-up practice file, and messages and signals imported from opendbc (MIT, ADR-0037) for the Ram, the Jetta and the Q5: published definitions, no data from the owner's vehicles |
 | Firmware and calibration files (`fw`) | `~/.local/share/obd2tool/firmware/`, outside the repo; may hold the VIN, serials and the maker's code. `.gitignore` lists `*.bin *.hex *.ihex *.s19 *.s28 *.s37 *.srec *.mot *.frf *.odx *.pdx *.sgo`; tests build synthetic files only (ADR-0042). `fw` reads files and writes only `fw convert`'s output; it never opens an adapter |
 | Car visits (`visits/<time>-<profile>/`, ADR-0039) | `~/.local/share/obd2tool/visits`, outside the repo (under `sim/` in practice mode). May hold the VIN (the ECU snapshot, backups, sweeps), codes, part and serial numbers; not redacted. `summary.json` and the screen never show the VIN. Never committed |
+| Firmware backups (`fw read`, ADR-0043) | `~/.local/share/obd2tool/firmware/backups/`, outside the repo: the module's memory (the maker's code and calibration; may hold the VIN or serials) and a sidecar with its identity fields and hashes. Not redacted. Never committed (`*.bin` is in `.gitignore`; the sidecars are `.json`, kept out by living outside the repo) |
+| Programming plans and their images | `~/.local/share/obd2tool/plans/` by convention; identity fields can identify a vehicle (ADR-0009). Test plans and images are made up |
+| Programming run logs and reports (`runs/*-programming*`) | `~/.local/share/obd2tool/runs/`: the plan's digest, the confirmation, identities, every request and answer; data blocks by length and hash, the security key by length only |
 | ECU snapshots (`ecus --save`) | `~/.local/share/obd2tool/snapshots`; contain the VIN, calibration IDs and CVNs; not redacted (status F8) |
 
 ## Exposure
@@ -59,6 +68,16 @@ interface.
 
 - Under `raw` a mistyped request is sent as typed (ADR-0031); the printout before sending and the run log
   are the only protection, and a failed flash may leave a module that will not start.
+- `flash` has run on the simulator only. A run that stops after the erase leaves the module's memory part
+  written; the tool does not recover it by itself (ADR-0007: no automatic retries); the report says where
+  it stopped and the same command starts over. Recovery on a real module is unproven (status F37).
+- The `programming` list allows any 31 01/03 routine outside E200-E2FF, because a plan's pre-check routine
+  is the module's own. `flash` still sends only what the confirmed plan lists, and `fw read` sends no
+  routine.
+- `flash --confirm SHA256` starts a run without a terminal: the digest is the confirmation. An agent
+  passes it only after the owner said so (ADR-0013); the tool can't tell who typed it.
+- The backup check matches identity fields and address ranges; it can't tell a complete backup of a
+  module from one of the ranges the plan happens to name.
 
 - On a raw CAN interface (`--can`) nothing but this tool's guard stands between a command and the bus; an
   ELM327 at least limits what can be said to what the adapter implements. The guard is the same code and

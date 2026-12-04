@@ -5,7 +5,10 @@ Every value here is made up. It answers the AT commands obd2tool uses, keeps the
 flow control and formatting settings like the adapter does, and records every command it was sent.
 """
 
+import hashlib
 from dataclasses import dataclass, field
+
+from obd2tool import keys
 
 
 def _frames(can_id: int, payload: bytes) -> list[bytes]:
@@ -378,8 +381,9 @@ class SimElm327:
         for m in self.uds:
             if m.tx == self.header:
                 answer = m.handle(req)
-                if answer is not None:
-                    out += [self._line(m.rx, f, True) for f in _frames(m.rx, answer)]
+                # A list: several messages in a row ("response pending", then the answer; Bootloader).
+                for one in answer if isinstance(answer, list) else [answer] if answer is not None else []:
+                    out += [self._line(m.rx, f, True) for f in _frames(m.rx, one)]
         return out
 
     # --- VW TP2.0 in raw mode ---
@@ -526,6 +530,241 @@ class SimElm327:
         return frames
 
 
+@dataclass
+class FlashFaults:
+    """Programming trouble on purpose, for tests (ADR-0043). Each is made up."""
+    silent_after_blocks: int | None = None   # transfer interrupted: after this many download 36s, one gets no answer
+    bad_counter_at: int | None = None        # the Nth download 36 is refused wrongBlockSequenceCounter (73), once
+    fail_check: bool = False                 # check programming dependencies answers 01 (failed)
+    pending: int = 1                         # "response pending" (7F 31 78) before each erase and check answer
+
+
+BOOT_BASE = 0x8000
+BOOT_SIZE = 0x1000
+
+
+def bootloader_image(part: str = "SIM-BOOT-PART-01", software: str = "SIM-BOOT-SW-0001",
+                     size: int = BOOT_SIZE) -> bytes:
+    """A made-up application image for the simulator's bootloader: 16 bytes of part number and 16 of
+    software number (ASCII, space padded) at its start, then bytes that follow from the software number.
+    It is no real module's software."""
+    head = part.encode().ljust(16)[:16] + software.encode().ljust(16)[:16]
+    body = bytearray()
+    seed = software.encode()
+    while len(head) + len(body) < size:
+        seed = hashlib.sha256(seed).digest()
+        body += seed
+    return bytes(head + body)[:size]
+
+
+@dataclass
+class Bootloader(UdsModule):
+    """A made-up UDS module with a bootloader (ADR-0043): everything here is invented for the simulator and
+    models no real module. Default, extended (03) and programming (02, only from extended) sessions;
+    security access level 1 with the made-up `sim` key algorithm (keys.py), two wrong keys and it locks;
+    erase (31 01 FF00 with an address record, or none for all of it), RequestDownload, TransferData with
+    block sequence counter checks, RequestTransferExit, check programming dependencies (31 01 FF01: every
+    erased byte written again), hard reset (11 01: the identity is taken from the new image after a check
+    that passed); RequestUpload and ReadMemoryByAddress for reads once unlocked. Its flash `memory` really
+    changes. Part and software numbers (F187, F189) are bytes 0-15 and 16-31 of the image."""
+    base: int = BOOT_BASE
+    memory: bytearray = field(default_factory=lambda: bytearray(bootloader_image()))
+    max_block: int = 0x102                    # maxNumberOfBlockLength: 36, the counter and 256 data bytes
+    algorithm: str = "sim"
+    level: int = 1
+    max_attempts: int = 2
+    precheck_rid: int = 0x0203                # made up: "programming preconditions", answers 00
+    faults: FlashFaults = field(default_factory=FlashFaults)
+    session: int = 1
+    unlocked: bool = False
+    seed: bytes | None = None
+    seeds: int = 0
+    attempts: int = 0
+    locked_out: bool = False
+    written: bytearray = field(default_factory=bytearray)
+    erased: list = field(default_factory=list)          # (start, end) offsets erased since the last check
+    transfer: dict | None = None
+    blocks: int = 0                                     # download TransferData requests received
+    check_ok: bool = False
+    requests: list = field(default_factory=list)        # every request, in order
+
+    def __post_init__(self):
+        self.written = bytearray(len(self.memory))
+        self._identity_from_memory()
+
+    def _identity_from_memory(self) -> None:
+        self.dids[0xF187] = bytes(self.memory[0:16]).rstrip()
+        self.dids[0xF189] = bytes(self.memory[16:32]).rstrip()
+
+    def _range(self, record: bytes) -> tuple[int, int] | None:
+        """(offset, size) inside memory from an address-and-length record, None if it is not inside."""
+        if not record:
+            return None
+        a_len, s_len = record[0] & 0x0F, record[0] >> 4
+        if len(record) != 1 + a_len + s_len or not a_len or not s_len:
+            return None
+        address = int.from_bytes(record[1:1 + a_len], "big")
+        size = int.from_bytes(record[1 + a_len:], "big")
+        offset = address - self.base
+        if offset < 0 or size <= 0 or offset + size > len(self.memory):
+            return None
+        return offset, size
+
+    def _no(self, sid: int, code: int) -> bytes:
+        return bytes([0x7F, sid, code])
+
+    def handle(self, req: bytes):
+        self.requests.append(req)
+        sid = req[0]
+        if sid == 0x10 and req[1:] in (b"\x01", b"\x03", b"\x02"):
+            if req[1] == 0x02 and self.session not in (2, 3):
+                return self._no(0x10, 0x22)
+            self.session, self.unlocked, self.seed, self.transfer = req[1], False, None, None
+            return b"\x50" + req[1:2] + b"\x00\x32\x01\xf4"
+        if sid == 0x27:
+            return self._security(req)
+        if sid == 0x31 and len(req) >= 4 and req[1] == 0x01:
+            rid = int.from_bytes(req[2:4], "big")
+            if rid == self.precheck_rid:
+                return b"\x71\x01" + req[2:4] + b"\x00"
+            if rid in (0xFF00, 0xFF01):
+                if self.session != 2:
+                    return self._no(0x31, 0x7F)
+                if not self.unlocked:
+                    return self._no(0x31, 0x33)
+                return self._erase(req[4:]) if rid == 0xFF00 else self._check()
+        if sid in (0x34, 0x35):
+            return self._request_transfer(req)
+        if sid == 0x36:
+            return self._transfer_data(req)
+        if sid == 0x37:
+            if self.transfer is None:
+                return self._no(0x37, 0x24)
+            t, self.transfer = self.transfer, None
+            if t["mode"] == "down" and t["pos"] != t["end"]:
+                return self._no(0x37, 0x24)
+            return b"\x77"
+        if sid == 0x23:
+            if not self.unlocked:
+                return self._no(0x23, 0x33)
+            where = self._range(req[1:])
+            if where is None:
+                return self._no(0x23, 0x31)
+            off, size = where
+            return b"\x63" + bytes(self.memory[off:off + size])
+        if sid == 0x11 and req[1:] == b"\x01":
+            self.session, self.unlocked, self.seed, self.transfer = 1, False, None, None
+            if self.check_ok:
+                self._identity_from_memory()
+                self.check_ok = False
+            return b"\x51\x01"
+        return super().handle(req)
+
+    def _security(self, req: bytes) -> bytes:
+        if self.session not in (2, 3):
+            return self._no(0x27, 0x7F)
+        if len(req) < 2:
+            return self._no(0x27, 0x13)
+        if req[1] == self.level:
+            if self.locked_out:
+                return self._no(0x27, 0x37)
+            if self.unlocked:
+                return b"\x67" + req[1:2] + bytes(4)
+            self.seeds += 1
+            self.seed = hashlib.sha256(f"sim-seed-{self.seeds}".encode()).digest()[:4]
+            return b"\x67" + req[1:2] + self.seed
+        if req[1] == self.level + 1:
+            if self.seed is None:
+                return self._no(0x27, 0x24)
+            expected = keys.key(self.algorithm, self.seed, self.level)
+            self.seed = None
+            if req[2:] == expected:
+                self.unlocked, self.attempts = True, 0
+                return b"\x67" + req[1:2]
+            self.attempts += 1
+            if self.attempts >= self.max_attempts:
+                self.locked_out = True
+                return self._no(0x27, 0x36)
+            return self._no(0x27, 0x35)
+        return self._no(0x27, 0x12)
+
+    def _pending(self, answer: bytes, sid: int) -> list[bytes]:
+        return [self._no(sid, 0x78)] * self.faults.pending + [answer]
+
+    def _erase(self, record: bytes):
+        where = (0, len(self.memory)) if not record else self._range(record)
+        if where is None:
+            return self._no(0x31, 0x31)
+        off, size = where
+        self.memory[off:off + size] = b"\xff" * size
+        self.written[off:off + size] = bytes(size)
+        self.erased.append((off, off + size))
+        self.check_ok = False
+        return self._pending(b"\x71\x01\xff\x00\x00", 0x31)
+
+    def _check(self):
+        ok = bool(self.erased) and all(all(self.written[s:e]) for s, e in self.erased) and not self.faults.fail_check
+        self.check_ok = ok
+        if ok:
+            self.erased = []
+        return self._pending(b"\x71\x01\xff\x01" + (b"\x00" if ok else b"\x01"), 0x31)
+
+    def _request_transfer(self, req: bytes) -> bytes:
+        sid = req[0]
+        if sid == 0x34 and self.session != 2:
+            return self._no(sid, 0x7F)
+        if not self.unlocked:
+            return self._no(sid, 0x33)
+        if len(req) < 3 or req[1] != 0x00:
+            return self._no(sid, 0x31)
+        where = self._range(req[2:])
+        if where is None:
+            return self._no(sid, 0x31)
+        off, size = where
+        if sid == 0x34 and (any(self.written[off:off + size])
+                            or not any(s <= off and off + size <= e for s, e in self.erased)):
+            return self._no(sid, 0x70)            # not erased first: uploadDownloadNotAccepted
+        self.transfer = {"mode": "down" if sid == 0x34 else "up", "pos": off, "end": off + size, "counter": 1}
+        return bytes([sid + 0x40, 0x20]) + self.max_block.to_bytes(2, "big")
+
+    def _transfer_data(self, req: bytes):
+        if self.transfer is None or len(req) < 2:
+            return self._no(0x36, 0x24)
+        fx, t = self.faults, self.transfer
+        if t["mode"] == "down":
+            if fx.silent_after_blocks is not None and self.blocks == fx.silent_after_blocks:
+                fx.silent_after_blocks = None     # the request never arrived: nothing changes
+                return None
+            self.blocks += 1
+            if fx.bad_counter_at is not None and self.blocks == fx.bad_counter_at:
+                fx.bad_counter_at = None
+                return self._no(0x36, 0x73)
+        counter = req[1]
+        if counter == (t["counter"] - 1) & 0xFF and t.get("last") is not None:
+            return b"\x76" + req[1:2] + (t["last"] if t["mode"] == "up" else b"")   # repeated: answered again
+        if counter != t["counter"]:
+            return self._no(0x36, 0x73)
+        if t["mode"] == "down":
+            data = req[2:]
+            if len(req) > self.max_block or not data:
+                return self._no(0x36, 0x13)
+            if t["pos"] + len(data) > t["end"]:
+                return self._no(0x36, 0x71)
+            self.memory[t["pos"]:t["pos"] + len(data)] = data
+            self.written[t["pos"]:t["pos"] + len(data)] = b"\x01" * len(data)
+            t["pos"] += len(data)
+            t["last"], out = b"", b""
+        else:
+            if t["pos"] >= t["end"]:
+                return self._no(0x36, 0x24)
+            n = min(self.max_block - 2, t["end"] - t["pos"])
+            out = bytes(self.memory[t["pos"]:t["pos"] + n])
+            t["pos"] += n
+            t["last"] = out
+        t["counter"] = (t["counter"] + 1) & 0xFF
+        return b"\x76" + req[1:2] + out
+
+
 PRACTICE_VIN = b"SIMVIN00000000000"   # not a possible VIN: real ones never contain the letter I
 
 
@@ -576,4 +815,7 @@ def practice_car() -> SimElm327:
         0x17, 0x741, ident=b"SIM-TP-BODY-17  " + bytes(10) + b"SIM PRACTICE BODY", needs_session=True,
         dtcs=[(60003, 0x23)], blocks={0x01: bytes.fromhex("0100000100FF")},
         functions=bytes.fromhex("01060118"))
-    return SimElm327([engine, gateway], [tp_engine, tp_body])
+    # ADR-0043: a made-up module with a bootloader, for `flash` and `fw read` practice. At 6E0/6E8, outside
+    # the 7XX ids the module scans try, so it never shows up in `modules` or `baseline`.
+    boot = Bootloader(0x6E0, 0x6E8)
+    return SimElm327([engine, gateway, boot], [tp_engine, tp_body])
