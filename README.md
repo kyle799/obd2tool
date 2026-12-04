@@ -42,6 +42,10 @@
 - **Guards for accidents, not limits** ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)): `send` sends any
   request you type to any module, programming included, under a `raw` approval once per session; never
   while moving, shown first, logged.
+- **Ford EEC-IV self-test** ([ADR-0041](docs/adr/0041-ford-eec4-self-test.md)): the 1987 Bronco II has no
+  OBD-II; `eec4 decode` turns the codes its engine computer flashes (counted by hand, or a pulse
+  recording of the self-test output) into on-demand and memory codes with their meanings; `eec4 codes`,
+  `eec4 howto`. Offline, from public sources, unverified on the truck.
 - **Tests without a car**: a fake ELM327 replays recorded or synthetic sessions; VINs are redacted
   ([ADR-0006](docs/adr/0006-tests-replay-redacted-transcripts.md)).
 - Runs in a container; nothing is installed on the host ([ADR-0001](docs/adr/0001-python-library-and-cli.md)).
@@ -59,11 +63,12 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-03): 724 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-03): 764 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
 approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015). ADR-0009 (the plan format for programming) is Proposed; nothing programs.
+Bronco II EEC-IV self-test codes (`eec4`, ADR-0041) built offline 2026-12-03 from public sources; not used on the truck yet.
 Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. See [docs/status.md](docs/status.md).
 
 ## Where to go
@@ -95,6 +100,7 @@ Configuration `backup`, `backup compare` and UDS `restore` built on the simulato
 | Check a remote start's conditions against a capture | `make bus ARGS="start-check FILE --defs NAME"` ([ADR-0029](docs/adr/0029-bus-captures-messages-and-start-conditions.md)) |
 | See and reset service counters (oil life, filters) | `make run ARGS="service --vehicle NAME"`, `ARGS="service-reset --vehicle NAME COUNTER"`; finding and recording them: [docs/operations.md](docs/operations.md) "Service intervals" ([ADR-0030](docs/adr/0030-service-intervals.md)) |
 | Watch a diesel's soot and DPF temperatures, check the regeneration conditions, start a regeneration (parked or while driving) | `make run ARGS="regen --vehicle ram-2500-2022 --watch"`; practice: `make sim ARGS="regen --vehicle sim-practice practice-parked --dry-run"`; outdoors only: [docs/operations.md](docs/operations.md) "DPF regeneration" ([ADR-0036](docs/adr/0036-dpf-regeneration.md)) |
+| Read the Bronco II's trouble codes (EEC-IV, no OBD-II) | `make eec4 ARGS=howto` (the jumper, the meter, KOEO and KOER), then `make eec4 ARGS="decode KOEO 11 10 11"`; a logger file: `ARGS="decode KOEO --pulses /data/sto.csv"`; the table: `ARGS=codes`; [docs/operations.md](docs/operations.md) "Bronco II" |
 | Send any request by hand (reads, writes, security access, flashing) | `make run ARGS="send --tx 7E0 1003 2E060001"`; changes ask for the `raw` approval once per session ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)) |
 | Check a plan file | `obd2tool plan FILE` ([ADR-0009](docs/adr/0009-plan-format.md)); offline |
 | See what changed between two snapshots | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` |
@@ -133,6 +139,8 @@ src/obd2tool/
   safety.py                 the guard: read allowlists (ADR-0002) and write capabilities under a grant (ADR-0011)
   approvals.py              the owner's session approvals, per capability and vehicle
   writes.py                 changes: parked check, save, send, read back, run log; holding an output; the driving-regeneration exception
+  eec4.py                   Ford EEC-IV self-test codes: table loader, code sequences, pulse timing, the `eec4` command (ADR-0041); offline
+  data/ford_eec4_codes.toml the Bronco II 2.9L's two-digit codes per test, timing and steps, each row with its sources
   regen.py                  DPF regeneration from the profile's [[regen]] rows: readings, conditions, start and stop (ADR-0036)
   link.py                   ObdLink: the interface decoding uses
   elm327.py                 ObdLink over an ELM327 (AT session, line parsing, protocols)
@@ -207,6 +215,14 @@ Thank you to the projects this tool uses or learns from:
   (facts only) the Jetta's DPF regeneration procedures and measuring blocks.
 - [vag-coding.net](https://www.vag-coding.net/tutorials-information/vcds-fap-regeneration/) (facts only): the
   second source of the VW DPF measuring blocks.
+- [The Ranger Station](https://www.therangerstation.com/tech/ford-eec-iv-and-tfi-diagnostics-manual/) (Jim
+  Oaks; facts only): the EEC-IV code meanings, the self-test hook-up and the KOEO and KOER steps.
+- [troublecodes.net](https://www.troublecodes.net/ford/eec-iv/) (facts only): the second EEC-IV code list,
+  with its engine notes, and the separator and digit timing.
+- Ford's 1987 light truck Quick Test charts, as reproduced at
+  [workshop-manuals.com](https://workshop-manuals.com/ford/bronco_ii_4wd/v6-177_2.9l/) (facts only): which
+  codes the 2.9L sends in each test. Wikipedia's [Ford Bronco II](https://en.wikipedia.org/wiki/Ford_Bronco_II)
+  article: the engine.
 - Elm Electronics, for the ELM327 datasheet, and the editors of Wikipedia's
   [OBD-II PIDs](https://en.wikipedia.org/wiki/OBD-II_PIDs) table.
 

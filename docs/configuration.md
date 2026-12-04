@@ -100,6 +100,17 @@
 | `bus diff BEFORE AFTER` | - | Offline: ids, byte values and changing bits only the second capture has |
 | `bus decode FILE --defs NAME\|FILE [--all]` | the last value of each signal | Offline: signal values from a definitions file (a packaged name, or a path to a `.toml`) |
 | `bus start-check FILE --defs NAME\|FILE` | - | Offline: the start conditions against the last values in the capture. Exit 0 only if every one holds; 1 otherwise, also when a signal is missing or no condition is defined |
+| `eec4 decode TEST CODES...` | - | Offline (ADR-0041): Ford EEC-IV self-test codes as read; `TEST` is `KOEO`, `KOER` or `memory`. KOEO: codes before the separator (`10`, or `1` for the single pulse) are on-demand, after it continuous memory. KOER: a leading single digit is the engine identification (3 expected), a following `1` or `10` the goose pulse. Each code with its meaning and sources; `unknown` when not in the table, flagged when listed for another test |
+| `eec4 decode TEST --pulses FILE` | - | A CSV of `timestamp,level` (seconds; level in any unit; header and `#` lines skipped) from a logger on the STO pin |
+| `eec4 decode TEST --durations ON,OFF,...` | - | Pulse and gap lengths in seconds, in turn, starting with a pulse |
+| `eec4 decode --active low\|high` | `low` | Which level of `--pulses` is a pulse (STO is pulled to ground during a pulse: an inference from the published hookups) |
+| `eec4 decode --threshold V` | halfway between the lowest and highest level | Level between off and on |
+| `eec4 decode --min-pulse S` | 0.15 | Pulses shorter than this are dropped (bounce, the fast codes) |
+| `eec4 decode --glitch S` | 0.08 | Spikes shorter than this are dropped, and dropouts shorter than this inside a pulse joined |
+| `eec4 decode --digit-gap S` | 1.6 x the median pulse length (0.8 s at 0.5 s) | A gap longer than this starts a new digit |
+| `eec4 decode --code-gap S` | midpoint of the published digit and code gaps (3 s), scaled by pulse length | A gap longer than this starts a new code |
+| `eec4 codes [--test T]` | every code | Offline: the code table, each row with its sources and whether they agree |
+| `eec4 howto` | - | Offline: the test connector, the STI jumper, the meter or lamp, KOEO and KOER steps, erasing, timing; each with its sources |
 | `bus defs [NAME]`, `bus check` | - | Offline: list or show the packaged definitions (every row with its source); validate them all (exit 1 if one is bad) |
 
 ## Vehicle profile keys: `[[regen]]` (ADR-0036)
@@ -134,3 +145,4 @@ In `src/obd2tool/data/vehicles/NAME.toml` or the local findings file. Every row 
 | `IMAGE` | `obd2tool-dev` | Image name |
 | `OUT` | `build/obd2tool_pids.h` | Where `make gen-c` writes the header (a path inside the repo folder; `build/` is not committed) |
 | `CAN` | `can0` | The SocketCAN interface for `make can` (runs with the host's network) |
+| `ARGS` for `make eec4` | `howto` | What follows `eec4` (`howto`, `codes`, `decode KOEO 11 10 11`, `decode KOEO --pulses /data/FILE.csv`); `DATA_DIR` is mounted at `/data` |

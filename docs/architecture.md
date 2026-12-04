@@ -111,6 +111,19 @@ A UASID not in the file is shown raw with pass/fail `?`. The loader refuses miss
 kinds or sources, duplicates, bitmap MIDs, a decoded row with one source, a raw row without `note` and
 scaling keys on a row that is not linear.
 
+### Ford EEC-IV self-test codes (ADR-0041)
+
+`data/ford_eec4_codes.toml`, loaded by `eec4.py`; not part of the C tables, nothing is sent.
+
+| Row | Keys |
+|---|---|
+| `[vehicle]` | `name`, `engine`, `code_format`, each fact with `*_sources` and `*_note` |
+| `[[code]]` | `code` (10-99), `role` (`code`, `pass`, `separator`; one pass, one separator), `meaning`, `tests` (`KOEO`, `KOER`, `memory`), `sources`, `status` (`agree`: two source groups; `single`, `differ`: with `note`), `applies`, `ford_steps` |
+| `[timing]` | `pulse_s` < `digit_gap_s` < `code_gap_s` < `separator_gap_s`, each with `*_sources`, `*_note` |
+| `[[engine_id]]` | `cylinders`, `pulses` (KOER), `sources`, `note` |
+| `[[howto]]` | `topic` (connector, trigger, reader, koeo, koer, erase), `text`, `sources`, `note` |
+| `[source.KEY]` | `what`, `where`, `group` (pages of one site are one group), `license`, `read` |
+
 ## Transcripts (ADR-0006)
 
 `{"description", "source", "exchanges": [{"cmd", "lines"}]}`. The fake replays each command's answers in

@@ -18,11 +18,27 @@ Moving findings into the repo is done by hand: copy the rows from the local file
 
 | Vehicle | Known (source) | Unverified / unknown | OBD-II with the vLinker FS |
 |---|---|---|---|
-| 1987 Ford Bronco II, manual | Ford EEC-IV, no OBD-II port; currently doesn't start (fuel pressure good, likely no spark) (owner) | | No. EEC-IV has its own self-test connector that flashes codes; a later, separate feature |
+| 1987 Ford Bronco II, manual | Ford EEC-IV, no OBD-II port; currently doesn't start (fuel pressure good, likely no spark) (owner) | Engine: 2.9 L V6, fuel injected (public sources, below; not read from the truck) | No. EEC-IV has its own self-test: `eec4` (ADR-0041), below |
 | 2009 Audi Q7 (4L) | Factory immobilizer (owner) | Engine and options unknown: read from the car (VIN via `info`, door label). Protocol: unverified (expected ISO 15765-4 CAN if US-market MY2008+; check with `info`). Which modules use KWP2000 over VW TP2.0 vs UDS: unknown | Generic OBD-II expected; verify on 2026-12-03 or later |
 | 2011 Audi Q5 | Model (owner, 2026-12-02) | Engine, protocol per module: unverified | Generic OBD-II expected; verify |
 | 2013 VW Jetta TDI | Diesel (owner) | Engine code, protocol per module: unverified | Generic OBD-II expected; verify |
 | 2022 Ram 2500 | 6.7 L Cummins diesel; has a security gateway; the owner plans to buy a gateway bypass cable (owner, 2026-12-02) | Protocol and ECUs answering: unverified. From public sources, unverified on the truck (see the profile `ram-2500-2022` for each source): the gateway passes reads and silently blocks anything that asks a module to act; it sits behind the instrument cluster; module request ids 7E0, 742, 744, 747, 753, 761 with body modules answering on request id - 0x280 | Generic OBD-II reads expected; module reads expected to pass the gateway; clears, tests and writes need the bypass cable or an authorized unlock |
+
+## Bronco II EEC-IV self-test (2026-12-03, public sources, all unverified on the truck)
+
+In `src/obd2tool/data/ford_eec4_codes.toml` with every source (ADR-0041); `eec4 howto`, `eec4 codes`.
+
+| Fact | Source | State |
+|---|---|---|
+| Engine: 2.9 L Cologne V6, fuel injected, the Bronco II's engine from 1986 (replaced the carbureted 2.8 L); a 2.3 L turbodiesel was also offered 1986-1987. The owner's truck has EEC-IV, so the petrol V6 | Wikipedia "Ford Bronco II"; workshop-manuals.com files the 1987 manual under V6-177 2.9L | Unverified: check the emissions label or the VIN's engine code at the truck |
+| Two-digit codes (not three) | Ford's 1987 light truck Quick Test charts, 2.9L EFI column; the Ranger Station | Unverified |
+| Which codes the 2.9L sends in KOEO, KOER and memory | Ford's Quick Test charts (2.9L EFI column) | Unverified |
+| Code meanings | The Ranger Station EEC-IV manual and troublecodes.net's EEC-IV list; 16 and 67 differ between them | Unverified |
+| Pass 11; one separator pulse between KOEO and memory codes, about 6 s each side | The Ranger Station; troublecodes.net | Unverified |
+| Self-test connector on the passenger side of the engine compartment: six-cavity, SIG RTN top row, STO bottom row; STI a separate pigtail. Jumper STI to SIG RTN; meter or lamp from battery positive to STO | The Ranger Station (one source group) | Unverified |
+| KOER engine identification: 3 pulses for a six-cylinder | The Ranger Station manual only | Unverified |
+| Digit gap: 2 s (troublecodes.net) or 1 s (the Ranger Station); code gap not given as a number by an independent source | Both | Unverified: time it on the truck |
+| 86 and 89 are automatic transmission (A4LD) codes; this truck is a manual | The code lists; the owner | Manual: owner (verified) |
 
 ## DPF regeneration (2026-12-03, public sources, all unverified on the owner's vehicles)
 

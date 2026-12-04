@@ -57,7 +57,7 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | VW/Audi module supported-functions query (31 B8 00 00) | Supported (simulator); layout from an emulator's source, unverified on a car | None | `module-functions` | First run on the Q7 |
 | VW/Audi measuring blocks decoded (KWP 21 nn) | Supported (simulator); formulas from public sources, unverified on a car | None | `blocks` | First run on the Q7 |
 | Ram module reads behind the gateway | Not researched (docs/access-methods.md, F9) | None | `makes/stellantis` | First Ram session, reads only |
-| Ford EEC-IV self-test codes | Not researched | None | separate link | Its own ADR |
+| Ford EEC-IV self-test codes (1987 Bronco II, no OBD-II) | Supported offline (synthetic pulses): codes decoded and split at the separator, pulse recordings decoded; 37 codes of the 2.9L from Ford's charts and two code lists, unverified on the truck (ADR-0041) | None: nothing is sent | `eec4 decode/codes/howto`, `eec4.py`, `data/ford_eec4_codes.toml` | First KOEO reading on the truck with a meter or lamp |
 | Module dependency analysis, configuration research | Unsupported: needs manufacturer reads | None | `makes/*`, profiles | Manufacturer reads |
 | Provenance register | Supported (synthetic snapshots): `provenance` | None | `provenance.py` | First snapshots from the cars |
 | Measuring block field names | Supported: per vehicle, module, group and field, from the profile; none recorded yet | None | `profiles.py`, `[[block_field]]` | Name fields at the car |
@@ -110,4 +110,4 @@ What has been read from each car (docs/vehicles.md). Everything here is unverifi
 | 2011 Audi Q5 | Not researched (expected) | Not researched | |
 | 2013 VW Jetta TDI | Not researched (expected) | Not researched | |
 | 2022 Ram 2500 (6.7 Cummins) | Not researched (expected) | Not researched: AutoAuth or bypass cable (docs/access-methods.md) | |
-| 1987 Ford Bronco II | Unsupported: no OBD-II | Not researched: EEC-IV self-test | Doesn't start today (owner) |
+| 1987 Ford Bronco II | Unsupported: no OBD-II | EEC-IV self-test codes: `eec4` (ADR-0041), from public sources, unverified on the truck | Doesn't start today (owner); KOEO and memory codes can be read without the engine running |

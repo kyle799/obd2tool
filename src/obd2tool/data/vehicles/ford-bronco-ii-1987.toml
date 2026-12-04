@@ -30,3 +30,15 @@ about = "obd-ii with the vLinker FS"
 text = "No. EEC-IV has its own self-test connector that flashes codes; a later, separate feature"
 source = "docs/vehicles.md (no source given there)"
 verified = false
+
+[[fact]]
+about = "engine"
+text = "2.9 L Cologne V6, fuel injected: the Bronco II's petrol engine from 1986 (a 2.3 L turbodiesel was also offered 1986-1987; EEC-IV means the petrol V6). Check the emissions label"
+source = "Wikipedia 'Ford Bronco II'; workshop-manuals.com, 1987 Bronco II V6-177 2.9L (ADR-0041)"
+verified = false
+
+[[fact]]
+about = "trouble codes"
+text = "EEC-IV self-test, two-digit codes, read on the self-test output with a meter or lamp: `eec4 howto`, `eec4 decode` (data/ford_eec4_codes.toml)"
+source = "Ford's 1987 light truck Quick Test charts (2.9L EFI); the Ranger Station; troublecodes.net (ADR-0041)"
+verified = false

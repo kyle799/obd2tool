@@ -24,5 +24,6 @@ section 3). Updated 2026-12-03 (ADR-0026: the whole platform is in scope; phases
 | 14 | Stationary maintenance procedures: parking brake service, ABS bleeding, DPF regeneration, per vehicle | W1 | ADR-0015 for UDS routines; ADR-0036 for regeneration; an ADR for VW/Audi basic settings; identifiers from the car or a cited source | `regen` built on the simulator 2026-12-03 (ADR-0036), with the Ram's and the Jetta's procedures recorded unverified and no start request known (F33). Parking brake and ABS: not started; no routine identifier known for any car (F19) |
 | 15 | Remote start: start conditions as data and `bus start-check`. The start sequence and the start itself run on the truck_computer board | R here | ADR-0029; captures from each car | Start check built 2026-12-03 on made-up data; no car's conditions known |
 
-Side tracks, any time: K-line/J1850 if a car needs it (F1); EEC-IV
-self-test for the Bronco II.
+Side tracks, any time: K-line/J1850 if a car needs it (F1). EEC-IV self-test for the Bronco II: built
+2026-12-03 (ADR-0041), `eec4 decode`, `codes`, `howto`, offline, from public sources; next, the first KOEO
+reading on the truck, and later a logger on the STO pin for `eec4 decode --pulses`.

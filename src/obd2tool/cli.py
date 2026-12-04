@@ -9,7 +9,7 @@ import sys
 import time
 
 from obd2tool import __version__, approvals, discovery, kwp, obd, plan, profiles, safety, snapshots, uds, writes
-from obd2tool import blocks, buscli, cgen, provenance, sim, telemetry
+from obd2tool import blocks, buscli, cgen, eec4, provenance, sim, telemetry
 from obd2tool import backup, monitors, regen, sweep
 from obd2tool.canbus import SimBus, SocketCanBus
 from obd2tool.canlink import CanLink
@@ -1303,6 +1303,7 @@ def build_parser() -> argparse.ArgumentParser:
     pl.add_argument("file")
     provenance.add_parser(sub)
     buscli.add_parser(sub)
+    eec4.add_parser(sub)                 # ADR-0041
     sub.add_parser("dtc", help="stored, pending and permanent codes, and the freeze frame")
     ot = sub.add_parser("obd-tests", help="on-board monitor test results (service 06) against their limits, "
                         "PASS or FAIL per test")
@@ -1366,6 +1367,8 @@ def _dispatch(args: argparse.Namespace) -> int:
         return provenance.command(args)
     if args.command == "bus":
         return buscli.command(args)
+    if args.command == "eec4":
+        return eec4.command(args)
     if args.command == "profile":
         return cmd_profile(args)
     session = None
