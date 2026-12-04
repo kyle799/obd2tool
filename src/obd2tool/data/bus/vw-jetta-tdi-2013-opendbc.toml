@@ -9,6 +9,9 @@
 # Imported with `obd2tool bus import-dbc` (ADR-0037): 86 messages, 1244 signals.
 # Every row is unverified: a published definition, not read from this vehicle. Re-import rather
 # than edit; findings from the car go in a local file first (ADR-0022).
+# Senders (ADR-0046): 6 messages name theirs in the DBC, 36 inferred from the message name, 44 unknown.
+# Inferred senders (`sender_inferred = true`) follow src/obd2tool/data/bus-senders/vw-pq.toml: inferred from opendbc vw_pq.dbc message names (VW naming: module name, underscore, number); unverified
+# Receivers: 103 signals name theirs in the DBC; the rest name none. Receivers are never inferred.
 # Skipped (87):
 #   Bremse_1.BR1_ASRMo_fa: multiplexed (m0)
 #   Bremse_1.BR1_MSR_Mo_inv: multiplexed (m1)
@@ -106,6 +109,8 @@ id = 0x50
 name = "Airbag_1"
 bus = "opendbc pt"
 length = 4
+sender = "Airbag"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -215,6 +220,8 @@ id = 0xC0
 name = "Lenkwinkel_1__RB_"
 bus = "opendbc pt"
 length = 2
+sender = "Lenkwinkel"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -260,6 +267,8 @@ id = 0xC2
 name = "Lenkwinkel_1"
 bus = "opendbc pt"
 length = 8
+sender = "Lenkwinkel"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -270,6 +279,7 @@ verified = false
   width = 15
   scale = 0.04375
   unit = "°Grad"
+  receivers = ["Gateway", "ESP", "ABS"]
 
   [[message.signal]]
   name = "Lenkwinkel_1.LW1_LRW_Sign"
@@ -277,6 +287,7 @@ verified = false
   start = 15
   width = 1
   values = { 0 = "positives_Vorzeichen", 1 = "negatives_Vorzeichen" }
+  receivers = ["Gateway", "ESP", "ABS"]
 
   [[message.signal]]
   name = "Lenkwinkel_1.LW1_Lenk_Gesch"
@@ -285,6 +296,7 @@ verified = false
   width = 15
   scale = 0.04375
   unit = "°Grad/s"
+  receivers = ["Gateway", "ESP", "ABS"]
 
   [[message.signal]]
   name = "Lenkwinkel_1.LW1_Gesch_Sign"
@@ -292,6 +304,7 @@ verified = false
   start = 31
   width = 1
   values = { 0 = "positives_Vorzeichen", 1 = "negatives_Vorzeichen" }
+  receivers = ["Gateway", "ESP", "ABS"]
 
   [[message.signal]]
   name = "Lenkwinkel_1.LW1_ID"
@@ -299,6 +312,7 @@ verified = false
   start = 32
   width = 8
   values = { 0 = "noch_not_kalibriert", 128 = "kalibriert_nur_bei_PQ35_46_VW32x_VW411" }
+  receivers = ["Gateway", "ESP", "ABS"]
 
   [[message.signal]]
   name = "Lenkwinkel_1.LW1_Initquelle"
@@ -306,6 +320,7 @@ verified = false
   start = 40
   width = 1
   values = { 0 = "Bremse_3", 1 = "EPS_Bit" }
+  receivers = ["Gateway", "ESP", "ABS"]
 
   [[message.signal]]
   name = "Lenkwinkel_1.LW1_Status"
@@ -313,6 +328,7 @@ verified = false
   start = 41
   width = 2
   values = { 0 = "OK", 1 = "no_initial", 2 = "sporadic_failure", 3 = "permanent_failure" }
+  receivers = ["Gateway", "ESP", "ABS"]
 
   [[message.signal]]
   name = "Lenkwinkel_1.LW1_Sta_KL30"
@@ -320,30 +336,36 @@ verified = false
   start = 43
   width = 1
   values = { 0 = "ok", 1 = "no_init_s" }
+  receivers = ["Gateway", "ESP", "ABS"]
 
   [[message.signal]]
   name = "Lenkwinkel_1.LW1_Zaehler"
   description = "Free running message counter"
   start = 44
   width = 4
+  receivers = ["Gateway", "ESP", "ABS"]
 
   [[message.signal]]
   name = "Lenkwinkel_1.LW1_Kodier"
   description = "Coding data (multiplex output depends on counter)"
   start = 48
   width = 8
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Lenkwinkel_1.LW1_CRC"
   description = "Checksum - One's complement of 8-bit sum of bytes 1,2,3,4,6"
   start = 56
   width = 8
+  receivers = ["Gateway", "ESP", "ABS"]
 
 [[message]]
 id = 0xC4
 name = "Lenkwinkel_1__ITT_"
 bus = "opendbc pt"
 length = 2
+sender = "Lenkwinkel"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -389,6 +411,8 @@ id = 0xD0
 name = "Lenkhilfe_3"
 bus = "opendbc pt"
 length = 6
+sender = "Lenkhilfe"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -826,6 +850,7 @@ id = 0x1A0
 name = "Bremse_1"
 bus = "opendbc pt"
 length = 8
+sender = "ABS"
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -835,6 +860,7 @@ verified = false
   start = 0
   width = 1
   values = { 0 = "no_requirement", 1 = "ASR_requirement" }
+  receivers = ["Motor"]
 
   [[message.signal]]
   name = "Bremse_1.BR1_MSR_Anf"
@@ -842,6 +868,7 @@ verified = false
   start = 1
   width = 1
   values = { 0 = "no_requirement", 1 = "MSR_requirement" }
+  receivers = ["Motor"]
 
   [[message.signal]]
   name = "Bremse_1.BR1_ABS_Brems"
@@ -870,6 +897,7 @@ verified = false
   start = 5
   width = 2
   values = { 0 = "no_requirement", 1 = "ASR_shift_map", 2 = "Downshift", 3 = "Switching_ban" }
+  receivers = ["Transmission"]
 
   [[message.signal]]
   name = "Bremse_1.BR1_EBV_Ongr"
@@ -956,6 +984,7 @@ verified = false
   width = 8
   scale = 0.39
   unit = "%"
+  receivers = ["Motor"]
 
   [[message.signal]]
   name = "Bremse_1.BR1_MSR_Mo"
@@ -964,6 +993,7 @@ verified = false
   width = 8
   scale = 0.39
   unit = "%"
+  receivers = ["Motor"]
 
   [[message.signal]]
   name = "Bremse_1.BR1_Zaehler"
@@ -1004,6 +1034,8 @@ id = 0x1A8
 name = "Bremse_6"
 bus = "opendbc pt"
 length = 3
+sender = "ABS"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -1040,6 +1072,8 @@ id = 0x1AC
 name = "Bremse_8"
 bus = "opendbc pt"
 length = 8
+sender = "ABS"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -1215,6 +1249,8 @@ id = 0x280
 name = "Motor_1"
 bus = "opendbc pt"
 length = 8
+sender = "Motor"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -1325,23 +1361,27 @@ verified = false
   name = "Motor_Bremse.MOB_Freigabe"
   start = 14
   width = 1
+  receivers = ["BCM_Gateway", "Bremse_MK25AESP", "Gateway_separat"]
 
   [[message.signal]]
   name = "Motor_Bremse.MOB_Anhaltewunsch"
   start = 13
   width = 1
+  receivers = ["Bremse_MK25AESP", "Getriebe_DQ"]
 
   [[message.signal]]
   name = "Motor_Bremse.MOB_CHECKSUM"
   description = "Checksum MOB"
   start = 0
   width = 8
+  receivers = ["Bremse_MK25AESP"]
 
   [[message.signal]]
   name = "Motor_Bremse.MOB_COUNTER"
   description = "Counter MOB"
   start = 8
   width = 4
+  receivers = ["Bremse_MK25AESP"]
 
   [[message.signal]]
   name = "Motor_Bremse.TSK_v_Begrenzung_aktiv"
@@ -1369,12 +1409,14 @@ verified = false
   width = 13
   scale = 4.0
   unit = "Unit_NewtoMeter"
+  receivers = ["Bremse_MK25AESP"]
 
 [[message]]
 id = 0x288
 name = "Motor_2"
 bus = "opendbc pt"
 length = 8
+sender = "Motor"
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -1384,6 +1426,7 @@ verified = false
   start = 6
   width = 2
   values = { 0 = "CAN_Stand", 1 = "Motor_Kod", 2 = "Getriebe_Kod", 3 = "MDI_Max" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_2.MO2_Kuehlm_T"
@@ -1393,6 +1436,7 @@ verified = false
   scale = 0.75
   offset = -48.0
   unit = "°C"
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_2.MO2_BLS"
@@ -1400,6 +1444,7 @@ verified = false
   start = 16
   width = 1
   values = { 0 = "no_Bremsen", 1 = "Bremse_betaetigt" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_2.MO2_BTS"
@@ -1407,6 +1452,7 @@ verified = false
   start = 17
   width = 1
   values = { 0 = "no_braking", 1 = "Brake_activated" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_2.MO2_Sta_Kuehlm"
@@ -1414,6 +1460,7 @@ verified = false
   start = 18
   width = 1
   values = { 0 = "Temperature_ok", 1 = "Temperature_not_ok" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_2.MO2_Sta_Klima"
@@ -1421,6 +1468,7 @@ verified = false
   start = 19
   width = 1
   values = { 0 = "Climate_off", 1 = "Climate_on" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_2.MO2_Sta_No_Bet"
@@ -1428,6 +1476,7 @@ verified = false
   start = 20
   width = 1
   values = { 0 = "no_Normalbetrieb", 1 = "Normalbetrieb" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_2.MO2_Status_TSK"
@@ -1435,6 +1484,7 @@ verified = false
   start = 21
   width = 1
   values = { 0 = "TSK_not_available", 1 = "TSK_available" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_2.MO2_Sta_GRA"
@@ -1442,6 +1492,7 @@ verified = false
   start = 22
   width = 2
   values = { 0 = "ADR_GRA_off", 1 = "gra_activated_lamp_on", 2 = "gra_overdriven_lamp_on", 3 = "ADR_gra_faulted" }
+  receivers = ["ACC", "GRA"]
 
   [[message.signal]]
   name = "Motor_2.TSK_Limiter_ausgewaehlt"
@@ -1449,6 +1500,7 @@ verified = false
   start = 25
   width = 1
   values = { 0 = "no_limiter_selected", 1 = "Limiter_Selected" }
+  receivers = ["ACC", "GRA"]
 
   [[message.signal]]
   name = "Motor_2.MO2_GRAregelt"
@@ -1456,6 +1508,7 @@ verified = false
   start = 26
   width = 1
   values = { 0 = "no", 1 = "yes" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_2.MO2_Sport_Error"
@@ -1463,6 +1516,7 @@ verified = false
   start = 27
   width = 1
   values = { 0 = "no_Failure", 1 = "Failure" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_2.MO2_OffRoad"
@@ -1470,6 +1524,7 @@ verified = false
   start = 28
   width = 1
   values = { 0 = "not_active", 1 = "active" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_2.MO2_RME_Gehalt"
@@ -1478,6 +1533,7 @@ verified = false
   width = 3
   scale = 12.5
   unit = "%"
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_2.MO2_GRA_Soll"
@@ -1486,6 +1542,7 @@ verified = false
   width = 8
   scale = 1.28
   unit = "km/h"
+  receivers = ["ACC", "GRA"]
 
   [[message.signal]]
   name = "Motor_2.MO2_LL_Solldz"
@@ -1494,6 +1551,7 @@ verified = false
   width = 8
   scale = 10.0
   unit = "1/min"
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_2.MO2_Begr_Mo"
@@ -1502,6 +1560,7 @@ verified = false
   width = 8
   scale = 0.39
   unit = "%"
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_2.MO2_Mo_ZWR"
@@ -1510,12 +1569,15 @@ verified = false
   width = 8
   scale = 0.39
   unit = "%"
+  receivers = ["Gateway"]
 
 [[message]]
 id = 0x2A0
 name = "Bremse_4"
 bus = "opendbc pt"
 length = 3
+sender = "ABS"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -1612,6 +1674,8 @@ id = 0x2C0
 name = "Allrad_1"
 bus = "opendbc pt"
 length = 5
+sender = "Allrad"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -1710,6 +1774,8 @@ id = 0x320
 name = "Kombi_1"
 bus = "opendbc pt"
 length = 8
+sender = "KOMBI"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -2291,6 +2357,8 @@ id = 0x368
 name = "ACC_System"
 bus = "opendbc pt"
 length = 8
+sender = "ACC"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -2388,6 +2456,7 @@ id = 0x380
 name = "Motor_3"
 bus = "opendbc pt"
 length = 8
+sender = "Motor"
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -2397,6 +2466,7 @@ verified = false
   start = 0
   width = 1
   values = { 0 = "no_Vorgluehen", 1 = "Vorgluehen_active" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_3.MO3_Prio_Dz"
@@ -2404,6 +2474,7 @@ verified = false
   start = 1
   width = 1
   values = { 0 = "Wunsch", 1 = "Zwang" }
+  receivers = ["Transmission"]
 
   [[message.signal]]
   name = "Motor_3.MO_Schalter_StartStopp"
@@ -2411,6 +2482,7 @@ verified = false
   start = 2
   width = 1
   values = { 0 = "StartStopp_ueber_Hauptschalter_deactivated_LED_an", 1 = "StartStopp_ueber_Hauptschalter_activated_LED_aus" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_3.MO3_Winterprg"
@@ -2418,6 +2490,7 @@ verified = false
   start = 3
   width = 1
   values = { 0 = "not_active", 1 = "active" }
+  receivers = ["Transmission"]
 
   [[message.signal]]
   name = "Motor_3.MO3_Sta_Pedal"
@@ -2425,6 +2498,7 @@ verified = false
   start = 4
   width = 1
   values = { 0 = "Fahrpedal_iO", 1 = "Ersatzwert" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_3.MO3_Sta_FPG"
@@ -2432,6 +2506,7 @@ verified = false
   start = 5
   width = 1
   values = { 0 = "Gradient_not_bed", 1 = "Gradient_bed" }
+  receivers = ["ESP"]
 
   [[message.signal]]
   name = "Motor_3.MO3_Sta_Temp"
@@ -2439,6 +2514,7 @@ verified = false
   start = 7
   width = 1
   values = { 0 = "Geber_iO", 1 = "Ersatzwert" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_3.MO3_Offsentemp"
@@ -2448,6 +2524,7 @@ verified = false
   scale = 0.75
   offset = -48.0
   unit = "°C"
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_3.MO3_Pedalwert"
@@ -2456,6 +2533,7 @@ verified = false
   width = 8
   scale = 0.4
   unit = "%"
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_3.MO3_Rad_Wu_Mo"
@@ -2464,6 +2542,7 @@ verified = false
   width = 12
   scale = 0.39
   unit = "%"
+  receivers = ["Transmission"]
 
   [[message.signal]]
   name = "Motor_3.MO3_Vorz_RadWu"
@@ -2471,6 +2550,7 @@ verified = false
   start = 36
   width = 1
   values = { 0 = "positives_Vorzeichen", 1 = "negatives_Vorzeichen" }
+  receivers = ["Transmission"]
 
   [[message.signal]]
   name = "Motor_3.MO3_Freigabe_Segeln"
@@ -2478,6 +2558,7 @@ verified = false
   start = 37
   width = 1
   values = { 0 = "Segelbetrieb_not_freigegeben", 1 = "Segelbetrieb_freigegeben" }
+  receivers = ["Transmission"]
 
   [[message.signal]]
   name = "Motor_3.MO_StartStopp_StoppVorbereitung"
@@ -2485,6 +2566,7 @@ verified = false
   start = 38
   width = 1
   values = { 0 = "Motorstopp_not_in_Vorbereitung", 1 = "Motorstopp_in_Vorbereitung" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_3.MO3_Dz_Beeinfl"
@@ -2493,6 +2575,7 @@ verified = false
   width = 8
   scale = 0.39
   unit = "%"
+  receivers = ["Transmission"]
 
   [[message.signal]]
   name = "Motor_3.MO3_WunschDz"
@@ -2501,12 +2584,15 @@ verified = false
   width = 8
   scale = 25.0
   unit = "U/min"
+  receivers = ["Transmission"]
 
 [[message]]
 id = 0x384
 name = "Motor_Momente"
 bus = "opendbc pt"
 length = 8
+sender = "Motor"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -2686,6 +2772,8 @@ id = 0x390
 name = "Gate_Komf_1"
 bus = "opendbc pt"
 length = 8
+sender = "Gateway"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -2970,6 +3058,8 @@ id = 0x392
 name = "Gate_Komf_2"
 bus = "opendbc pt"
 length = 8
+sender = "Gateway"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -3155,6 +3245,8 @@ id = 0x3A0
 name = "Bremse_10"
 bus = "opendbc pt"
 length = 8
+sender = "ABS"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -3253,6 +3345,7 @@ id = 0x3BA
 name = "SWA_1"
 bus = "opendbc pt"
 length = 8
+sender = "SWA"
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -3306,6 +3399,8 @@ id = 0x3D0
 name = "Lenkhilfe_1"
 bus = "opendbc pt"
 length = 2
+sender = "Lenkhilfe"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -3355,6 +3450,8 @@ id = 0x3D2
 name = "Lenkhilfe_2"
 bus = "opendbc pt"
 length = 7
+sender = "Lenkhilfe"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -3471,6 +3568,8 @@ id = 0x420
 name = "Kombi_2"
 bus = "opendbc pt"
 length = 8
+sender = "KOMBI"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -3573,6 +3672,7 @@ id = 0x440
 name = "Getriebe_1"
 bus = "opendbc pt"
 length = 8
+sender = "Transmission"
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -3582,6 +3682,7 @@ verified = false
   start = 0
   width = 1
   values = { 0 = "no_circuit", 1 = "circuit_is_running" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_Sta_Schutz"
@@ -3589,6 +3690,7 @@ verified = false
   start = 1
   width = 1
   values = { 0 = "no_protection", 1 = "protection_requested" }
+  receivers = ["Motor"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_Klimakompr"
@@ -3596,6 +3698,7 @@ verified = false
   start = 2
   width = 1
   values = { 0 = "no_Anforderung", 1 = "Kompressor_aus" }
+  receivers = ["Motor"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_WK"
@@ -3603,6 +3706,7 @@ verified = false
   start = 3
   width = 2
   values = { 0 = "WK_open", 1 = "WK_regulated", 2 = "WK_closed", 3 = "Failure" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_StSt_Info"
@@ -3610,6 +3714,7 @@ verified = false
   start = 5
   width = 2
   values = { 0 = "Engine_running_not_necessary_stop_release", 1 = "Motor_start_not_mandatory_necessary_stop_prohibition", 2 = "Motor_start_absolute_necessary_start_request", 3 = "System_error" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_EGS_Anf"
@@ -3617,6 +3722,7 @@ verified = false
   start = 7
   width = 1
   values = { 0 = "no_requirement", 1 = "EGS_requirement" }
+  receivers = ["Motor"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_Zielgang"
@@ -3624,6 +3730,7 @@ verified = false
   start = 8
   width = 4
   values = { 0 = "P (Park) | Disengaged", 1 = "Gear 1 | Engaged", 2 = "Gear 2 | Engaged", 3 = "Gear 3 | Engaged", 4 = "Gear 4 | Engaged", 5 = "Gear 5 | Engaged", 6 = "1m Gear", 7 = "Gang_R", 8 = "Gear 6 | Engaged", 9 = "Gear 7 | Engaged", 10 = "Gear 8 | Engaged", 14 = "Speed Not Defined", 15 = "Failure" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_Wahl_Pos"
@@ -3631,6 +3738,7 @@ verified = false
   start = 12
   width = 4
   values = { 5 = "D", 6 = "N", 7 = "R", 8 = "P", 9 = "U", 10 = "T", 11 = "T", 12 = "S", 14 = "T" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_Mrad_Mkurb"
@@ -3638,6 +3746,7 @@ verified = false
   start = 16
   width = 8
   scale = 0.1
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_Soll_Mo"
@@ -3646,6 +3755,7 @@ verified = false
   width = 8
   scale = 0.39
   unit = "%"
+  receivers = ["Motor"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_Fahrwistd"
@@ -3654,6 +3764,7 @@ verified = false
   width = 8
   scale = 0.249
   offset = -31.623
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_Notlauf"
@@ -3661,6 +3772,7 @@ verified = false
   start = 40
   width = 4
   values = { 0 = "No Emergency", 1 = "No Switching", 2 = "Switch to Neutral", 3 = "50% Shifting Capacity", 4 = "Driving Without UK", 5 = "No Emeregency", 6 = "No Emergency", 7 = "No Emergency, Target Shifting Reached", 15 = "Failure" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_Kuehlung"
@@ -3668,6 +3780,7 @@ verified = false
   start = 44
   width = 2
   values = { 0 = "No Additional Cooling Requested", 1 = "20% Additional Fan Cooling Requested", 2 = "40% Additional Fan Cooling Requested", 3 = "Maximum Additional Fan Cooling Requested" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_Sta_OBD"
@@ -3675,6 +3788,7 @@ verified = false
   start = 47
   width = 1
   values = { 0 = "MIL Off", 1 = "MIL On" }
+  receivers = ["Motor"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_LaunchControl"
@@ -3682,6 +3796,7 @@ verified = false
   start = 48
   width = 1
   values = { 0 = "Launch Control Not Active", 1 = "Launch Control Program Active" }
+  receivers = ["ESP"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_Infobit"
@@ -3689,6 +3804,7 @@ verified = false
   start = 49
   width = 1
   values = { 0 = "Standard Automatic", 1 = "CVT" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_SleepInd"
@@ -3696,11 +3812,13 @@ verified = false
   start = 50
   width = 1
   values = { 0 = "CAN is Required", 1 = "Sleep Ready" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Getriebe_1.COUNTER"
   start = 51
   width = 4
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_Fehlereintr"
@@ -3708,6 +3826,7 @@ verified = false
   start = 55
   width = 1
   values = { 0 = "No Failure Memory Entry", 1 = "Failure Memory Entry" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Getriebe_1.GE1_WaVerl_Mo"
@@ -3716,6 +3835,7 @@ verified = false
   width = 8
   scale = 0.39
   unit = "%"
+  receivers = ["Motor"]
 
 [[message]]
 id = 0x448
@@ -3906,6 +4026,7 @@ id = 0x480
 name = "Motor_5"
 bus = "opendbc pt"
 length = 8
+sender = "Motor"
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -3915,6 +4036,7 @@ verified = false
   start = 6
   width = 2
   values = { 0 = "Max_Moment", 1 = "Drehzahl", 2 = "Motor_Typ", 3 = "Abgastyp_od_norm_Verbrauch" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_5.MO5_Vorgluehen"
@@ -3922,6 +4044,7 @@ verified = false
   start = 9
   width = 1
   values = { 0 = "Lamp_off", 1 = "Lamp_on" }
+  receivers = ["KOMBI"]
 
   [[message.signal]]
   name = "Motor_5.MO5_E_Gas"
@@ -3929,6 +4052,7 @@ verified = false
   start = 10
   width = 1
   values = { 0 = "Lamp_off", 1 = "Lamp_on" }
+  receivers = ["KOMBI"]
 
   [[message.signal]]
   name = "Motor_5.MO5_OBD_2"
@@ -3936,6 +4060,7 @@ verified = false
   start = 11
   width = 1
   values = { 0 = "Lamp_off", 1 = "Lamp_on" }
+  receivers = ["KOMBI"]
 
   [[message.signal]]
   name = "Motor_5.MO5_Heissl"
@@ -3943,6 +4068,7 @@ verified = false
   start = 12
   width = 1
   values = { 0 = "Lamp_off", 1 = "Lamp_on" }
+  receivers = ["KOMBI"]
 
   [[message.signal]]
   name = "Motor_5.MO5_KlimaKompr"
@@ -3950,6 +4076,7 @@ verified = false
   start = 13
   width = 1
   values = { 0 = "no_Anforderung", 1 = "Klimakompr_aus" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_5.MO5_Feld_kuehl"
@@ -3957,6 +4084,7 @@ verified = false
   start = 14
   width = 1
   values = { 0 = "no", 1 = "yes" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_5.MO5_KliKo_Red"
@@ -3964,6 +4092,7 @@ verified = false
   start = 15
   width = 1
   values = { 0 = "no", 1 = "yes" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_5.MO5_Verbrauch"
@@ -3971,6 +4100,7 @@ verified = false
   start = 16
   width = 15
   unit = "µl"
+  receivers = ["KOMBI"]
 
   [[message.signal]]
   name = "Motor_5.MO5_UeberlVerb"
@@ -3978,6 +4108,7 @@ verified = false
   start = 31
   width = 1
   values = { 0 = "no_Ueberlauf", 1 = "mindestens_einmal_uebergelaufen" }
+  receivers = ["KOMBI"]
 
   [[message.signal]]
   name = "Motor_5.MO5_Luefter"
@@ -3986,6 +4117,7 @@ verified = false
   width = 8
   scale = 0.4
   unit = "%"
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_5.MO5_HLeuchte"
@@ -3993,6 +4125,7 @@ verified = false
   start = 40
   width = 1
   values = { 0 = "no_Warnung", 1 = "Vorwarnung" }
+  receivers = ["KOMBI"]
 
   [[message.signal]]
   name = "Motor_5.MO5_PartikelLamp"
@@ -4000,6 +4133,7 @@ verified = false
   start = 41
   width = 1
   values = { 0 = "Lamp_off", 1 = "Lamp_on" }
+  receivers = ["KOMBI"]
 
   [[message.signal]]
   name = "Motor_5.MO5_Sta_BKU"
@@ -4007,6 +4141,7 @@ verified = false
   start = 42
   width = 1
   values = { 0 = "iO_oder_not_verbaut", 1 = "n_iO" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_5.MO5_TypStartSteu"
@@ -4014,6 +4149,7 @@ verified = false
   start = 43
   width = 1
   values = { 0 = "Startersteuerung_BSG_BCM_KessyD1_ZAS", 1 = "Startersteuerung_durch_MSG" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_5.MO5_TDE_Lampe"
@@ -4021,6 +4157,7 @@ verified = false
   start = 44
   width = 1
   values = { 0 = "Lamp_off", 1 = "Lamp_on" }
+  receivers = ["KOMBI"]
 
   [[message.signal]]
   name = "Motor_5.MO5_TDE_Text"
@@ -4028,6 +4165,7 @@ verified = false
   start = 45
   width = 1
   values = { 0 = "no_Text", 1 = "Textanzeige_nach_ISO" }
+  receivers = ["KOMBI"]
 
   [[message.signal]]
   name = "Motor_5.MO5_DZM_Daempf"
@@ -4035,6 +4173,7 @@ verified = false
   start = 46
   width = 1
   values = { 0 = "normale_Daempfung", 1 = "dynamische_Daempfung" }
+  receivers = ["KOMBI"]
 
   [[message.signal]]
   name = "Motor_5.MO5_Interlock"
@@ -4042,6 +4181,7 @@ verified = false
   start = 47
   width = 1
   values = { 0 = "Interlock_not_betaetigt", 1 = "Interlock_betaetigt" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_5.MO5_Start"
@@ -4049,6 +4189,7 @@ verified = false
   start = 48
   width = 1
   values = { 0 = "Start_not_zulaessig", 1 = "Startfreigabe" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_5.MO5_Anlasser"
@@ -4056,6 +4197,7 @@ verified = false
   start = 49
   width = 1
   values = { 0 = "Anlasser_darf_angesteuert_werden", 1 = "Anlasser_ausspuren_Ansteuerung_not_moeglich" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_5.MO5_GRA_Hauptsch"
@@ -4063,6 +4205,7 @@ verified = false
   start = 50
   width = 1
   values = { 0 = "Off", 1 = "On" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_5.MO5_Momente"
@@ -4070,6 +4213,7 @@ verified = false
   start = 51
   width = 1
   values = { 0 = "Einfach", 1 = "Doppelt" }
+  receivers = ["Gateway"]
 
   [[message.signal]]
   name = "Motor_5.MO5_Motortext1"
@@ -4077,6 +4221,7 @@ verified = false
   start = 52
   width = 1
   values = { 0 = "no_Text", 1 = "Text_1" }
+  receivers = ["KOMBI"]
 
   [[message.signal]]
   name = "Motor_5.MO5_Motortext2"
@@ -4084,6 +4229,7 @@ verified = false
   start = 53
   width = 1
   values = { 0 = "no_Text", 1 = "Text_2" }
+  receivers = ["KOMBI"]
 
   [[message.signal]]
   name = "Motor_5.MO5_Motortext3"
@@ -4091,6 +4237,7 @@ verified = false
   start = 54
   width = 1
   values = { 0 = "no_Text", 1 = "Text_3" }
+  receivers = ["KOMBI"]
 
   [[message.signal]]
   name = "Motor_5.MO5_Motortext4"
@@ -4098,18 +4245,22 @@ verified = false
   start = 55
   width = 1
   values = { 0 = "no_Text", 1 = "Text_4" }
+  receivers = ["KOMBI"]
 
   [[message.signal]]
   name = "Motor_5.CHECKSUM"
   description = "Checksum with final value 0x0"
   start = 56
   width = 8
+  receivers = ["Gateway"]
 
 [[message]]
 id = 0x488
 name = "Motor_6"
 bus = "opendbc pt"
 length = 8
+sender = "Motor"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -4312,6 +4463,8 @@ id = 0x4A0
 name = "Bremse_3"
 bus = "opendbc pt"
 length = 8
+sender = "ABS"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -4370,6 +4523,8 @@ id = 0x4A8
 name = "Bremse_5"
 bus = "opendbc pt"
 length = 8
+sender = "ABS"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -4650,6 +4805,8 @@ id = 0x520
 name = "Kombi_3"
 bus = "opendbc pt"
 length = 8
+sender = "KOMBI"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -5070,6 +5227,8 @@ id = 0x540
 name = "Getriebe_2"
 bus = "opendbc pt"
 length = 8
+sender = "Transmission"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -5190,6 +5349,8 @@ id = 0x548
 name = "Getriebe_4"
 bus = "opendbc pt"
 length = 3
+sender = "Transmission"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -5233,6 +5394,8 @@ id = 0x550
 name = "Airbag_2"
 bus = "opendbc pt"
 length = 2
+sender = "Airbag"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -5276,6 +5439,8 @@ id = 0x56A
 name = "ACC_GRA_Anzeige"
 bus = "opendbc pt"
 length = 8
+sender = "ACC"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -5615,6 +5780,8 @@ id = 0x580
 name = "Motor_Flexia"
 bus = "opendbc pt"
 length = 8
+sender = "Motor"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -5666,6 +5833,8 @@ id = 0x588
 name = "Motor_7"
 bus = "opendbc pt"
 length = 8
+sender = "Motor"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -5932,6 +6101,8 @@ id = 0x5A0
 name = "Bremse_2"
 bus = "opendbc pt"
 length = 8
+sender = "ABS"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -6004,6 +6175,8 @@ id = 0x5B7
 name = "Bremse_11"
 bus = "opendbc pt"
 length = 8
+sender = "ABS"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -6171,6 +6344,8 @@ id = 0x5C0
 name = "EPB_1"
 bus = "opendbc pt"
 length = 8
+sender = "EPB"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -7013,6 +7188,7 @@ verified = false
   name = "Soll_Verbauliste_neu.VL1_Anhaenger"
   start = 44
   width = 1
+  receivers = ["SWA"]
 
   [[message.signal]]
   name = "Soll_Verbauliste_neu.VL1_Memory_BF"
@@ -7114,6 +7290,8 @@ id = 0x5DE
 name = "Lenkhilfe_Fehler"
 bus = "opendbc pt"
 length = 7
+sender = "Lenkhilfe"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -7318,6 +7496,8 @@ id = 0x5E0
 name = "Klima_1"
 bus = "opendbc pt"
 length = 8
+sender = "Klima"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -7464,6 +7644,8 @@ id = 0x704
 name = "Motor_NOX"
 bus = "opendbc pt"
 length = 8
+sender = "Motor"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 
@@ -7554,6 +7736,8 @@ id = 0x7C2
 name = "Lenkwinkel_Init"
 bus = "opendbc pt"
 length = 4
+sender = "Lenkwinkel"
+sender_inferred = true
 source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
 verified = false
 

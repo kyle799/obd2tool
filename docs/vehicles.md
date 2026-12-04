@@ -36,6 +36,26 @@ Imported with `bus import-dbc` (ADR-0037) into `src/obd2tool/data/bus/*-opendbc.
 | 2013 VW Jetta TDI | `vw-jetta-tdi-2013-opendbc` from `vw_pq.dbc`: 86 messages, 1244 signals | PQ35/PQ46/NMS; "Volkswagen Jetta 2015-18" (chassis 5K, AJ). Not 2013. Platform PQ35: Claude's assumption in the brief, unverified | Same, and whether the 2013 matches the 2015-18 cars |
 | 2011 Audi Q5 | `audi-q5-2011-opendbc` from `vw_mlb.dbc`: 145 messages, 1356 signals | "Audi Q5 2013-17" (chassis 8R), "Porsche Macan 2017-24". Not 2011 | Same; chassis code (VIN positions 7-8) not read |
 | 2009 Audi Q7 | none | No Q7, Touareg or PL71 file | Everything |
+
+### The Jetta engine ECU's CAN inputs, for the Bronco II swap (2026-12-03, opendbc, all unverified)
+
+The owner is moving the Jetta's 2.0 TDI and its engine ECU into the 1987 Bronco II (owner, 2026-12-03); most
+of the Jetta's other modules will not be there. What opendbc's vw_pq.dbc says about the engine ECU (`Motor`),
+as imported (ADR-0046); `make bus ARGS="deps vw-jetta-tdi-2013-opendbc --module Motor"` shows it all. vw_pq
+gives no cycle times. Node names: vw_pq names the sender of 6 of its 86 messages and the receivers of 103
+signals; the other 36 senders are inferred from the message names (`src/obd2tool/data/bus-senders/vw-pq.toml`),
+44 messages have no sender.
+
+| What | Per opendbc | Status |
+|---|---|---|
+| Sends, sender stated | Motor_2 (288, read by Gateway, ACC, GRA), Motor_3 (380, read by Gateway, Transmission, ESP), Motor_5 (480, read by Gateway, KOMBI) | Unverified |
+| Sends, sender inferred from the name | Motor_1 (280), Motor_Momente (384), Motor_6 (488), Motor_Flexia (580), Motor_7 (588), Motor_NOX (704); no reader named | Unverified, inferred |
+| Reads, from ABS: Bremse_1 (1A0) | BR1_ASR_Anf (traction control request), BR1_MSR_Anf (drag-torque request), BR1_ASRMo_sl (traction control torque), BR1_MSR_Mo (drag torque); two more multiplexed ones (BR1_ASRMo_fa, BR1_MSR_Mo_inv) are not imported | Unverified |
+| Reads, from the transmission: Getriebe_1 (440) | GE1_Sta_Schutz (protection request), GE1_Klimakompr (A/C compressor off), GE1_EGS_Anf (gearbox request), GE1_Soll_Mo (torque request), GE1_Sta_OBD (MIL request), GE1_WaVerl_Mo (torque loss). Whether the owner's Jetta has a transmission module sending it: not known | Unverified |
+| Might read: no reader named | 72 messages from other modules or from none named, among them Kombi_1-3 (cluster), Bremse_2-11 (ABS), Airbag_1-2, Lenkwinkel_* (steering angle), Gate_Komf_1-2 (gateway), GRA (cruise lever), ZAS_1 and WFS_1 (ignition switch and immobilizer, by their German names) | Unknown: opendbc does not say who reads them |
+
+What the ECU needs to run without these (immobilizer, missing-message faults) is not in opendbc and not
+known here; a bench capture of the ECU is what would show it.
 ## Bronco II EEC-IV self-test (2026-12-03, public sources, all unverified on the truck)
 In `src/obd2tool/data/ford_eec4_codes.toml` with every source (ADR-0041); `eec4 howto`, `eec4 codes`.
 | Fact | Source | State |

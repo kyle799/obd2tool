@@ -1,0 +1,68 @@
+# Sender rules for opendbc's vw_pq.dbc (ADR-0046), used by `bus import-dbc --sender-rules`.
+#
+# opendbc's vw_pq.dbc (commit 8bbfd0aadb05de414e01632c0378d71f822ae69f) names the transmitting node of 6 of its
+# 86 messages: Motor_2, Motor_3, Motor_5 (Motor), Getriebe_1 (Transmission), Bremse_1 (ABS), SWA_1 (SWA). The
+# other 80 say XXX. These rules give those a sender from the message name: the part before the number is the
+# German name of the module that sends it in VW's naming (Motor = engine, Bremse = brakes/ABS, Getriebe =
+# transmission, Kombi = instrument cluster, ...). Where the DBC itself names that module, its name is used, so
+# that inferred and stated senders group together (Bremse_* -> ABS, Getriebe_* -> Transmission, Kombi_* ->
+# KOMBI, Gate_Komf_* -> Gateway).
+#
+# INFERRED, NOT A FACT: every sender these rules give is written with `sender_inferred = true`. No rule is
+# checked against a car. Names that do not start with a module name (GRA, MSG_*, PSG_*, BSG_*, ZAS_1, ...) and
+# Motor_Bremse (its signals are for the brake; the name alone does not say who sends it) are left without a
+# sender. First match wins; `module = ""` leaves the sender unknown.
+
+source = "inferred from opendbc vw_pq.dbc message names (VW naming: module name, underscore, number); unverified"
+
+[[rule]]
+prefix = "Motor_Bremse"
+module = ""
+
+[[rule]]
+prefix = "Motor_"
+module = "Motor"
+
+[[rule]]
+prefix = "Bremse_"
+module = "ABS"
+
+[[rule]]
+prefix = "Getriebe_"
+module = "Transmission"
+
+[[rule]]
+prefix = "Kombi_"
+module = "KOMBI"
+
+[[rule]]
+prefix = "Gate_Komf_"
+module = "Gateway"
+
+[[rule]]
+prefix = "Airbag_"
+module = "Airbag"
+
+[[rule]]
+prefix = "Lenkwinkel_"
+module = "Lenkwinkel"
+
+[[rule]]
+prefix = "Lenkhilfe_"
+module = "Lenkhilfe"
+
+[[rule]]
+prefix = "Klima_"
+module = "Klima"
+
+[[rule]]
+prefix = "Allrad_"
+module = "Allrad"
+
+[[rule]]
+prefix = "EPB_"
+module = "EPB"
+
+[[rule]]
+prefix = "ACC_"
+module = "ACC"

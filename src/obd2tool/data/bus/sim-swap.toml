@@ -1,0 +1,126 @@
+# Bus messages of the simulator's engine-swap model (ADR-0046). EVERYTHING HERE IS MADE UP: the modules
+# (sim_engine, sim_abs, sim_gearbox, sim_cluster, sim_body), ids, bytes, cycle times and who reads what model no
+# vehicle and say nothing about any real ECU. It exists so `bus deps`, the made-up engine ECU
+# (busdeps.SimEngine) and the `bus record` / `bus diff` workflow can be tested and practised without a car.
+# The engine expects every message that names sim_engine as a receiver; when one stays away it sets a fault.
+
+vehicle = "sim-swap"
+source = "synthetic: made up for the simulator (busdeps.SimEngine); models no vehicle"
+
+[[message]]
+id = 0x1A0
+name = "Sim_Brake_1"
+bus = "sim powertrain"
+length = 4
+period_ms = 10
+sender = "sim_abs"
+source = "synthetic"
+verified = false
+
+  [[message.signal]]
+  name = "Sim_Brake_1.vehicle_speed"
+  start = 0
+  width = 16
+  scale = 0.01
+  unit = "km/h"
+  receivers = ["sim_engine", "sim_gearbox", "sim_cluster"]
+
+  [[message.signal]]
+  name = "Sim_Brake_1.torque_reduction"
+  description = "made up: traction control asks the engine for less torque"
+  start = 16
+  width = 8
+  unit = "%"
+  receivers = ["sim_engine"]
+
+[[message]]
+id = 0x280
+name = "Sim_Engine_1"
+bus = "sim powertrain"
+length = 4
+period_ms = 10
+sender = "sim_engine"
+source = "synthetic"
+verified = false
+
+  [[message.signal]]
+  name = "Sim_Engine_1.rpm"
+  start = 0
+  width = 16
+  scale = 0.25
+  unit = "rpm"
+  receivers = ["sim_gearbox", "sim_cluster"]
+
+  [[message.signal]]
+  name = "Sim_Engine_1.fault"
+  description = "made up: an expected input has been missing for the fault limit's cycles"
+  start = 16
+  width = 1
+  values = { 0 = "none", 1 = "input missing" }
+  receivers = ["sim_cluster"]
+
+  [[message.signal]]
+  name = "Sim_Engine_1.missing_inputs"
+  description = "made up: how many expected inputs are missing now"
+  start = 24
+  width = 8
+  receivers = ["sim_cluster"]
+
+[[message]]
+id = 0x320
+name = "Sim_Cluster_1"
+bus = "sim powertrain"
+length = 2
+period_ms = 100
+sender = "sim_cluster"
+source = "synthetic"
+verified = false
+
+  [[message.signal]]
+  name = "Sim_Cluster_1.immobilizer_ok"
+  start = 0
+  width = 1
+  values = { 0 = "no", 1 = "yes" }
+  receivers = ["sim_engine"]
+
+[[message]]
+id = 0x440
+name = "Sim_Gearbox_1"
+bus = "sim powertrain"
+length = 2
+period_ms = 20
+sender = "sim_gearbox"
+source = "synthetic"
+verified = false
+
+  [[message.signal]]
+  name = "Sim_Gearbox_1.torque_limit"
+  start = 0
+  width = 8
+  unit = "%"
+  receivers = ["sim_engine"]
+
+  [[message.signal]]
+  name = "Sim_Gearbox_1.gear"
+  start = 8
+  width = 4
+  receivers = ["sim_cluster"]
+
+[[message]]
+id = 0x5A0
+name = "Sim_Body_1"
+bus = "sim powertrain"
+length = 1
+period_ms = 100
+sender = "sim_body"
+sender_inferred = true
+source = "synthetic"
+verified = false
+
+  [[message.signal]]
+  name = "Sim_Body_1.outside_temp"
+  description = "made up: no receivers named, so a possible input of every module"
+  start = 0
+  width = 8
+  offset = -40.0
+  unit = "degC"

@@ -84,6 +84,15 @@
     8bbfd0aa (MIT): `ram-2500-2022-opendbc` (Ram HD, 23 messages), `vw-jetta-tdi-2013-opendbc` (VW PQ, 86),
     `audi-q5-2011-opendbc` (MLB, 145). opendbc does not list the Jetta's or the Q5's model year, and has no
     file for the Q7. None of it has been seen on a car (F28).
+  - Senders and receivers (2026-12-03, ADR-0046): bus definitions keep who sends a message (`sender`,
+    `sender_inferred`) and who reads a signal (`receivers`); the Jetta and Q5 files re-imported at the same
+    commit with them (vw_pq names 6 senders, 36 more inferred from the message names; vw_mlb names 134 with
+    real ECU names; the Ram file unchanged, its sources name one). `bus deps FILE --module MOD [--missing
+    MODS]`: what a module sends, receives (grouped by sender, with cycle times) and loses without other
+    modules. For the Bronco II swap, per opendbc the Jetta engine ECU is named as reader of Bremse_1 (ABS)
+    and Getriebe_1 (transmission) only; 72 messages name no reader (docs/vehicles.md). A made-up engine ECU
+    (`busdeps.SimEngine`, `sim-swap`) sets a fault when an input stays away 3 cycles; `bus record --sim-model
+    swap --sim-missing MODS`. Offline and simulator only.
 - Service intervals (2026-12-03, ADR-0030): `[[service_interval]]` rows in the vehicle profile,
   `profile add-service`, `service` (reads every counter) and `service-reset` (writes the row's value under
   `coding`, or starts the row's routine under `active-test`). Simulator only; no row exists for any car.
@@ -154,7 +163,7 @@
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 905 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 945 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).

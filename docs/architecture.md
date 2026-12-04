@@ -11,7 +11,7 @@
 | Procedures from the profile | `regen.py`, `procedure.py` | DPF regeneration as a profile's `[[regen]]` row says: readings, conditions, start and stop under the covering capability (ADR-0036). `procedure.py`: maintenance procedures as a profile's `[[procedure]]` row says: ordered steps with waits and Enter pauses, under the covering capability (ADR-0040) |
 | Link | `link.py`, `elm327.py`, `canlink.py`, `isotp.py` | How a request becomes frames and frames become one message per ECU. Two links: the ELM327 adapter, and a raw CAN bus with the tool's own ISO-TP (ADR-0028) |
 | CAN bus | `canbus.py` | Frames to and from SocketCAN or the simulated bus; nothing about what they mean |
-| Bus traffic | `buscap.py`, `busmsg.py`, `data/bus/*.toml` | Captures of normal traffic, and what messages, commands and start conditions mean (ADR-0029). Receives and decodes; never sends |
+| Bus traffic | `buscap.py`, `busmsg.py`, `busdeps.py`, `data/bus/*.toml` | Captures of normal traffic, and what messages, commands and start conditions mean (ADR-0029); who sends and reads each message and what a module loses without others (ADR-0046). Receives and decodes; never sends |
 | Firmware tables and telemetry | `cgen.py`, `telemetry.py` | The PID tables as a C header; OBD readings as lines of the truck_computer log (ADR-0027) |
 | Transport | `transport/` | Moving text lines to and from the adapter |
 

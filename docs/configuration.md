@@ -107,6 +107,10 @@
 | `telemetry decode FILE` | - | Offline: decode the `O` lines of a truck_computer log with the data file; other line types are skipped |
 | `gen-c [--out FILE]` | standard output | Offline: the C header with the PID tables, bit fields and decoder for firmware (ADR-0027) |
 | `bus record [--seconds S] [--out FILE]` | 10 s; `captures/<time>-<interface>.log` in the data directory | Needs `--can`. Writes the bus traffic as a candump log; opens the bus listen-only and never sends (ADR-0029) |
+| `bus record --sim-model practice\|swap` | `practice` | With `--sim --can sim`: the made-up body controller (`sim-practice`), or the made-up engine swap (`sim-swap`, ADR-0046): a made-up engine ECU and the modules it reads from |
+| `bus record --sim-missing MOD1,MOD2` | none | With `--sim-model swap`: modules left off the made-up bus (`sim_abs`, `sim_gearbox`, `sim_cluster`, `sim_body`); the made-up engine's faults are printed on standard error |
+| `bus record --cycles N` | 10 | With `--sim-model swap`: cycles simulated; the made-up engine sets a fault after 3 cycles without an input |
+| `bus deps NAME\|FILE [--module MOD] [--missing MOD1,MOD2]` | no module: the list of modules | Offline (ADR-0046): from the `sender` and `receivers` of a definitions file. Without `--module`: each module with the messages it sends (and how many inferred) and reads. With `--module`: what it sends, what it receives (a signal names it as a receiver), grouped by sender with cycle times, and what it might receive (messages naming no receiver). With `--missing`: only what those modules send, i.e. what the module loses. Exit 1 when the file names no senders or receivers, 2 for an unknown module |
 | `bus summary FILE` | - | Offline: per id the count, period, length and which bits ever changed |
 | `bus diff BEFORE AFTER` | - | Offline: ids, byte values and changing bits only the second capture has |
 | `bus decode FILE --defs NAME\|FILE [--all]` | the last value of each signal | Offline: signal values from a definitions file (a packaged name, or a path to a `.toml`) |
@@ -139,6 +143,7 @@
 | `eec4 howto` | - | Offline: the test connector, the STI jumper, the meter or lamp, KOEO and KOER steps, erasing, timing; each with its sources |
 | `bus defs [NAME]`, `bus check` | - | Offline: list or show the packaged definitions (every row with its source); validate them all (exit 1 if one is bad) |
 | `bus import-dbc FILE --source TEXT --out FILE [--vehicle NAME] [--bus NAME] [--note LINE]...` | vehicle: the `--out` file name without `.toml`; bus: none; no notes | Offline (ADR-0037): the messages and signals of a DBC file into a definitions file. `--source` goes on every row, every row is `verified = false`; `--bus` on every message; each `--note` is a header comment line. Signal names become `MESSAGE.SIGNAL`. Multiplexed, float and out-of-range signals and messages over 8 bytes are skipped and listed in the header. Never writes commands or start conditions. Exit 2 on a bad DBC line or a missing file |
+| `bus import-dbc --sender-rules FILE` | none | ADR-0046: for messages whose DBC sender is `XXX`, a sender from the message name: a TOML file with `source` and `[[rule]]` rows `prefix`, `module` (first match wins; `""` leaves it unknown). Written with `sender_inferred = true`. The DBC's own senders and receivers are always kept (placeholders `XXX`, `Vector__XXX` left out); receivers are never inferred. The Jetta's rules: `src/obd2tool/data/bus-senders/vw-pq.toml` |
 
 ## Vehicle profile keys: `[[module]]` keys for `visit` (ADR-0039)
 

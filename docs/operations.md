@@ -109,6 +109,21 @@ For finding out what the normal traffic on a bus means. Recording only receives.
 | Decode with opendbc's definitions (ADR-0037, unverified) | `make bus ARGS="decode /data/captures/FILE.log --defs ram-2500-2022-opendbc"` (or `vw-jetta-tdi-2013-opendbc`, `audi-q5-2011-opendbc`); `make bus ARGS="defs ram-2500-2022-opendbc"` lists every message and signal |
 | Import a DBC file | Put it under the data directory, then `make bus ARGS="import-dbc /data/FILE.dbc --source 'WHERE IT IS FROM' --out /data/bus/NAME.toml"`; every row comes out unverified, skipped signals are listed in the file header |
 
+### What an engine swap loses (ADR-0046)
+
+For the Jetta's 2.0 TDI and its ECU going into the Bronco II: which messages the engine ECU (`Motor` in
+opendbc's vw_pq) reads from modules that will not be there. Every row is opendbc's, unverified; most senders
+in vw_pq are inferred from the message name (`[sender inferred]`, ADR-0046), and vw_pq gives no cycle times.
+
+| Want to | Do |
+|---|---|
+| See the modules a file names | `make bus ARGS="deps vw-jetta-tdi-2013-opendbc"` (sends, of which inferred, reads) |
+| See what the engine ECU sends and reads | `make bus ARGS="deps vw-jetta-tdi-2013-opendbc --module Motor"`: "Receives" are the messages with a signal naming `Motor` as reader; "Might receive" are messages naming no reader at all |
+| See what the swap loses | `make bus ARGS="deps vw-jetta-tdi-2013-opendbc --module Motor --missing ABS,KOMBI,Gateway,Airbag,Lenkwinkel,Lenkhilfe,EPB,Klima"` (the modules that stay behind; module names as the first command lists them). Messages from no named sender (`GRA`, `MSG_*`, `BSG_*`, ...) are listed by `--module` alone, under "no sender named" |
+| The same for the Q5's engine (MLB, real ECU names) | `make bus ARGS="deps audi-q5-2011-opendbc --module Motor_EDC17_D4"` |
+| Practise on the made-up swap | `make sim ARGS="--can sim bus record --sim-model swap --out /data/sim/full.log"`, then `ARGS="--can sim bus record --sim-model swap --sim-missing sim_gearbox --out /data/sim/cut.log"`; `make bus ARGS="diff /data/sim/full.log /data/sim/cut.log"` shows the missing id and the made-up engine's fault byte; `make bus ARGS="deps sim-swap --module sim_engine --missing sim_gearbox"` |
+| Check a finding against the car | Record the engine ECU on the bench or in the Jetta (`bus record`), then `bus decode --defs vw-jetta-tdi-2013-opendbc`; a sender or receiver seen on the car goes in a local definitions file with `verified = true` (ADR-0022) |
+
 ### Re-importing from opendbc (ADR-0037)
 
 The committed files come from opendbc at commit `8bbfd0aadb05de414e01632c0378d71f822ae69f`. To move to a newer
@@ -119,7 +134,7 @@ the vehicles and years each file is listed for.
 | File | From | Notes |
 |---|---|---|
 | `ram-2500-2022-opendbc.toml` | `opendbc/dbc/chrysler_ram_hd_generated.dbc` | Not in the opendbc repo as a file: opendbc's generator builds it (`python3 opendbc/dbc/generator/generator.py` in the checkout) from `generator/chrysler/chrysler_ram_hd.dbc` and `_stellantis_common.dbc` |
-| `vw-jetta-tdi-2013-opendbc.toml` | `opendbc/dbc/vw_pq.dbc` | |
+| `vw-jetta-tdi-2013-opendbc.toml` | `opendbc/dbc/vw_pq.dbc` | Add `--sender-rules src/obd2tool/data/bus-senders/vw-pq.toml` (ADR-0046): vw_pq names 6 senders, the rules infer the rest from the names |
 | `audi-q5-2011-opendbc.toml` | `opendbc/dbc/vw_mlb.dbc` | |
 
 For each: `make bus ARGS="import-dbc /data/opendbc/opendbc/dbc/FILE.dbc --vehicle VEHICLE --bus 'opendbc pt' --source 'opendbc@COMMIT opendbc/dbc/FILE.dbc, MIT' --out src/obd2tool/data/bus/VEHICLE-opendbc.toml --note '...'"`,
