@@ -21,7 +21,8 @@ build a better one."
   comes from the bench work; none is known yet.
 - **What the board does** (firmware and wiring in `~/truck_computer`, not changed from here):
   - holds the start: relays on the starter, and on the engine computer's ignition feed or the fuel supply;
-  - unlocks the start for the owner (method open: phone over Bluetooth, NFC tag, keypad, from the server);
+  - unlocks the start for the owner: a phone over Bluetooth, with the owner's planned Android key app
+    (the owner, 2026-12-03: "Phone over Bluetooth we have an app planned to be an android key");
   - locks from the home server: the lock holds the next start;
   - reports position and status to the home server for remote access and tracking.
 - **What this repo holds** (ADR-0026): the decision, the start conditions and engine-running readings the
@@ -33,5 +34,5 @@ build a better one."
 - Per the research for ADR-0045 (a forum source), an engine computer with the immobilizer off can't learn
   keys again; the backup is what returns a computer to VW behaviour.
 - The lock's strength is the board's: its relays and wiring are where it can be bypassed.
-- The unlock method and the home server's side are open (status F36).
+- The home server's side is open (status F36). The key app is the owner's own project, outside this repo.
 - ADR-0045's open immobilizer question is answered here.
