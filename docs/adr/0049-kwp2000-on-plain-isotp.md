@@ -1,5 +1,5 @@
 # ADR-0049: KWP2000 on plain ISO-TP (`--kwp-tx`) and `probe`
-Date: 2026-12-04   Status: Proposed
+Date: 2026-12-04   Status: Accepted (the owner, 2026-12-04)
 
 ## Context
 The owner (2026-12-04): "I won't be able to get to the Jetta for a while we'll get as much as we can from

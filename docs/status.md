@@ -5,7 +5,7 @@
 - Manufacturer reads (2026-12-02, ADR-0008): `modules` (UDS discovery on 7E0-7E7, or `--uds11 RANGE`,
   `--uds29 RANGE`, `--tp20 RANGE`; reads the standard identification identifiers), `module-dtc` (UDS 19 02,
   or KWP 18 over TP2.0), `did`. Tested against the simulator (`sim.py`) only.
-- KWP2000 on plain ISO-TP and `probe` (2026-12-04, ADR-0049 Proposed): `--kwp-tx` on `module-dtc`, `blocks`,
+- KWP2000 on plain ISO-TP and `probe` (2026-12-04, ADR-0049): `--kwp-tx` on `module-dtc`, `blocks`,
   `module-functions`; `probe --tx ID [--tp20 ADDR]` says how one module talks. Simulator only.
 - `ATM0` before `ATSP0`: the protocol search no longer saves to the adapter's EEPROM.
 - `compare OLD NEW` (2026-12-02): offline diff of two snapshots (reflash, module replaced, VIN changed; the
