@@ -64,6 +64,10 @@
   drivetrain module 74B, HVAC/radio/center stack on the second bus; horn (BCM D0AD) and courtesy lamp (D1BE)
   output tests; four engine DPF identifiers (8100, 8122, 810D, 8142). Not found: the cluster, lock, wiper
   and chime outputs, any routine, a forced regeneration, and the vLinker's bus-select command.
+- Second Ram visit (2026-12-03, reads only): the BCM answers at 620/504 (local finding). The four ScanGauge DPF
+  identifiers and F194 are refused by the 2022 engine (requestOutOfRange): that list is for 2013-2019. 74B
+  refuses 22 and 19 (serviceNotSupported) and 10 03 (subFunctionNotSupported). Charging 13.7-14.3 V at idle;
+  the cranking dip was not captured (the log started after the engine did).
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
