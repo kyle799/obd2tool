@@ -30,3 +30,9 @@ def test_wrong_sequence_raises():
 def test_short_message_raises():
     with pytest.raises(LinkError, match="cut short"):
         reassemble([Frame(0x7E8, bytes.fromhex("1014490201414243"))])
+
+
+def test_response_pending_then_answer_in_one_batch():
+    frames = [Frame(0x4C4, bytes.fromhex("037F2278")), Frame(0x4C4, bytes.fromhex("100762F18C543532")),
+              Frame(0x4C4, bytes.fromhex("214D44"))]
+    assert reassemble(frames) == {0x4C4: bytes.fromhex("62F18C5435324D")}

@@ -54,11 +54,15 @@
   `info` and `baseline` work (two OBD ECUs, 7E8 and 7E9; supported PIDs, codes, freeze frame, readiness).
   The UDS scan of 7E0-7E7 found no module. The TP2.0 scan found 27 modules after ADR-0024; 12 gave
   their identification. Recordings and snapshots are on the laptop, outside the repo.
+- First Ram run (2026-12-03, 2022 Ram 2500 Cummins, parked and idling; reads only): one OBD ECU (7E8, CAN 11-bit,
+  six calibrations); no engine codes, 8 of 8 monitors complete; the diesel PIDs answer (ADR-0023). Body
+  modules on tx - 0x280 answer UDS reads through the OBD port: 740, 742, 744, 747, 74B, 754, 763. A module
+  that sends "response pending" and its answer in one batch is now read (isotp.py).
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 541 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 542 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).

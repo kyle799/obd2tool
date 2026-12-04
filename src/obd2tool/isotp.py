@@ -33,6 +33,8 @@ def _one(can_id: int, frames: list[Frame]) -> bytes:
         if length == 0 or length > len(first) - 1:
             raise LinkError(f"Bad single frame from 0x{can_id:X}: {first.hex(' ')}")
         if len(frames) > 1:
+            if length == 3 and first[1] == 0x7F and first[3] == 0x78:
+                return _one(can_id, frames[1:])  # "response pending", then the answer (Ram, 2026-12-03)
             raise LinkError(f"0x{can_id:X} sent more than one single frame")
         return bytes(first[1 : 1 + length])
     if kind == 1:  # first frame
