@@ -27,7 +27,7 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | Module discovery and communication | Works on the Q7 and Ram | Raw CAN link built (simulated bus): `--can` (ADR-0028) | First hardware run (F29) |
 | Comfort features (windows, lighting, climate) | UDS output tests built (simulator): `io-control`; VW/Audi KWP output tests not built | Format, capture tools and a simulated body controller built (made-up data, ADR-0029); no real message known | Output identifiers per car (F19); captures from each car (F28) |
 | Stationary maintenance (parking brake service, ABS bleeding) | UDS `routine` built (simulator); VW/Audi basic settings not built | - | Routine identifiers and basic-settings requests from the car or a cited source; which cars have an electronic parking brake is unread; roadmap phase 14 |
-| Service interval reset | Not built | - | VW/Audi adaptation requests and the cars' channels (F17) |
+| Service intervals, see and reset | `service` and `service-reset` built (simulator, UDS; ADR-0030). No counter's identifier is known for any car | - | Find each car's identifiers (F31); VW/Audi adaptation requests and channels (F17); on the Ram a reset needs the bypass cable |
 | Module configuration backup and restore | UDS: `did`, `sweep` and `write-did` built (simulator); no backup store. VW/Audi coding read and write not built | - | Roadmap phase 7; security access per module (RO-3) |
 | Remote engine start | No diagnostic service starts an engine; the readings a start depends on are not identified for any car | Start conditions as data and `bus start-check` built (made-up data, ADR-0029). The start sequence and the start run on the truck_computer board | Each car's conditions from captures; the board's sequence (truck_computer ADR-0016) |
 
@@ -90,7 +90,7 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | Firmware or calibration write: any other source | Unsupported: not built | Auth + review | RO-8 |
 | Engine swap integration | Not researched | Auth + review | RO-9 |
 | Replacement-module mileage or hours initialization | Unsupported: not built | Auth (+ review if not established) | RO-12 |
-| Service counter reset | Not researched per make | Auth | RO-13 |
+| Service counter reset | Supported (simulator) for UDS counters with a profile row: `service-reset` (ADR-0030); no counter known for any car; VW/Audi KWP adaptation not built | Auth | RO-13 |
 | Adapter configuration writes | Unsupported: refused by `safety.py` | Auth | RO-11 |
 
 ## Prohibited

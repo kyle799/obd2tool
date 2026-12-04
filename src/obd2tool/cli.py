@@ -622,6 +622,94 @@ def cmd_routine(s: Session) -> None:
             {"target": str(target), "routine": f"{rid:04X}", "action": a.action, "data": _hex(data)}, run)
 
 
+def _service_rows(s: Session):
+    profile = getattr(s.args, "profile", None)
+    if profile is None:
+        raise Obd2ToolError("Give --vehicle NAME (see `profile list`): service intervals come from its profile.")
+    if not profile.service_intervals:
+        raise Obd2ToolError(f"Profile {profile.slug} has no service intervals yet. Find the identifier "
+                            "(docs/operations.md, \"Service intervals\"), then `profile add-service`.")
+    return profile
+
+
+def _service_target(profile, row) -> Target:
+    m = profile.module(row.module)
+    return Target(m.tx, m.rx) if m.rx is not None else Target.from_tx(m.tx)
+
+
+def cmd_service(s: Session) -> None:
+    """Read every service counter the vehicle's profile lists (ADR-0030). Reads only."""
+    profile = _service_rows(s)
+    for row in profile.service_intervals:
+        target = _service_target(profile, row)
+        try:
+            if s.args.extended:
+                uds.extended_session(s.link, target)
+            raw = uds.read_did(s.link, target, row.did)
+        except uds.NegativeResponse as e:
+            shown = f"refused: {e}"
+        else:
+            shown = "(no answer)" if raw is None else f"{row.text(raw):14} raw {_hex(raw)}"
+        mark = "verified" if row.verified else "UNVERIFIED"
+        print(f"{row.name:24} {shown}   [{row.module} {row.did:04X}; {mark}; {row.reset_text()}]")
+
+
+def cmd_service_reset(s: Session) -> None:
+    """Reset one service counter the way its profile row says (ADR-0030, RO-13): write the row's fixed
+    value under the `coding` approval, or start the row's routine under `active-test`."""
+    a = s.args
+    profile = _service_rows(s)
+    row = profile.service_interval(a.interval)
+    if row is None:
+        raise Obd2ToolError(f"Profile {profile.slug} has no service interval {a.interval!r} (has: "
+                            f"{', '.join(r.name for r in profile.service_intervals)}).")
+    if not row.reset_write and row.reset_routine is None:
+        raise Obd2ToolError(f"How {row.name} is reset is not known yet (the profile row has no reset_write or "
+                            "reset_routine). Nothing was sent.")
+    target = _service_target(profile, row)
+    mark = "verified" if row.verified else "UNVERIFIED"
+    print(f"Service counter {row.name} ({row.module} {row.did:04X}; {mark}; source: {row.source}).")
+    if not row.verified:
+        print("This row is unverified: what the reset does on this vehicle is not confirmed.")
+    if a.extended:
+        uds.extended_session(s.link, target)
+    old = uds.read_did(s.link, target, row.did)
+    if old is None:
+        raise Obd2ToolError(f"Module {target} didn't answer for {row.did:04X}; nothing was sent.")
+    print(f"  now: {row.text(old)} (raw {_hex(old)})")
+    if row.reset_write:
+        value = row.reset_bytes()
+        print(f"  reset writes: {row.text(value)} (raw {_hex(value)})")
+        if old == value:
+            print("Already at the reset value; nothing was sent.")
+            return
+
+        def run(grant, log):
+            after = writes.write_did(s.link, target, row.did, value, old, grant)
+            log.write({"after": _hex(after), "verified": after == value})
+            print(f"  read back: {row.text(after) if after is not None else '(no answer)'}"
+                  f"  {'OK' if after == value else 'DOES NOT MATCH the reset value'}")
+            print(f"To undo: write-did --tx {target.tx:X} --rx {target.rx:X} {row.did:04X} {old.hex().upper()}")
+
+        _change(s, "coding", f"Reset {row.name}: write {row.did:04X} in module {target}",
+                {"service_interval": row.name, "target": str(target), "did": f"{row.did:04X}",
+                 "before": _hex(old), "new": _hex(value)}, run)
+        return
+
+    def run(grant, log):
+        uds.extended_session(s.link, target)
+        answer = uds.routine(s.link, target, 0x01, row.reset_routine, b"", grant)
+        after = uds.read_did(s.link, target, row.did)
+        log.write({"answer": _hex(answer), "after": _hex(after)})
+        print(f"  module answered: {_hex(answer)}")
+        print(f"  now: {row.text(after) if after is not None else '(no answer)'} (raw {_hex(after)})")
+        print("A routine reset has no undo: the old value is in the run log.")
+
+    _change(s, "active-test", f"Reset {row.name}: start routine {row.reset_routine:04X} in module {target}",
+            {"service_interval": row.name, "target": str(target), "routine": f"{row.reset_routine:04X}",
+             "before": _hex(old)}, run)
+
+
 def cmd_approvals(args: argparse.Namespace) -> int:
     store = approvals.Approvals()
     if args.revoke:
@@ -701,7 +789,8 @@ def _profile_add(args: argparse.Namespace) -> int:
         raise Obd2ToolError("Give --source TEXT (where this comes from), or --verified if it was read from the "
                             "car or confirmed by the owner.")
     try:
-        number = {k: int(getattr(a, k), 16) for k in ("tp20", "tx", "rx", "did") if getattr(a, k, None)}
+        number = {k: int(getattr(a, k), 16) for k in ("tp20", "tx", "rx", "did", "reset_routine")
+                  if getattr(a, k, None)}
     except ValueError:
         raise Obd2ToolError("--tp20, --tx, --rx and DID are hex numbers, e.g. 01, 7E0, 0600.") from None
     profile = profiles.load(a.name)
@@ -724,6 +813,12 @@ def _profile_add(args: argparse.Namespace) -> int:
         if not module:
             raise Obd2ToolError(f"Profile {a.name} has no module with request id {a.tx}. Add it first: "
                                 f'profile add-module {a.name} ID "MODULE NAME" --tx {a.tx} --verified')
+    if a.action == "add-service":
+        table, row = "service_interval", {"module": module.id, "did": number["did"], "name": a.text}
+        row.update({k: getattr(a, k) for k in ("unit", "scale", "offset", "reset_write") if getattr(a, k) is not None})
+        if "reset_routine" in number:
+            row["reset_routine"] = number["reset_routine"]
+    elif a.action == "name-did":
         table, row = "identifier", {"module": module.id, "did": number["did"], "name": a.text,
                                     "meaning": a.meaning or a.text}
     for key in ("unit_note", "notes"):
@@ -743,7 +838,7 @@ def cmd_profile(args: argparse.Namespace) -> int:
     """Vehicle profiles (ADR-0019): list, show one, check them all, and record findings in a vehicle's
     local file (ADR-0022). Offline; sends nothing."""
     try:
-        if args.action in ("add-module", "name-field", "name-did"):
+        if args.action in ("add-module", "name-field", "name-did", "add-service"):
             return _profile_add(args)
         if args.action == "show":
             print(profiles.load(args.name).show())
@@ -781,9 +876,10 @@ def cmd_ports(_args: argparse.Namespace) -> None:
 
 
 WRITE_COMMANDS = {"clear-codes": cmd_clear_codes, "write-did": cmd_write_did, "approve": cmd_approve,
-                  "io-control": cmd_io_control, "routine": cmd_routine}
+                  "io-control": cmd_io_control, "routine": cmd_routine, "service-reset": cmd_service_reset}
 COMMANDS = {**WRITE_COMMANDS, "baseline": cmd_baseline, "module-functions": cmd_module_functions, "modules": cmd_modules, "module-dtc": cmd_module_dtc, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
 COMMANDS["blocks"] = cmd_blocks
+COMMANDS["service"] = cmd_service     # ADR-0030
 COMMANDS["sweep"] = sweep.command   # ADR-0021
 
 
@@ -860,7 +956,13 @@ def build_parser() -> argparse.ArgumentParser:
         w.add_argument("--tx", required=True)
         w.add_argument("--rx")
         w.add_argument("--no-session", action="store_true", help="don't start an extended session (10 03) first")
-    for w in (wd, io, rt):
+    sv = sub.add_parser("service", help="read the service counters the vehicle's profile lists (oil life, ...)")
+    sr = sub.add_parser("service-reset", help="reset one service counter as its profile row says (needs approval)")
+    sr.add_argument("interval", metavar="NAME", help="the counter's name, as `service` prints it")
+    for w in (sv, sr):
+        w.add_argument("--vehicle", metavar="NAME", required=True, help="the vehicle profile (see `profile list`)")
+        w.add_argument("--extended", action="store_true", help="start an extended session (10 03) first")
+    for w in (wd, io, rt, sr):
         w.add_argument("--idle", action="store_true", help="allow the engine to be idling")
         w.add_argument("--parked", action="store_true", help="no ECU reports speed (bench): the owner says it is parked")
         w.add_argument("--hours", type=float, default=approvals.DEFAULT_HOURS, help="how long a new approval lasts (default 2)")
@@ -903,9 +1005,20 @@ def build_parser() -> argparse.ArgumentParser:
     pnd.add_argument("did", metavar="DID", help="identifier, hex")
     pnd.add_argument("text", metavar="TEXT", help="a name for the identifier")
     pnd.add_argument("--meaning", metavar="TEXT", help="what it means (default: the same as TEXT)")
-    for w in (pam, pnf):
+    pas = prsub.add_parser("add-service", help="record a service counter and, if known, how it is reset "
+                           "(local findings file, ADR-0030)")
+    pas.add_argument("name", help="the vehicle profile")
+    pas.add_argument("--tx", metavar="ID", required=True, help="the module's request id, hex")
+    pas.add_argument("did", metavar="DID", help="the identifier that holds the counter, hex")
+    pas.add_argument("text", metavar="NAME", help="a short name, e.g. oil_life")
+    pas.add_argument("--unit", metavar="TEXT", help="e.g. %%, km, days")
+    pas.add_argument("--scale", type=float, help="value = raw * scale + offset (default 1)")
+    pas.add_argument("--offset", type=float)
+    pas.add_argument("--reset-write", metavar="HEX", help="the bytes a reset writes to the identifier")
+    pas.add_argument("--reset-routine", metavar="RID", help="the routine a reset starts, hex")
+    for w in (pam, pnf, pas):
         w.add_argument("--notes", metavar="TEXT", help="anything else worth keeping")
-    for w in (pam, pnf, pnd):
+    for w in (pam, pnf, pnd, pas):
         w.add_argument("--verified", action="store_true", help="read from the car or confirmed by the owner")
         w.add_argument("--source", metavar="TEXT", help="where it comes from (default with --verified: "
                        "\"the car, <today>\"; required without)")

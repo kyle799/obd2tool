@@ -51,3 +51,4 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0027](0027-c-tables-and-telemetry-lines.md) | Generated C tables for firmware, and OBD readings as `O` lines of the truck_computer log | Accepted |
 | [0028](0028-raw-can-link.md) | A raw CAN link next to the ELM327 one | Accepted |
 | [0029](0029-bus-captures-messages-and-start-conditions.md) | Bus captures, bus message definitions and start conditions | Accepted |
+| [0030](0030-service-intervals.md) | Service intervals: counters named in the vehicle profile, read with `service`, reset the way the row says | Accepted |

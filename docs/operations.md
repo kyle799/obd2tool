@@ -102,6 +102,20 @@ For finding out what the normal traffic on a bus means. Recording only receives.
 | Log readings in the truck_computer log's format | `make run ARGS="log --format truck --pids diesel"` → `logs/<time>-obd.csv` |
 | Read the OBD lines of a log the board uploaded | `obd2tool telemetry decode FILE` (in `make shell`, or with the file under the data directory) |
 
+## Service intervals (ADR-0030)
+
+| Want to | Do |
+|---|---|
+| See a vehicle's service counters | `make run ARGS="service --vehicle NAME"` (reads only; works through the Ram's gateway) |
+| Find where a counter is kept (no published identifier) | 1. `make run ARGS="sweep --tx 7E0 --dids 0000-FFFF"` (every identifier of the module; long: tens of thousands of reads. Narrow the range once you know where things are). 2. Reset the counter the way the owner's manual says (dash menu). 3. The same sweep again. 4. `make compare ARGS="/data/snapshots/FIRST.json /data/snapshots/SECOND.json"`: the identifier that jumped is the counter. Repeat on the instrument cluster if the engine has none |
+| Record it | `make profile ARGS='add-service NAME --tx 7E0 DID oil_life --unit % --verified'`; add `--scale`/`--offset` if the raw number is not the value |
+| Record how it resets, once known | the same command with `--reset-write HEX` (the bytes the identifier holds after a reset) or `--reset-routine RID`; say where that comes from with `--source` |
+| Reset a counter | `make run ARGS="service-reset --vehicle NAME oil_life"`: shows the value now and what will be written, asks for the approval (`coding` for a write, `active-test` for a routine), reads back. Check the dash afterwards the first time |
+| Practise | `make sim ARGS='profile add-module audi-q7-2009 sim-engine "Engine" --tx 7E0 --source practice'`, `make sim ARGS='profile add-service audi-q7-2009 --tx 7E0 0602 oil_life --unit % --reset-write 0064 --source practice'`, then `make sim ARGS="service --vehicle audi-q7-2009"` and `service-reset` |
+
+Only service counters get a row. Chassis mileage, engine mileage and engine hours never do
+(docs/restricted-operations.md, X4).
+
 ## Recording what was found (ADR-0022)
 
 Findings go to a private file per vehicle, `~/.local/share/obd2tool/vehicles/NAME.toml` (printed as
@@ -149,6 +163,9 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 
 | Symptom | Likely cause | Do |
 |---|---|---|
+| `service-reset`: no answer on the Ram, while `service` reads fine | The gateway drops changes at the OBD port | The bypass cable or an authorized unlock (docs/access-methods.md) |
+| `service-reset`: "The new value is N bytes; the module holds M" | The row's `reset_write` has the wrong length | Fix the row (`profile add-service` again with the right bytes) |
+| `service-reset`: read back OK but the dash still shows the old value | The identifier is a copy; the counter lives elsewhere (the cluster) or needs a routine | Undo with the printed command; keep looking with sweeps |
 | `--can`: "Can't open CAN interface" | The interface doesn't exist or is down, or the container isn't on the host's network | `ip link show can0`; use `make can`, not `make run` |
 | `--can`: every request gets no answer | Wrong bit rate, the interface is listen-only, or nothing acknowledges frames (no other node awake) | `ip -details link show can0`; ignition on; try `bus record` to see whether any traffic arrives |
 | `bus record` writes 0 frames at the OBD port | A gateway passes only diagnostic answers to the port | Expected on gateway cars (unverified per car, status F28); normal traffic needs a tap behind the gateway |

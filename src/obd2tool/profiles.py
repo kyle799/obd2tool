@@ -34,12 +34,19 @@ SCHEMA: dict[str, tuple[dict[str, type], dict[str, type]]] = {
     "routine": ({"module": str, "rid": int, "name": str, "does": str}, {"safe_state": str, "duration": str}),
     "security_access": ({"module": str, "method": str}, {"owner_ok": str}),
     "block_field": ({"module": str, "group": int, "field": int, "name": str}, {"unit_note": str, "notes": str}),
+    # ADR-0030: a service counter (oil life, filter life, distance to service) held in a UDS identifier.
+    # value = big-endian integer of the identifier's bytes * scale + offset. `reset_write` (hex, the bytes a
+    # reset writes to the identifier) or `reset_routine` (the routine a reset starts): at most one of them.
+    "service_interval": ({"module": str, "did": int, "name": str},
+                         {"unit": str, "scale": float, "offset": float, "reset_write": str, "reset_routine": int,
+                          "notes": str}),
 }
 LISTS = tuple(t for t in SCHEMA if t != "vehicle")
 # What makes two rows of a table the same row: a local row with the same key replaces the packaged one.
 KEYS = {"fact": ("about",), "module": ("id",), "identifier": ("module", "did"), "output": ("module", "did"),
-        "routine": ("module", "rid"), "security_access": ("module",), "block_field": ("module", "group", "field")}
-HEX_WIDTH = {"did": 4, "rid": 4, "tx": 3, "rx": 3, "address": 2}   # written as hex; other numbers as decimal
+        "routine": ("module", "rid"), "security_access": ("module",), "block_field": ("module", "group", "field"),
+        "service_interval": ("module", "did")}
+HEX_WIDTH = {"did": 4, "rid": 4, "tx": 3, "rx": 3, "address": 2, "reset_routine": 4}   # written as hex; other numbers as decimal
 
 
 class ProfileError(Obd2ToolError):
@@ -150,8 +157,42 @@ class BlockField:
                 + ("" if self.verified else " (UNVERIFIED)"))
 
 
+@dataclass(frozen=True)
+class ServiceInterval:
+    """A service counter in one UDS identifier, and how it is reset if that is known (ADR-0030)."""
+
+    module: str
+    did: int
+    name: str
+    source: str
+    verified: bool
+    unit: str = ""
+    scale: float = 1.0
+    offset: float = 0.0
+    reset_write: str = ""
+    reset_routine: int | None = None
+    notes: str = ""
+    origin: str = "repo"
+
+    def value(self, raw: bytes) -> float:
+        return int.from_bytes(raw, "big") * self.scale + self.offset
+
+    def text(self, raw: bytes) -> str:
+        return f"{self.value(raw):g} {self.unit}".strip()
+
+    def reset_bytes(self) -> bytes:
+        return bytes.fromhex(self.reset_write)
+
+    def reset_text(self) -> str:
+        if self.reset_write:
+            return f"reset: write {self.reset_bytes().hex(' ').upper()}"
+        if self.reset_routine is not None:
+            return f"reset: routine {self.reset_routine:04X}"
+        return "reset: not known"
+
+
 ROWS = {"fact": Fact, "module": Module, "identifier": Identifier, "output": Output, "routine": Routine,
-        "security_access": SecurityAccess, "block_field": BlockField}
+        "security_access": SecurityAccess, "block_field": BlockField, "service_interval": ServiceInterval}
 
 
 def _provenance(row) -> str:
@@ -175,12 +216,13 @@ class Profile:
     routines: tuple[Routine, ...] = ()
     security_access: tuple[SecurityAccess, ...] = ()
     block_fields: tuple[BlockField, ...] = ()
+    service_intervals: tuple[ServiceInterval, ...] = ()
     local_file: str = ""         # the local findings file that was laid over it, if there is one
 
     @property
     def local_rows(self) -> int:
         tables = (self.facts, self.modules, self.identifiers, self.outputs, self.routines, self.security_access,
-                  self.block_fields)
+                  self.block_fields, self.service_intervals)
         return sum(r.origin == "local" for rows in tables for r in rows)
 
     def tp20_module(self, address: int) -> Module | None:
@@ -213,6 +255,9 @@ class Profile:
 
     def routine(self, module: str | int, rid: int) -> Routine | None:
         return self._find(self.routines, "rid", module, rid)
+
+    def service_interval(self, name: str) -> ServiceInterval | None:
+        return next((r for r in self.service_intervals if r.name == name), None)
 
     def security(self, module: str | int) -> SecurityAccess | None:
         """The security access entry for a module, only if the owner has OKed it."""
@@ -249,6 +294,8 @@ class Profile:
                 f"owner OK {r.owner_ok}" if r.usable else "NOT USABLE (no owner_ok)")),
             ("Block fields", self.block_fields, lambda r: f"{r.module} group {r.group:03d} field {r.field} {r.name}"
              + (f", {r.unit_note}" if r.unit_note else "")),
+            ("Service intervals", self.service_intervals, lambda r: f"{r.module} {r.did:04X} {r.name}"
+             + (f" [{r.unit}]" if r.unit else "") + f", {r.reset_text()}"),
         ]
         for title, rows, text in sections:
             lines.append(f"{title}:" + ("" if rows else " (none)"))
@@ -339,9 +386,10 @@ def validate(doc: dict, slug: str | None = None, base: dict | None = None) -> li
             errors.append(f"{where}: a kwp-tp20 module has `address` (and no tx/rx)")
         elif m["protocol"] != "kwp-tp20" and ("tx" not in m or "address" in m):
             errors.append(f"{where}: a {m['protocol']} module has `tx` (and optionally `rx`), no `address`")
-    for table in ("identifier", "output", "routine", "security_access", "block_field"):
-        number = {"identifier": "did", "output": "did", "routine": "rid"}.get(table)
+    for table in ("identifier", "output", "routine", "security_access", "block_field", "service_interval"):
+        number = {"identifier": "did", "output": "did", "routine": "rid", "service_interval": "did"}.get(table)
         seen: set[tuple] = set()
+        names: set[str] = set()
         for where, row in good[table]:
             if row["module"] not in modules:
                 errors.append(f"{where}: module {row['module']!r} is not a [[module]] id in this profile")
@@ -350,6 +398,20 @@ def validate(doc: dict, slug: str | None = None, base: dict | None = None) -> li
                               "are read over TP2.0)")
             if number and row[number] > 0xFFFF:
                 errors.append(f"{where}: `{number}` is more than FFFF")
+            if table == "service_interval":
+                if modules.get(row["module"], {}).get("protocol") == "kwp-tp20":
+                    errors.append(f"{where}: service intervals are UDS identifiers; {row['module']!r} is kwp-tp20")
+                if row["name"] in names:
+                    errors.append(f"{where}: duplicate service interval name {row['name']!r}")
+                names.add(row["name"])
+                if row.get("scale") == 0:
+                    errors.append(f"{where}: `scale` is 0")
+                if "reset_write" in row and "reset_routine" in row:
+                    errors.append(f"{where}: `reset_write` or `reset_routine`, not both")
+                if "reset_write" in row and not re.fullmatch(r"([0-9A-Fa-f]{2})+", row["reset_write"]):
+                    errors.append(f"{where}: `reset_write` is the bytes to write, as hex (e.g. \"64\")")
+                if row.get("reset_routine", 0) > 0xFFFF:
+                    errors.append(f"{where}: `reset_routine` is more than FFFF")
             if table == "block_field" and not 1 <= row["group"] <= 255:
                 errors.append(f"{where}: `group` must be 1 to 255")
             if table == "block_field" and row["field"] < 1:
@@ -408,7 +470,8 @@ def parse(text: str, slug: str | None = None, local: str | None = None, local_fi
             for t, pairs in _overlay(doc, local_doc).items()}
     return Profile(**doc["vehicle"], facts=rows["fact"], modules=rows["module"], identifiers=rows["identifier"],
                    outputs=rows["output"], routines=rows["routine"], security_access=rows["security_access"],
-                   block_fields=rows["block_field"], local_file=local_file if local is not None else "")
+                   block_fields=rows["block_field"], service_intervals=rows["service_interval"],
+                   local_file=local_file if local is not None else "")
 
 
 def _dir():
@@ -526,7 +589,7 @@ def local_file_text(name: str, doc: dict) -> str:
     head = (f"# Local findings for {name} (obd2tool, ADR-0022). Private: this file is outside the repo.\n"
             "# It is laid over the packaged profile of the same name: rows are added, and a row with the same\n"
             "# key (module + identifier, module + group + field, ...) replaces the packaged one.\n"
-            "# Written by `profile add-module`, `name-field` and `name-did`. Hand edits to rows are kept;\n"
+            "# Written by `profile add-module`, `name-field`, `name-did` and `add-service`. Hand edits to rows are kept;\n"
             "# comments are not. Every row needs `source` and `verified`. Never a VIN.\n")
     return head + "".join("\n" + row_text(t, r) for t in LISTS for r in doc.get(t, []))
 

@@ -79,11 +79,14 @@
   - Bus traffic (ADR-0029): `bus record` (receive only), `summary`, `diff`, `decode`, `start-check`, `defs`,
     `check`; the definitions format for messages, commands and start conditions; a made-up practice file
     and a simulated body controller that applies each command's expected effect.
+- Service intervals (2026-12-03, ADR-0030): `[[service_interval]]` rows in the vehicle profile,
+  `profile add-service`, `service` (reads every counter) and `service-reset` (writes the row's value under
+  `coding`, or starts the row's routine under `active-test`). Simulator only; no row exists for any car.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 597 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 617 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -116,6 +119,7 @@
 | F9 | Info | Ram: researched 2026-12-02 (profile `ram-2500-2022`, docs/access-methods.md). Sourced but unverified on the truck: reads pass the gateway and actions are silently dropped; six module request ids; body modules answer on id - 0x280 (`modules --rx-offset`). Not found: the full module list (transmission, body, DEF), manufacturer identifiers for soot load or regen, the cable's pinout, 29-bit use, J1939 access, the platform code | First Ram session, reads only: `baseline --label ram`, `modules --uds11 740-76F --rx-offset=-280`, `modules --uds29 00-FF`, then the supported-PID list for the diesel PIDs |
 | F27 | Medium | ADR-0026 scope, what is still not built: the board and home server side of the `O` line (truck_computer); real bus definitions for any car; maintenance procedures (no routine identifier known, F19); VW/Audi KWP output tests, basic settings, adaptation and coding (F17); a start sequence (the board's) | docs/capabilities.md, first table |
 | F29 | Medium | The raw CAN link (ADR-0028) has only run against the simulated bus. Untested: SocketCAN on real hardware, the container reaching the interface (`--network host`, SELinux), bit rates per car, TP2.0 timing without the adapter | First run with a USB CAN interface or the board: `make can ARGS=info` on the Q7, then `modules --tp20 01-01` |
+| F31 | Medium | No service counter's identifier or reset is known for any car. Ram: oil life and fuel filter life are expected in the engine computer or the cluster (unverified); the cluster's address is not found; a reset through the tool needs the bypass cable. Whether the dash reset (cluster menu, pedal procedure) exists on this truck: unverified, check the owner's manual | Ram, reads only: `sweep --tx 7E0 --dids 0000-FFFF` (long), reset oil life from the dash, sweep again, `compare`; `profile add-service`; then `service --vehicle ram-2500-2022` |
 | F30 | Low | The bus definitions format (ADR-0029) was decided before any real capture: no multiplexed signals, counters or checksums, no CAN FD, no DBC import, no C tables for bus signals | Amend after the first captures |
 | F28 | Medium | Nothing beyond the OBD-II port is known for any car: no bus capture exists, and whether normal traffic is visible at each car's port is unverified | The truck_computer board's listen-only capture at each car; then the format ADR |
 | F8 | Low | Identity snapshots and future backups hold the VIN and are only under `$OBD2TOOL_DATA_DIR`; there is no redaction for them, so they must never be copied into the repo | Redaction when one is first needed as a fixture |
@@ -154,6 +158,7 @@ not tested against a car.
 5. Coding and adaptations, then active tests and service resets (F17). ADR-0009 (F13) when programming is
    near.
 6. Later, asked of the owner: the app's platform (Android phone or laptop).
+6a. Ram: find the service counters (F31).
 7. CAN interface or the board's transceiver arrives: F29 (`make can ARGS=info`), then a listen-only
    `bus record` at each car's OBD port (F28: is normal traffic visible there?).
 8. In truck_computer: take the generated header (F6) and write `O` lines; the logger and dashboard read them.

@@ -4,7 +4,7 @@ Each operation that is not a plain read, on its own: its class and gate (ADR-000
 restricted and what applies. A restriction covers only the operation named; it does not stop work on the
 general-purpose code under it. Changing an entry needs the owner's OK. Built so far: RO-1 (clear codes,
 ADR-0012), the UDS part of RO-4 (`write-did`, ADR-0014) and the UDS part of RO-2 (`io-control`, `routine`,
-ADR-0015). Updated 2026-12-02.
+ADR-0015) and the UDS part of RO-13 (`service-reset`, ADR-0030). Updated 2026-12-02.
 
 "Can be authorized" means: for W1, once its capability ADR is accepted and the owner has approved that
 capability on that vehicle for the session (ADR-0011); for W2, once its capability ADR, a hashed plan and a
@@ -30,7 +30,7 @@ Gates: **Auth** explicit authorization; **Auth + review** also needs a regulator
 | RO-10 | Writes to a bench ECU | As the operation | As the operation | Real hardware: it can be damaged | Same plan and approval as on a vehicle; preconditions read the bench supply |
 | RO-11 | Adapter configuration writes (ELM327 EEPROM, programmable parameters, baud rate) | W1 | Auth | Can leave the adapter unusable or behaving differently | Refused by `safety.py` today; would need its own ADR |
 | RO-12 | Initializing a replacement module's mileage or hours | W1 | Auth; + review if the value can't be established | It is a distance or hours record | Only to the **authoritative** value (ADR-0007 section 4): stated by the owner with evidence from dated documents and from modules whose provenance is original to the vehicle. Donor and unknown-provenance readings never count for the vehicle. The tool lists conflicts; an unexplained conflict blocks it. Not established: nothing is initialized |
-| RO-13 | Resetting a service counter (oil change, inspection interval) | W1 | Auth | Changes a maintenance reminder | Only service counters; never chassis mileage, engine mileage or hours |
+| RO-13 | Resetting a service counter (oil change, inspection interval) | W1 | Auth | Changes a maintenance reminder | Only service counters; never chassis mileage, engine mileage or hours. Built for UDS: `service-reset` does what the counter's profile row says (ADR-0030) |
 
 ## Never (X)
 

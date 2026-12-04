@@ -31,6 +31,9 @@
 - **Bus traffic** ([ADR-0029](docs/adr/0029-bus-captures-messages-and-start-conditions.md)): `bus record` (receive
   only), `summary`, `diff`, `decode` and `start-check`; message, command and start-condition definitions as
   data in `src/obd2tool/data/bus/`. Only a made-up practice file so far.
+- **Service intervals** ([ADR-0030](docs/adr/0030-service-intervals.md)): `service` reads the counters a vehicle's
+  profile lists; `service-reset` resets one the way its row says, under the owner's approval. No counter is
+  known for any car yet.
 - **Tests without a car**: a fake ELM327 replays recorded or synthetic sessions; VINs are redacted
   ([ADR-0006](docs/adr/0006-tests-replay-redacted-transcripts.md)).
 - Runs in a container; nothing is installed on the host ([ADR-0001](docs/adr/0001-python-library-and-cli.md)).
@@ -48,7 +51,7 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-03): 597 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-03): 617 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
@@ -80,6 +83,7 @@ Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, th
 | Log OBD readings as truck_computer log lines, and read them back | `make run ARGS="log --format truck"`, then `obd2tool telemetry decode FILE` |
 | Record bus traffic and find what a message means | `make can CAN=can0 ARGS="bus record --seconds 30"`, then `make bus ARGS="summary FILE"`, `ARGS="diff BEFORE AFTER"`; [docs/operations.md](docs/operations.md) "Bus traffic" |
 | Check a remote start's conditions against a capture | `make bus ARGS="start-check FILE --defs NAME"` ([ADR-0029](docs/adr/0029-bus-captures-messages-and-start-conditions.md)) |
+| See and reset service counters (oil life, filters) | `make run ARGS="service --vehicle NAME"`, `ARGS="service-reset --vehicle NAME COUNTER"`; finding and recording them: [docs/operations.md](docs/operations.md) "Service intervals" ([ADR-0030](docs/adr/0030-service-intervals.md)) |
 | Check a plan file | `obd2tool plan FILE` ([ADR-0009](docs/adr/0009-plan-format.md)); offline |
 | See what changed between two snapshots | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` |
 | Know what may never be built, and why | [docs/restricted-operations.md](docs/restricted-operations.md) |
