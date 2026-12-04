@@ -4,7 +4,7 @@
   answers per ECU and decodes the standard SAE J1979 services. Reads pass an allowlist
   ([ADR-0002](docs/adr/0002-read-only-by-default.md)); changes need the owner's approval of a capability for the
   session ([ADR-0011](docs/adr/0011-session-approval.md)).
-- **CLI** (`obd2tool`): `baseline` (a first visit in one command), `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`; module reads `modules`,
+- **CLI** (`obd2tool`): `visit` (a car visit from the vehicle profile in one command, [ADR-0039](docs/adr/0039-car-visit.md)), `baseline` (a first look without a profile), `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`; module reads `modules`,
   `module-dtc`, `module-functions`, `blocks`, `sweep` ([ADR-0021](docs/adr/0021-discovery-sweeps.md)), `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)), `obd-tests` ([ADR-0035](docs/adr/0035-service-06-test-results.md)), `backup`; changes `clear-codes`
   ([ADR-0012](docs/adr/0012-clear-codes.md)) `write-did` ([ADR-0014](docs/adr/0014-coding-write-did.md)), `io-control` and `routine`
   ([ADR-0015](docs/adr/0015-active-tests.md));
@@ -59,12 +59,12 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-03): 724 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-03): 734 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
 approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015). ADR-0009 (the plan format for programming) is Proposed; nothing programs.
-Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. See [docs/status.md](docs/status.md).
+Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). `visit` (one command per car visit, from the profile, ADR-0039) built on the simulator 2026-12-03; not yet run at a car. Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. See [docs/status.md](docs/status.md).
 
 ## Where to go
 
@@ -72,7 +72,8 @@ Configuration `backup`, `backup compare` and UDS `restore` built on the simulato
 |---|---|
 | Run the tests | `make test` |
 | Practise without an adapter | `make sim` (a made-up car; data in `~/.local/share/obd2tool/sim/`), then `make sim ARGS="clear-codes"` etc.; [docs/operations.md](docs/operations.md) |
-| Read a car | [docs/operations.md](docs/operations.md), then `make run ARGS="baseline --label q7"` (or step by step from `info`) |
+| Read a car: the whole baseline from its profile, one folder per visit, what changed since the last | `make run ARGS="visit --vehicle NAME"` (`ARGS="visit --vehicle NAME --list"` shows the plan; practice: `make sim ARGS="visit --vehicle sim-practice"`); [docs/operations.md](docs/operations.md) ([ADR-0039](docs/adr/0039-car-visit.md)) |
+| Read a car without a profile | `make run ARGS="baseline --label q7"` (or step by step from `info`) |
 | See what's known about each vehicle | [docs/vehicles.md](docs/vehicles.md) |
 | Add or fix a PID definition | `src/obd2tool/data/sae_j1979_service01.toml` (format in [ADR-0004](docs/adr/0004-layers-and-data-definitions.md)) |
 | Know what may be sent to a car | [ADR-0002](docs/adr/0002-read-only-by-default.md), `src/obd2tool/safety.py` |
@@ -155,6 +156,7 @@ src/obd2tool/
   sweep.py                  discovery sweeps of one module, saved as a module-sweep snapshot (ADR-0021)
   snapshots.py              identity snapshots and sweeps; compare two, offline
   backup.py                 module configuration backups, comparing two, and the restore plan (ADR-0034)
+  visit.py                  the car visit: the profile's read-only steps into one dated folder, summary, changes since the last visit (ADR-0039)
   provenance.py             the local provenance register: modules seen, changes, VIN match, origin, notes (ADR-0018); offline
   profiles.py               vehicle profiles: load, validate, lay the local findings over them, write the local file (ADR-0019, ADR-0022); offline
   data/vehicles/*.toml      one profile per vehicle; every row has source and verified; never a VIN. sim-practice.toml: made up, for --sim

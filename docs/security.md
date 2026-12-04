@@ -45,6 +45,7 @@ A connection method never widens what may be sent.
 | Bus captures (`bus record`) | `~/.local/share/obd2tool/captures`, outside the repo; a bus can carry the VIN and anything else the car broadcasts; not redacted. Never committed |
 | Truck-format logs (`log --format truck`) | `~/.local/share/obd2tool/logs/*-obd.csv`; raw PID answers, no VIN, no location |
 | Bus definitions (`data/bus/*.toml`) | In the public repo: message ids, signals and command frames with their sources. Only the made-up practice file so far |
+| Car visits (`visits/<time>-<profile>/`, ADR-0039) | `~/.local/share/obd2tool/visits`, outside the repo (under `sim/` in practice mode). May hold the VIN (the ECU snapshot, backups, sweeps), codes, part and serial numbers; not redacted. `summary.json` and the screen never show the VIN. Never committed |
 | ECU snapshots (`ecus --save`) | `~/.local/share/obd2tool/snapshots`; contain the VIN, calibration IDs and CVNs; not redacted (status F8) |
 
 ## Exposure

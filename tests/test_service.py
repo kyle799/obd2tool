@@ -92,8 +92,10 @@ def test_bad_rows_are_refused(extra, why):
 
 
 def test_no_packaged_profile_claims_a_service_interval_yet():
-    """Nothing is known for any car (docs/vehicles.md): a row appears only with a source."""
-    assert all(not profiles.load(n, local=False).service_intervals for n in profiles.names())
+    """Nothing is known for any car (docs/vehicles.md): a row appears only with a source. The practice car's
+    made-up profile has one, for `visit` (ADR-0039)."""
+    assert all(not profiles.load(n, local=False).service_intervals for n in profiles.names() if n != "sim-practice")
+    assert all(r.source.startswith("synthetic") for r in profiles.load("sim-practice", local=False).service_intervals)
 
 
 def test_service_reads_every_counter(data, capsys):

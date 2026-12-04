@@ -104,11 +104,20 @@
   stationary desoot"; Jetta "Regeneration while Standing" and "while Driving", with the engine module (01)
   and the measuring block fields of groups 099 and 108. No start request is known for either (F33). The
   practice car has a made-up regeneration (profile `sim-practice`, `--sim` only). Simulator only, both links.
+- `visit --vehicle NAME` (2026-12-03, ADR-0039): one command per car visit. From the profile: ECUs, modules
+  (OBD ids and the profile's UDS and TP2.0 modules), generic codes and readiness, each module's codes,
+  service 06 results, the profile's identifiers, measuring blocks and service counters, sweeps of modules
+  marked `sweep` (or all with `--sweep`), a backup of each module; freeze frames once the `freeze-frame`
+  command exists (skipped until then). Everything in `visits/<time>-NAME/` with `summary.json` (per step
+  ok/failed/skipped, codes, modules answering, what changed since the previous visit). A failed step does
+  not stop the visit; Ctrl-C keeps what was saved; `--only`, `--skip`, `--list`. Reads only (the tests wrap
+  the guard and fail on any grant). The profile's `[[module]]` rows take `sweep` and `backup_dids`. Simulator
+  only, both links (`sim-practice` now lists the practice car's four modules, made up); not yet run at a car.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 724 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 734 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).

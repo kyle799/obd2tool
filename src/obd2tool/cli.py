@@ -10,7 +10,7 @@ import time
 
 from obd2tool import __version__, approvals, discovery, kwp, obd, plan, profiles, safety, snapshots, uds, writes
 from obd2tool import blocks, buscli, cgen, provenance, sim, telemetry
-from obd2tool import backup, monitors, regen, sweep
+from obd2tool import backup, monitors, regen, sweep, visit
 from obd2tool.canbus import SimBus, SocketCanBus
 from obd2tool.canlink import CanLink
 from obd2tool.elm327 import Elm327Link
@@ -1140,6 +1140,7 @@ COMMANDS["obd-tests"] = cmd_obd_tests   # ADR-0035
 COMMANDS["sweep"] = sweep.command   # ADR-0021
 COMMANDS["backup"] = backup.command   # ADR-0034
 COMMANDS["regen"] = regen.command     # ADR-0036
+COMMANDS["visit"] = visit.command     # ADR-0039
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1234,6 +1235,7 @@ def build_parser() -> argparse.ArgumentParser:
     sr.add_argument("--value", metavar="HEX", help="write this instead of the row's reset value")
     backup.add_parser(sub)               # `backup` and `restore` (ADR-0034)
     regen.add_parser(sub)                # ADR-0036
+    visit.add_parser(sub)                # ADR-0039
     for w in (wd, io, rt, sr, snd, sub.choices["restore"]):
         w.add_argument("--idle", action="store_true", help="allow the engine to be idling")
         w.add_argument("--parked", action="store_true", help="no ECU reports speed (bench): the owner says it is parked")
@@ -1372,6 +1374,8 @@ def _dispatch(args: argparse.Namespace) -> int:
     try:
         if getattr(args, "vehicle", None):
             args.profile = profiles.load(args.vehicle)
+        if args.command == "visit" and args.list:
+            return visit.show_plan(args)          # the plan only: no adapter
         session = Session(args)
         COMMANDS[args.command](session)
         return 0

@@ -1,7 +1,7 @@
 # EVERYTHING HERE IS MADE UP. The profile of the simulator's practice car (sim.practice_car(), `--sim`):
 # it models no vehicle and says nothing about any real car's modules, requests or behaviour. It exists so
-# the regeneration command (ADR-0036) can be practised and tested without a car. `regen` refuses it
-# without --sim.
+# the regeneration command (ADR-0036) and the car visit (ADR-0039) can be practised and tested without a
+# car. `regen` refuses it without --sim.
 
 [vehicle]
 slug = "sim-practice"
@@ -18,6 +18,73 @@ name = "Engine (simulated)"
 protocol = "uds"
 tx = 0x7E0
 rx = 0x7E8
+backup_dids = "0600-062F"
+source = "synthetic: made up for the simulator (sim.py); models no vehicle"
+verified = false
+
+[[module]]
+id = "gateway"
+name = "Gateway (simulated)"
+protocol = "uds"
+tx = 0x710
+rx = 0x718
+source = "synthetic: made up for the simulator (sim.py); models no vehicle"
+verified = false
+
+[[module]]
+id = "tp-engine"
+name = "TP2.0 engine (simulated)"
+protocol = "kwp-tp20"
+address = 0x01
+sweep = "1-130"
+source = "synthetic: made up for the simulator (sim.py); models no vehicle"
+verified = false
+
+[[module]]
+id = "tp-body"
+name = "TP2.0 body (simulated; wants the 10 89 session)"
+protocol = "kwp-tp20"
+address = 0x17
+source = "synthetic: made up for the simulator (sim.py); models no vehicle"
+verified = false
+
+[[identifier]]
+module = "engine"
+did = 0x0600
+name = "practice_option"
+meaning = "Made up: three bytes the practice car lets you write"
+source = "synthetic: made up for the simulator (sim.py); models no vehicle"
+verified = false
+
+[[identifier]]
+module = "engine"
+did = 0x0602
+name = "practice_counter"
+meaning = "Made up: two bytes, read as the practice oil life"
+source = "synthetic: made up for the simulator (sim.py); models no vehicle"
+verified = false
+
+[[block_field]]
+module = "tp-engine"
+group = 1
+field = 1
+name = "Practice value one"
+source = "synthetic: made up for the simulator (sim.py); models no vehicle"
+verified = false
+
+[[block_field]]
+module = "tp-engine"
+group = 2
+field = 1
+name = "Practice value two"
+source = "synthetic: made up for the simulator (sim.py); models no vehicle"
+verified = false
+
+[[service_interval]]
+module = "engine"
+did = 0x0602
+name = "oil_life"
+unit = "%"
 source = "synthetic: made up for the simulator (sim.py); models no vehicle"
 verified = false
 

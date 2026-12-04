@@ -12,11 +12,13 @@ vehicle: what it answers teaches the commands, not any car.
 | Gateway, `710/718` | UDS only, outside the OBD ids (found with `--uds11 700-7FF`): identification, one code, identifier `0600` (2 bytes) |
 | TP2.0 `01` | Identification, two codes, measuring blocks 001, 002, 003 and 125, supported functions |
 | TP2.0 `17` | The same with one code; refuses reads until the `10 89` session, which the tool starts by itself |
+| Profile `sim-practice` (made up) | The engine (backup range `0600-062F`), the gateway and both TP2.0 modules (`01` marked for a sweep of groups 1-130); identifiers `0600`, `0602`; names for groups 001 and 002 of `01`; `oil_life` in `0602`; two regeneration rows. What `visit --vehicle sim-practice` reads |
 | Made-up regeneration (ADR-0036; profile `sim-practice`, `--sim` only) | Engine routines `0A01` (parked) and `0A02` (driving) start it, `31 02` stops it; while it runs PID 8B's soot trigger falls and PIDs 7C and 78 rise. Coolant 85 °C, fuel 50 % (PIDs 05, 2F) |
 
 | Step | Command |
 |---|---|
-| 1. A first visit in one run | `make sim` (the same as `ARGS="baseline --label practice --uds11 700-7FF --tp20 01-7F"`) |
+| 0. A car visit, the way it is done at a car (ADR-0039): plan, visit, visit again to see "what changed" | `make sim ARGS="visit --vehicle sim-practice --list"`, then `make sim ARGS="visit --vehicle sim-practice"` (twice); over the simulated bus: `make sim ARGS="--can sim visit --vehicle sim-practice"`. The folder is `~/.local/share/obd2tool/sim/visits/` |
+| 1. A first visit in one run, without a profile | `make sim` (the same as `ARGS="baseline --label practice --uds11 700-7FF --tp20 01-7F"`) |
 | 2. Codes, freeze frame, readiness | `make sim ARGS="dtc"` |
 | 3. Clear the codes: answer `y` at the prompt; see the readiness monitors reset | `make sim ARGS="clear-codes"` |
 | 3a. Monitor test results against their limits (service 06) | `make sim ARGS="obd-tests"`; over the simulated bus: `make sim ARGS="--can sim obd-tests"` |
@@ -30,7 +32,7 @@ vehicle: what it answers teaches the commands, not any car.
 | 9. The approvals in force; end them | `make sim ARGS="approvals"`, `make sim ARGS="approvals --revoke"` |
 | 10. What was done | `ls ~/.local/share/obd2tool/sim/runs/`, `make sim ARGS="provenance show"` |
 | 10a. A regeneration: plan, then start; Ctrl-C sends the stop | `make sim ARGS="regen --vehicle sim-practice practice-parked --dry-run"`, then without `--dry-run`; over the simulated bus: `make sim ARGS="--can sim regen --vehicle sim-practice practice-parked"` |
-| 11. Name a measuring block field and see it (under any profile name: the practice car's own profile, `sim-practice`, has no TP2.0 module) | `make sim ARGS='profile add-module audi-q7-2009 engine "Practice engine" --tp20 01 --source practice'`, `make sim ARGS='profile name-field audi-q7-2009 --tp20 01 1 1 "Practice speed" --source practice'`, `make sim ARGS="blocks --tp20 01 1 --vehicle audi-q7-2009"` |
+| 11. Name a measuring block field and see it (here under another profile's name, so the practice car's own profile stays as shipped) | `make sim ARGS='profile add-module audi-q7-2009 engine "Practice engine" --tp20 01 --source practice'`, `make sim ARGS='profile name-field audi-q7-2009 --tp20 01 1 1 "Practice speed" --source practice'`, `make sim ARGS="blocks --tp20 01 1 --vehicle audi-q7-2009"` |
 
 - Practice data is kept apart: approvals, run logs, snapshots, logs, the provenance register and the local
   findings files (`sim/vehicles/`) go to `~/.local/share/obd2tool/sim/`. An approval given in practice does not hold on a car, and the other way
@@ -50,8 +52,10 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 1. Plug the adapter into the workstation or laptop; find it | `dmesg | tail`, `make ports` |
 | 2. Note the USB chip and device node from `dmesg` in docs/status.md | (first time only) |
 | 3. Adapter into the car's OBD-II port, ignition on, engine off | |
-| 4a. Everything below in one run (steps 4-6, 5c, 5h) | `make run ARGS="baseline --label q7"`; VW/Audi: add `--tp20 01-7F` |
-| 4. Adapter, protocol, VIN | `make run ARGS="info"` |
+| 4. The visit: everything the profile describes, in one run (ADR-0039) | `make run ARGS="visit --vehicle NAME"` (NAME from `make profile ARGS=list`). First `ARGS="visit --vehicle NAME --list"` to see the plan without connecting. It reads ECUs, modules, codes and readiness, each module's codes, monitor test results, the profile's identifiers, measuring blocks and service counters, sweeps of the marked modules and a backup of each module, into `~/.local/share/obd2tool/visits/<time>-NAME/`, and ends with a summary: each step ok, failed or skipped with the reason, the codes, the modules answering, and what changed since the previous visit. A failed step does not stop the rest. Ctrl-C stops and keeps what was saved. `--only dtc,module-dtc` or `--skip sweep,backup` for a short visit; `--sweep` to sweep every module |
+| 4a. A step again, or what the profile does not describe yet | The rows below, one command each. Record new modules and identifiers (`profile add-module`, `name-did`, "Recording what was found") so the next visit reads them |
+| 4b. No profile yet: a first look in one run (steps 4c-6, 5c, 5h) | `make run ARGS="baseline --label q7"`; VW/Audi: add `--tp20 01-7F` |
+| 4c. Adapter, protocol, VIN | `make run ARGS="info"` |
 | 5. Supported PIDs per ECU | `make run ARGS="pids"` |
 | 5a. ECUs, calibration IDs, CVNs; save the baseline | `make run ARGS="ecus --save"` |
 | 5c. Modules on the standard OBD ids (UDS) | `make run ARGS="modules --save"` |
@@ -62,7 +66,7 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 5l. Two sweeps of one module: what changed | `make compare ARGS="/data/snapshots/OLD-sweep-tp20-01.json /data/snapshots/NEW-sweep-tp20-01.json"`. Measuring block values are live data, so most differ; groups and identifiers that appeared or disappeared are the finding |
 | 5g. VW/Audi: what one module supports | `make run ARGS="module-functions --tp20 01"`; note the raw answer in docs/vehicles.md |
 | 5f. One module's codes or identifiers | `make run ARGS="module-dtc --tx 7E0"`, `module-dtc --tp20 01`, `did --tx 7E0 F187 F189`, `did --tp20 22 F187` |
-| 5b. Later visits: what changed since the baseline | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` (no adapter needed) |
+| 5b. Later visits: what changed since the baseline | `visit` prints it; by hand: `make compare ARGS="/data/visits/OLD/ecus.json /data/visits/NEW/ecus.json"` or two `snapshots/` files (no adapter needed) |
 | 5h. Add the new snapshots to the register | `make provenance ARGS="add /data/snapshots/NEW-ecus.json /data/snapshots/NEW-modules.json --label q7"`, then `ARGS="show"` (no adapter needed) |
 | 5i. Say where a module came from | `make provenance ARGS="set-origin --label q7 7E8 original --note 'build sheet'"`. Ids with a space need quotes: `'tp20 01'` |
 | 6. Codes, freeze frame and readiness | `make run ARGS="dtc"` |
@@ -196,6 +200,10 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 
 | Symptom | Likely cause | Do |
 |---|---|---|
+| `visit`: a step `FAILED` in the summary | The error is on its line and in `summary.json` | Run that step again by itself (the rows of "At the car: reads"), or `visit --vehicle NAME --only STEP` |
+| `visit`: per-module steps `skipped: the module did not answer` | The module was silent in the `modules` step (ignition off, wrong id in the profile, behind a gateway) | `modules` by hand; check the profile's `[[module]]` row |
+| `visit`: only the generic steps run | The profile lists no UDS or TP2.0 module (Q7, Q5 in the repo today) | Record the modules found (`profile add-module`); the next visit reads them |
+| `visit`: "Changes: no earlier visit" on a later visit | The earlier one was under another profile name, or in practice mode (`sim/visits/`) | Visit with the same NAME each time |
 | `regen`: "The start request for this procedure is not known yet" | The row has no `start` (status F33) | See "DPF regeneration" above for how to find it |
 | `regen`: "Not started, a condition is not met" | A condition failed or no ECU reports its value (`?`) | Warm the engine, fill up; or `--force` if the reading is wrong |
 | `regen`: "The vehicle is moving" | The row is a parked one | Stop; only `mode = "driving"` rows start while moving |
