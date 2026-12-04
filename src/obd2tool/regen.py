@@ -116,7 +116,7 @@ def capability(protocol: str, payloads: list[bytes]) -> str | None:
     if protocol != "uds-tp20":
         for name, cap in safety.WRITE_CAPABILITIES.items():
             grant = safety.Grant(name, "", math.inf)
-            if not cap.any_request and all(safety._granted(grant, proto, p) for p in changes):
+            if not cap.any_request and not cap.runner_only and all(safety._granted(grant, proto, p) for p in changes):
                 return name
     return "raw"
 

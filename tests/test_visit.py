@@ -187,7 +187,7 @@ def test_the_second_visit_reports_what_changed(data, monkeypatch, capsys):
 
     def changed():
         car = real_car()
-        engine, gateway = car.uds
+        engine, gateway = car.uds[:2]                                # (the third: the bootloader, ADR-0043)
         engine.dtcs.append((bytes.fromhex("040100"), 0x08))         # a new stored code: P0401
         engine.dids[0xF189] = b"SIM-SW-0009"                          # a reflash
         engine.dids[0x0600] = bytes.fromhex("0A0BFF")                 # a coding change

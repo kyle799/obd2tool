@@ -27,11 +27,11 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0004](0004-layers-and-data-definitions.md) | Transport, link and decoding layers; parameter definitions as TOML data | Accepted; amended by ADR-0017, ADR-0023 and ADR-0026 (raw CAN link and C tables are planned work) |
 | [0005](0005-open-source-survey.md) | Open-source projects: what we use, with their licenses | Accepted |
 | [0006](0006-tests-replay-redacted-transcripts.md) | Tests replay ELM327 transcripts; fixtures are synthetic or VIN-redacted | Accepted |
-| [0007](0007-diagnostic-and-programming-architecture.md) | A modular diagnostic and programming architecture; reads by default, each write only with the owner's approval of the exact change | Accepted; amended by ADR-0010, ADR-0011 and ADR-0026 (scope), ADR-0031 |
+| [0007](0007-diagnostic-and-programming-architecture.md) | A modular diagnostic and programming architecture; reads by default, each write only with the owner's approval of the exact change | Accepted; amended by ADR-0010, ADR-0011 and ADR-0026 (scope), ADR-0031, ADR-0043 (programming runner) |
 | [0008](0008-manufacturer-reads.md) | Manufacturer reads: UDS and VW TP2.0/KWP2000 services and the adapter commands they need | Accepted; amended by ADR-0010 |
-| [0009](0009-plan-format.md) | Plan format: canonical JSON, a SHA-256 digest, and a confirmation bound to plan, target and session (W2 only since ADR-0011) | Proposed |
+| [0009](0009-plan-format.md) | Plan format: canonical JSON, a SHA-256 digest, and a confirmation bound to plan, target and session (W2 only since ADR-0011) | Accepted (the owner, 2026-12-03); amended by ADR-0043 (format 2) |
 | [0010](0010-diagnostic-sessions-as-reads.md) | Starting a standard or extended diagnostic session is part of a read | Accepted |
-| [0011](0011-session-approval.md) | Everyday changes are approved once per session; hashed plans are for programming only | Accepted; amended by ADR-0013, ADR-0031 and ADR-0036 (driving regeneration while moving) |
+| [0011](0011-session-approval.md) | Everyday changes are approved once per session; hashed plans are for programming only | Accepted; amended by ADR-0013, ADR-0031, ADR-0036 (driving regeneration while moving) and ADR-0043 (security access in programming plans) |
 | [0012](0012-clear-codes.md) | Clearing trouble codes (RO-1), the first registered capability | Accepted |
 | [0013](0013-relayed-approval.md) | The owner can give a session approval through an agent | Accepted |
 | [0014](0014-coding-write-did.md) | Coding, first part: writing one UDS data identifier (RO-4) | Accepted |
@@ -63,3 +63,4 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0040](0040-maintenance-procedures.md) | Stationary maintenance procedures: `[[procedure]]` rows in the vehicle profile and the `procedure` command | Accepted |
 | [0041](0041-ford-eec4-self-test.md) | Ford EEC-IV self-test codes for the Bronco II: a code table as data (a new data file format), `eec4` decode, codes, howto | Accepted |
 | [0042](0042-offline-firmware-analysis.md) | Offline firmware and calibration file analysis: `fw info`, `fw compare`, `fw convert` | Accepted |
+| [0043](0043-programming-runner.md) | The UDS programming runner (`flash`), the firmware backup store (`fw read`) and plan format 2 | Accepted (the owner, 2026-12-03); amends ADR-0007, ADR-0009 and ADR-0011 |

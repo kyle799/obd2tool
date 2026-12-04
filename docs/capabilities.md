@@ -69,8 +69,8 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | Simulated adapter and modules (UDS, TP2.0/KWP) | Supported: `sim.py` | None | `sim.py` | J1979 answers beyond 01 00; used by tests today |
 | Bench ECU harness | Not researched | None to build; Auth for writes | hardware | The owner's bench hardware |
 | Session approvals, write guard, parked check, run log (W1) | Supported (simulator) | None | `approvals.py`, `safety.py`, `writes.py` | First car run |
-| Plan format, digest, confirmation check (W2) | Supported (synthetic plans; no capability registered) | None | `plan.py`, `plan FILE` | ADR-0009 accepted |
-| Write guard, runner, run log, backup store | Unsupported: not built | None to build (simulator only) | programming | Its ADR, after ADR-0009 |
+| Plan format, digest, confirmation check (W2) | Supported: format 1 (synthetic) and format 2 for programming, `plan FILE --new` (ADR-0009 accepted 2026-12-03, ADR-0043) | None | `plan.py`, `plan FILE` | - |
+| Programming runner, write guard (`programming`), run log and report, firmware backup store | Supported (simulator, both links; ADR-0043): `flash`, `fw read`; key algorithms in `keys.py` (only the made-up `sim`) | Auth: `programming` and the plan's confirmation | `flash.py`, `keys.py`, `sim.Bootloader` | A real module's key algorithm, files and block sizes (F36) |
 | C tables for the ESP32 | Supported (compiled and compared with Python in the tests): `gen-c` | None | `cgen.py` | Use in the firmware (F6) |
 | Telemetry lines of the truck_computer log (`O`) | Supported (synthetic) | None | `log --format truck`, `telemetry decode` | The board and server side (truck_computer) |
 | Raw CAN link (SocketCAN) | Supported (simulated bus only) | As the command sent over it | `--can`, `canlink.py` | First hardware run (F29) |
@@ -84,15 +84,15 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | Clear codes (OBD 04, UDS 14, KWP 14) | Supported (simulator); KWP form unverified on a car | Auth | RO-1 |
 | Active tests: UDS output control and routines | Supported (simulator): `io-control`, `routine` | Auth | RO-2 |
 | Active tests over KWP (VW/Audi output tests), OBD service 08 | Unsupported: not built; requests need a cited source | Auth | RO-2 |
-| Security access, programming sessions | Not researched per module | Auth, per module | RO-3 |
+| Security access, programming sessions | Supported (simulator) inside `flash` and `fw read`, through a key algorithm named in `keys.py` (only the made-up `sim`, ADR-0043); not researched per module | Auth, per module: `programming` and the plan | RO-3 |
 | Coding: write one UDS identifier | Supported (simulator): `write-did` | Auth | RO-4 |
 | Configuration restore, UDS: the backup's differing identifiers through `write-did` | Supported (simulator): `restore` (ADR-0034); identification (F180-F19F) skipped, by hand with `send` under `raw` | Auth: `coding` | RO-4 |
 | VW/Audi coding and adaptations over KWP; named coding definitions; KWP configuration restore | Unsupported: not built; requests need a cited source (F17) | Auth | RO-4 |
 | Coding out a removed module | Unsupported: not built; none authorized | Auth, in a project ADR | RO-5 |
 | Replacement-module VIN initialization | Unsupported: not built | Auth | RO-6 |
-| Firmware or calibration backup | Not researched per module | Auth (if it needs RO-3) | RO-7 |
-| Firmware or calibration write: manufacturer release or own backup | Unsupported: not built | Auth | RO-8 |
-| Firmware or calibration write: any other source | Unsupported: not built | Auth | RO-8 |
+| Firmware or calibration backup | Supported (simulator, both links): `fw read`, UDS upload or read memory, read twice, stored with a sidecar (ADR-0043); not researched per module | Auth: `programming` | RO-7 |
+| Firmware or calibration write: manufacturer release or own backup | Supported (simulator, both links): `flash` from a hashed plan, UDS erase, download, transfer, check, reset (ADR-0043); no real module's files or key known (F36) | Auth: `programming` and the plan's confirmation | RO-8 |
+| Firmware or calibration write: any other source | Same runner as above: the plan names any image by SHA-256 | Auth: `programming` and the plan's confirmation | RO-8 |
 | Engine swap integration | Not researched | Auth | RO-9 |
 | Replacement-module mileage or hours initialization | Unsupported: not built | Auth | RO-12 |
 | Service counter reset | Supported (simulator) for UDS counters with a profile row: `service-reset` (ADR-0030); no counter known for any car; VW/Audi KWP adaptation not built | Auth | RO-13 |

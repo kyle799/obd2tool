@@ -1,5 +1,5 @@
 # ADR-0011: Everyday changes are approved once per session; hashed plans are for programming only
-Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02); amends ADR-0002 and ADR-0007 section 3; amended by ADR-0013, ADR-0031 (raw sends) and ADR-0036 (a driving regeneration may start while moving)
+Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02); amends ADR-0002 and ADR-0007 section 3; amended by ADR-0013, ADR-0031 (raw sends), ADR-0036 (a driving regeneration may start while moving) and ADR-0043 (security access in a programming plan, through a key algorithm in keys.py)
 
 ## Context
 ADR-0002 asked for the owner's explicit OK for every single change, and ADR-0007 section 3 for an immutable

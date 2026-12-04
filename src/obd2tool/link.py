@@ -38,6 +38,9 @@ class Target:
 
 
 class ObdLink(ABC):
+    # The longest request one `uds` call can send, in bytes. ISO-TP carries up to 4095; an ELM327 less.
+    max_request = 4095
+
     def query(self, service: int, data: bytes = b"", grant: safety.Grant | None = None) -> dict[int, bytes]:
         """Send one OBD request; return each responding ECU's reassembled message, keyed by its CAN
         id. An empty dict means no ECU answered. Refuses anything that isn't read-only."""

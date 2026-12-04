@@ -71,6 +71,10 @@ def _ok(lines: list[str]) -> bool:
 
 
 class Elm327Link(ObdLink):
+    # With CAN auto formatting the adapter sends a request as one single frame: at most 7 data bytes
+    # (ELM327 datasheet). Longer answers are reassembled; longer requests are for the raw CAN link (ADR-0043).
+    max_request = 7
+
     def __init__(self, transport: Transport):
         self.t = transport
         self.protocol: str | None = None

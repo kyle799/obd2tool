@@ -475,8 +475,11 @@ def changed_strings(a: bytes, b: bytes, min_len: int = 6) -> tuple[list[tuple[in
 
 # -- the `fw` command -----------------------------------------------------------------------------------
 
-def add_parser(sub) -> None:
-    p = sub.add_parser("fw", help="firmware and calibration files: info, compare, convert (offline)")
+def add_parser(sub):
+    """The `fw` parser; returns its subparsers so `fw read` (flash.py, ADR-0043: the one that talks to a
+    module) can be added next to the offline actions here."""
+    p = sub.add_parser("fw", help="firmware and calibration files: info, compare, convert (offline); read "
+                       "(a module's memory)")
     a = p.add_subparsers(dest="action", required=True)
     i = a.add_parser("info", help="size, hashes, format, entropy per block, identifiers, CRC-32 against CVNs")
     i.add_argument("file")
@@ -508,6 +511,7 @@ def add_parser(sub) -> None:
     v.add_argument("--fill", default="FF", metavar="HEX", help="byte for gaps in a binary output (default FF)")
     v.add_argument("--odx-block", metavar="ID", help="with an ODX input: the FLASHDATA block to take out")
     v.add_argument("--force", action="store_true", help="overwrite DST")
+    return a
 
 
 def command(args) -> int:

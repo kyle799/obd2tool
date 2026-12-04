@@ -9,7 +9,7 @@ import sys
 import time
 
 from obd2tool import __version__, approvals, discovery, kwp, obd, plan, profiles, safety, snapshots, uds, writes
-from obd2tool import backup, eec4, fw, monitors, procedure, regen, sweep, visit
+from obd2tool import backup, eec4, flash, fw, monitors, procedure, regen, sweep, visit
 from obd2tool import blocks, buscli, cgen, provenance, sim, telemetry
 from obd2tool.canbus import SimBus, SocketCanBus
 from obd2tool.canlink import CanLink
@@ -1035,7 +1035,10 @@ def cmd_compare(args: argparse.Namespace) -> int:
 
 
 def cmd_plan(args: argparse.Namespace) -> int:
-    """Show a plan the way it is shown for confirmation, and whether it is valid. Offline; sends nothing."""
+    """Show a plan the way it is shown for confirmation, and whether it is valid; with --new, write a
+    programming plan (ADR-0043). Offline; sends nothing."""
+    if args.new:
+        return flash.create_plan(args)
     try:
         doc = plan.load(args.file)
     except (OSError, ValueError) as e:
@@ -1170,6 +1173,8 @@ COMMANDS["backup"] = backup.command   # ADR-0034
 COMMANDS["regen"] = regen.command     # ADR-0036
 COMMANDS["procedure"] = procedure.command   # ADR-0040
 COMMANDS["visit"] = visit.command     # ADR-0039
+COMMANDS["flash"] = lambda s: flash.cmd_flash(s.link, s.args, lambda: _vehicle(s))     # ADR-0043
+COMMANDS["fw"] = lambda s: flash.cmd_fw_read(s.link, s.args, lambda: _vehicle(s))      # `fw read`, ADR-0043
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1351,11 +1356,14 @@ def build_parser() -> argparse.ArgumentParser:
     for w in (didp, wd, io, rt):
         w.add_argument("--vehicle", metavar="NAME", help="a vehicle profile (see `profile list`): print what it "
                        "says the identifier means; changes nothing that is sent")
-    pl = sub.add_parser("plan", help="check and show a plan file (offline; nothing is sent or run)")
+    pl = sub.add_parser("plan", help="check and show a plan file, or write a programming plan with --new "
+                        "(offline; nothing is sent or run)")
     pl.add_argument("file")
+    flash.add_plan_options(pl)           # ADR-0043
+    flash.add_parser(sub)                # ADR-0043
     provenance.add_parser(sub)
     buscli.add_parser(sub)
-    fw.add_parser(sub)                   # ADR-0042
+    flash.add_fw_read(fw.add_parser(sub))   # ADR-0042; `fw read`: ADR-0043
     eec4.add_parser(sub)                 # ADR-0041
     sub.add_parser("dtc", help="stored, pending and permanent codes, and the freeze frame")
     ot = sub.add_parser("obd-tests", help="on-board monitor test results (service 06) against their limits, "
@@ -1420,8 +1428,14 @@ def _dispatch(args: argparse.Namespace) -> int:
         return provenance.command(args)
     if args.command == "bus":
         return buscli.command(args)
-    if args.command == "fw":
+    if args.command == "fw" and args.action != "read":
         return fw.command(args)
+    if args.command == "flash" and args.dry_run:
+        try:
+            return flash.dry_run(args)            # the plan and images only: no adapter
+        except Obd2ToolError as e:
+            print(f"obd2tool: {e}", file=sys.stderr)
+            return 2
     if args.command == "eec4":
         return eec4.command(args)
     if args.command == "profile":
