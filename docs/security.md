@@ -46,6 +46,7 @@ A connection method never widens what may be sent.
 | Truck-format logs (`log --format truck`) | `~/.local/share/obd2tool/logs/*-obd.csv`; raw PID answers, no VIN, no location |
 | Bus definitions (`data/bus/*.toml`) | In the public repo: message ids, signals and command frames with their sources. The made-up practice file, and messages and signals imported from opendbc (MIT, ADR-0037) for the Ram, the Jetta and the Q5: published definitions, no data from the owner's vehicles |
 | Firmware and calibration files (`fw`) | `~/.local/share/obd2tool/firmware/`, outside the repo; may hold the VIN, serials and the maker's code. `.gitignore` lists `*.bin *.hex *.ihex *.s19 *.s28 *.s37 *.srec *.mot *.frf *.odx *.pdx *.sgo`; tests build synthetic files only (ADR-0042). `fw` reads files and writes only `fw convert`'s output; it never opens an adapter |
+| Car visits (`visits/<time>-<profile>/`, ADR-0039) | `~/.local/share/obd2tool/visits`, outside the repo (under `sim/` in practice mode). May hold the VIN (the ECU snapshot, backups, sweeps), codes, part and serial numbers; not redacted. `summary.json` and the screen never show the VIN. Never committed |
 | ECU snapshots (`ecus --save`) | `~/.local/share/obd2tool/snapshots`; contain the VIN, calibration IDs and CVNs; not redacted (status F8) |
 
 ## Exposure

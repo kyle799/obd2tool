@@ -5,7 +5,7 @@
 | Variable | Default | Meaning |
 |---|---|---|
 | `OBD2TOOL_PORT` | first entry in `/dev/serial/by-id/` | Serial device of the adapter (`--port` wins) |
-| `OBD2TOOL_DATA_DIR` | `~/.local/share/obd2tool` | Where `log` writes (`logs/YYYY-MM-DDTHHMMSS.jsonl`) and `ecus --save` writes (`snapshots/YYYY-MM-DDTHHMMSS-ecus.json`), `modules --save` and `sweep` (`snapshots/...-sweep-TARGET.json`, ADR-0021), `backup` (`backups/YYYY-MM-DDTHHMMSS-backup-TARGET.json`, ADR-0034); also `approvals.json` and `runs/` (ADR-0011), and `provenance.json` (ADR-0018); the local findings `vehicles/<slug>.toml` (ADR-0022) |
+| `OBD2TOOL_DATA_DIR` | `~/.local/share/obd2tool` | Where `log` writes (`logs/YYYY-MM-DDTHHMMSS.jsonl`) and `ecus --save` writes (`snapshots/YYYY-MM-DDTHHMMSS-ecus.json`), `modules --save` and `sweep` (`snapshots/...-sweep-TARGET.json`, ADR-0021), `backup` (`backups/YYYY-MM-DDTHHMMSS-backup-TARGET.json`, ADR-0034), `visit` (`visits/YYYY-MM-DDTHHMMSS-NAME/`, ADR-0039); also `approvals.json` and `runs/` (ADR-0011), and `provenance.json` (ADR-0018); the local findings `vehicles/<slug>.toml` (ADR-0022) |
 
 ## CLI options
 
@@ -20,6 +20,11 @@
 | `--can-29bit` | off | With `--can`: OBD-II broadcasts on 29-bit ids (18DB33F1) instead of 7DF |
 | `baseline [--label NAME] [--uds11/--uds29/--tp20 RANGE]` | OBD ids only | `info`, `ecus --save`, `pids`, `dtc`, `modules --save` in one run; the snapshots go into the provenance register under NAME. Reads only |
 | `dtc` | - | MIL, stored/pending/permanent codes, freeze frame 0, readiness monitors per ECU (PID 01, ADR-0017). Freeze frame: service 02 `02 PID 00`, answers `42 PID 00 data`; PID 02 is the code that stored it, the other PIDs are decoded with the service 01 table |
+| `visit --vehicle NAME` | every step | The whole read-only baseline of one vehicle from its profile (ADR-0039), in this order: `ecus`, `modules` (OBD ids 7E0-7E7 and the profile's UDS and TP2.0 modules), `dtc`, `freeze-frame` (once that command exists), `module-dtc` per module, `obd-tests`, `identifiers` (the profile's `[[identifier]]` rows), `blocks` (the groups `[[block_field]]` and `[[regen]]` rows name), `service`, `sweep` per module whose row has `sweep`, `backup` per module (F180-F19F, the row's `backup_dids`, the profile's identifiers). A module that does not answer `modules` is skipped in the per-module steps. Saved to `visits/YYYY-MM-DDTHHMMSS-NAME/`: each command's own file (`ecus.json`, `modules.json`, `obd-tests.json`, `sweep-TARGET.json`, `backup-TARGET.json`), `dtc.json`, `module-dtc.json`, `identifiers.json`, `blocks.json`, `service.json`, and `summary.json` (each step `ok`/`failed`/`skipped` with the reason, modules answering, codes, what changed since the previous visit of the same profile; no VIN). A failed step is recorded and the visit goes on (exit 2 at the end); Ctrl-C stops and keeps what was saved (exit 0). Reads only |
+| `visit --list` | off | Print the plan from the profile; opens no adapter, writes nothing |
+| `visit --only STEP,...` / `--skip STEP,...` | every step | Run only these steps / all but these. Steps: `ecus`, `modules`, `dtc`, `freeze-frame`, `module-dtc`, `obd-tests`, `identifiers`, `blocks`, `service`, `sweep`, `backup`. An unknown name exits 2. Without `modules`, the per-module steps try every profile module |
+| `visit --sweep` | off (only modules with `sweep`) | Sweep every module: the row's `sweep` range, or the `sweep` defaults (groups 1-255, identifiers F180-F19F) |
+| `visit --extended`, `--delay MS` | off; 20 | UDS: an extended session (10 03) before identifiers, counters, sweeps and backups; the pause between requests of sweeps and backups |
 | `obd-tests [--mid HEX,...] [--save]` | every MID the ECU lists | Service 06 on-board monitor test results (ADR-0035): per ECU, per monitor (MID) and test (TID), the value, min and max limits scaled by the data file `sae_j1979_service06.toml`, and PASS (min <= value <= max), FAIL, or `?` when the unit and scaling id is not in the file. A scaling with one source only is shown as raw hex, marked. `--mid 01,21`: only these monitors. `--save`: also write `snapshots/YYYY-MM-DDTHHMMSS-obd-tests.json` (kind `obd-tests`, no VIN; not taken by `compare` or the provenance register). Reads only |
 | `modules --uds11 RANGE` | 7E0-7E7 when no option is given | 11-bit UDS request ids to try, hex, e.g. `700-7FF` |
 | `modules --rx-offset HEX` | off | With `--uds11`: listen on request id + HEX instead of any 7XX id, e.g. `--rx-offset=-280` for Stellantis body modules |
@@ -134,6 +139,16 @@
 | `eec4 howto` | - | Offline: the test connector, the STI jumper, the meter or lamp, KOEO and KOER steps, erasing, timing; each with its sources |
 | `bus defs [NAME]`, `bus check` | - | Offline: list or show the packaged definitions (every row with its source); validate them all (exit 1 if one is bad) |
 | `bus import-dbc FILE --source TEXT --out FILE [--vehicle NAME] [--bus NAME] [--note LINE]...` | vehicle: the `--out` file name without `.toml`; bus: none; no notes | Offline (ADR-0037): the messages and signals of a DBC file into a definitions file. `--source` goes on every row, every row is `verified = false`; `--bus` on every message; each `--note` is a header comment line. Signal names become `MESSAGE.SIGNAL`. Multiplexed, float and out-of-range signals and messages over 8 bytes are skipped and listed in the header. Never writes commands or start conditions. Exit 2 on a bad DBC line or a missing file |
+
+## Vehicle profile keys: `[[module]]` keys for `visit` (ADR-0039)
+
+Optional, on a `[[module]]` row; `profile check` refuses a value that breaks the rule. Add them by editing the
+profile or the local findings file.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `sweep` | none (no sweep at a visit, unless `--sweep`) | The range `visit` sweeps: on a `kwp-tp20` module measuring block groups, decimal `LO-HI` within 0-255 (e.g. `"1-255"`); on a `uds` module identifiers, hex `LO-HI` (e.g. `"F180-F19F"`). Not on `obd` modules |
+| `backup_dids` | none (F180-F19F only) | Identifier ranges, hex, comma-separated (e.g. `"0600-06FF,0700"`), that `visit` backs up besides F180-F19F, as `backup --dids` does. Not on `obd` modules |
 
 ## Vehicle profile keys: `[[regen]]` (ADR-0036)
 

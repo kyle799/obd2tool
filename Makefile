@@ -10,8 +10,7 @@ SIM_ARGS = $(if $(filter undefined file,$(origin ARGS)),baseline --label practic
 # `make eec4` with no ARGS: how to run the Bronco II's self-test.
 EEC4_ARGS = $(if $(filter undefined file,$(origin ARGS)),howto,$(ARGS))
 
-.PHONY: build test run sim can bus fw gen-c compare provenance profile shell ports
-.PHONY: build test run sim can bus eec4 gen-c compare provenance profile shell ports
+.PHONY: build test run sim can bus fw eec4 gen-c compare provenance profile shell ports
 
 build:
 	docker build -q -t $(IMAGE) . >/dev/null

@@ -39,7 +39,7 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0016](0016-kwp-supported-functions-query.md) | VW/Audi KWP2000 supported-functions query (31 B8 00 00) is a read | Accepted |
 | [0017](0017-bit-fields-in-parameter-data.md) | Bit fields in the parameter data format | Accepted; amended by ADR-0023 |
 | [0018](0018-provenance-register.md) | The local provenance register | Accepted |
-| [0019](0019-vehicle-profiles.md) | Vehicle profiles: one TOML file per vehicle, every row with its source | Accepted; amended by ADR-0022 |
+| [0019](0019-vehicle-profiles.md) | Vehicle profiles: one TOML file per vehicle, every row with its source | Accepted; amended by ADR-0022 and ADR-0039 |
 | [0020](0020-vag-measuring-block-formulas.md) | VW/Audi measuring block formulas as data, from public sources | Accepted |
 | [0021](0021-discovery-sweeps.md) | Discovery sweeps: everything one module answers, in one saved file | Accepted |
 | [0022](0022-local-profile-overlay-and-block-field-names.md) | Findings go to a local file first, laid over the profile; names for measuring block fields | Accepted; amends ADR-0019 |
@@ -59,6 +59,7 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0036](0036-dpf-regeneration.md) | DPF regeneration: `[[regen]]` rows in the vehicle profile, the `regen` command, and one exception to the moving rule (a driving row) | Accepted; amends ADR-0011 and ADR-0031 |
 | [0037](0037-bus-definitions-from-opendbc.md) | Bus message definitions imported from opendbc, unverified: `bus import-dbc` | Accepted; amends ADR-0029 |
 | [0038](0038-tp20-recovery.md) | VW TP2.0 recovery: setup retries, retransmission, reopening for reads (never changes), a report of what it took | Accepted |
-| [0042](0042-offline-firmware-analysis.md) | Offline firmware and calibration file analysis: `fw info`, `fw compare`, `fw convert` | Accepted |
+| [0039](0039-car-visit.md) | One-command car visit: `visit --vehicle NAME` runs the profile's read-only baseline into one dated folder with a summary and what changed | Accepted; amends ADR-0019 (`sweep`, `backup_dids` on `[[module]]`) |
 | [0040](0040-maintenance-procedures.md) | Stationary maintenance procedures: `[[procedure]]` rows in the vehicle profile and the `procedure` command | Accepted |
 | [0041](0041-ford-eec4-self-test.md) | Ford EEC-IV self-test codes for the Bronco II: a code table as data (a new data file format), `eec4` decode, codes, howto | Accepted |
+| [0042](0042-offline-firmware-analysis.md) | Offline firmware and calibration file analysis: `fw info`, `fw compare`, `fw convert` | Accepted |

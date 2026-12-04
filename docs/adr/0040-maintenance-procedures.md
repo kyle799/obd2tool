@@ -64,7 +64,7 @@ requests as data once they are found.
 
 ## Consequences
 - A brake procedure is one command per vehicle once its row has requests; until then the command shows the
-  documented steps and says what is missing (status F34).
+  documented steps and says what is missing (status F35).
 - The approval prompt names `active-test` or `raw`, not the procedure; the steps and their requests are
   printed before it.
 - A wrong row sends what it says to a real brake module: rows start unverified, the command says so, and

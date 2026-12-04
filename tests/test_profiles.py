@@ -227,7 +227,8 @@ def test_starter_profiles_hold_only_what_docs_vehicles_md_states():
     assert ram.module(0x742).rx == 0x4C2
     assert all("opendbc" in m.source or "JLS" in m.source for m in ram.modules)
     assert all(o.module == "bcm" and o.safe_state for o in ram.outputs)
-    assert all(profiles.load(n).block_fields == () for n in profiles.names() if n != "vw-jetta-tdi-2013")
+    assert all(profiles.load(n).block_fields == () for n in profiles.names()
+               if n not in ("vw-jetta-tdi-2013", "sim-practice"))
     jetta = profiles.load("vw-jetta-tdi-2013")             # the DPF readings, from the Ross-Tech wiki (ADR-0036)
     assert [m.address for m in jetta.modules] == [0x01] and all("RT" in f.source for f in jetta.block_fields)
     q7 = profiles.load("audi-q7-2009")

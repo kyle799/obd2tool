@@ -28,7 +28,10 @@ VIN_LIKE = re.compile(r"(?<![A-Za-z0-9])[A-HJ-NPR-Z0-9]{17}(?![A-Za-z0-9])")
 SCHEMA: dict[str, tuple[dict[str, type], dict[str, type]]] = {
     "vehicle": ({"slug": str, "name": str, "make": str, "model": str, "year": int}, {"notes": str}),
     "fact": ({"about": str, "text": str}, {}),
-    "module": ({"id": str, "name": str, "protocol": str}, {"address": int, "tx": int, "rx": int, "notes": str}),
+    # ADR-0039: `sweep` (the range `visit` sweeps: groups, decimal, on a kwp-tp20 module; identifiers, hex, on a
+    # uds one) and `backup_dids` (identifier ranges, hex, comma-separated, that `visit` backs up besides F180-F19F).
+    "module": ({"id": str, "name": str, "protocol": str},
+               {"address": int, "tx": int, "rx": int, "notes": str, "sweep": str, "backup_dids": str}),
     "identifier": ({"module": str, "did": int, "name": str, "meaning": str}, {"values": str}),
     "output": ({"module": str, "did": int, "name": str, "does": str}, {"safe_state": str, "duration": str}),
     "routine": ({"module": str, "rid": int, "name": str, "does": str}, {"safe_state": str, "duration": str}),
@@ -59,6 +62,8 @@ REGEN_MODES = ("parked", "driving")
 REQUESTS = re.compile(r"([0-9A-Fa-f]{2})+( +([0-9A-Fa-f]{2})+)*")
 PID_LIST = re.compile(r"[0-9A-Fa-f]{2}( *, *[0-9A-Fa-f]{2})*")
 GROUP_LIST = re.compile(r"\d{1,3}( *, *\d{1,3})*")
+GROUP_RANGE = re.compile(r"(\d{1,3})(?:-(\d{1,3}))?")
+DID_RANGE = re.compile(r"([0-9A-Fa-f]{1,4})(?:-([0-9A-Fa-f]{1,4}))?")
 LISTS = tuple(t for t in SCHEMA if t != "vehicle")
 # What makes two rows of a table the same row: a local row with the same key replaces the packaged one.
 KEYS = {"fact": ("about",), "module": ("id",), "identifier": ("module", "did"), "output": ("module", "did"),
@@ -95,6 +100,8 @@ class Module:
     tx: int | None = None
     rx: int | None = None
     notes: str = ""
+    sweep: str = ""              # ADR-0039
+    backup_dids: str = ""
     origin: str = "repo"
 
     def where(self) -> str:
@@ -402,7 +409,8 @@ class Profile:
                      if self.local_file else "  local findings: none (every row below is from the repo)")
         sections = [
             ("Facts", self.facts, lambda r: f"{r.about}: {r.text}"),
-            ("Modules", self.modules, lambda r: f"{r.id}: {r.name}, {r.protocol}, {r.where()}"),
+            ("Modules", self.modules, lambda r: f"{r.id}: {r.name}, {r.protocol}, {r.where()}"
+             + (f", visit sweeps {r.sweep}" if r.sweep else "") + (f", backup also {r.backup_dids}" if r.backup_dids else "")),
             ("Identifiers", self.identifiers, lambda r: f"{r.module} {r.did:04X} {r.name}: {r.meaning}"),
             ("Outputs", self.outputs, lambda r: f"{r.module} {r.did:04X} {r.name}: {r.does}"),
             ("Routines", self.routines, lambda r: f"{r.module} {r.rid:04X} {r.name}: {r.does}"),
@@ -504,6 +512,7 @@ def validate(doc: dict, slug: str | None = None, base: dict | None = None) -> li
             errors.append(f"{where}: a kwp-tp20 module has `address` (and no tx/rx)")
         elif m["protocol"] != "kwp-tp20" and ("tx" not in m or "address" in m):
             errors.append(f"{where}: a {m['protocol']} module has `tx` (and optionally `rx`), no `address`")
+        _check_visit_keys(where, m, errors)
     for table in ("identifier", "output", "routine", "security_access", "block_field", "service_interval", "regen",
                   "procedure"):
         number = {"identifier": "did", "output": "did", "routine": "rid", "service_interval": "did"}.get(table)
@@ -546,6 +555,39 @@ def validate(doc: dict, slug: str | None = None, base: dict | None = None) -> li
             if "owner_ok" in row and not DATE.fullmatch(row["owner_ok"]):
                 errors.append(f"{where}: `owner_ok` must be a date, YYYY-MM-DD")
     return errors
+
+
+def _ranges_ok(text: str, pattern: re.Pattern, base: int, top: int, single: bool) -> bool:
+    parts = [p.strip() for p in text.split(",")]
+    if single and len(parts) != 1:
+        return False
+    for part in parts:
+        m = pattern.fullmatch(part)
+        if not m:
+            return False
+        lo, hi = int(m.group(1), base), int(m.group(2) or m.group(1), base)
+        if not 0 <= lo <= hi <= top:
+            return False
+    return True
+
+
+def _check_visit_keys(where: str, m: dict, errors: list[str]) -> None:
+    """`sweep` and `backup_dids` on a [[module]] row (ADR-0039)."""
+    if "sweep" in m:
+        if m["protocol"] == "kwp-tp20":
+            if not _ranges_ok(m["sweep"], GROUP_RANGE, 10, 255, True):
+                errors.append(f"{where}: `sweep` on a kwp-tp20 module is measuring block groups, decimal LO-HI "
+                              "within 0-255, e.g. \"1-255\"")
+        elif m["protocol"] == "uds":
+            if not _ranges_ok(m["sweep"], DID_RANGE, 16, 0xFFFF, True):
+                errors.append(f"{where}: `sweep` on a uds module is identifiers, hex LO-HI, e.g. \"F180-F19F\"")
+        else:
+            errors.append(f"{where}: `sweep` is for uds and kwp-tp20 modules")
+    if "backup_dids" in m:
+        if m["protocol"] == "obd":
+            errors.append(f"{where}: `backup_dids` is for uds and kwp-tp20 modules")
+        elif not _ranges_ok(m["backup_dids"], DID_RANGE, 16, 0xFFFF, False):
+            errors.append(f"{where}: `backup_dids` is identifier ranges, hex, comma-separated, e.g. \"0600-06FF,0700\"")
 
 
 def _check_regen(where: str, row: dict, module: dict | None, names: set[str], errors: list[str]) -> None:
