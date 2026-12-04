@@ -246,6 +246,13 @@ not tested against a car.
 | 2009 Q7: KWP2000 or UDS per module | Not found | Read it from the car (`modules`) |
 
 ## Next steps
+0. **The Q7 comes first for engine computer work** (the owner, 2026-12-04: "I won't be able to get to the
+   Jetta for a while we'll get as much as we can from this, first"). Next visit: `git pull` and the local
+   Q7 findings (25 TP2.0 modules, engine 7E0) onto the laptop; `visit --vehicle audi-q7-2009 --sweep`;
+   which protocol the engine computer speaks (it answered no TP2.0 setup at 01 on 2026-12-03: UDS reads
+   at 7E0, TP2.0 01 again; KWP2000 on plain ISO-TP is not built); its identification (part number,
+   software, hardware) for the tuning work; `dtc` after the catalyst monitor reruns (the since-cleared
+   counters).
 1. Adapter arrives (2026-12-03): F2, F4.
 2. On the Q7 with the owner, parked: engine off, then idling (docs/operations.md):
    `make run ARGS="--record /data/q7-baseline.json baseline --label q7"`, then `--tp20 01-7F`. Record a session,
