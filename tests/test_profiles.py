@@ -225,6 +225,11 @@ def test_starter_profiles_hold_only_what_docs_vehicles_md_states():
     assert [m.id for m in q5.modules] == ["parking-brake"] and (q5.identifiers, q5.outputs) == ((), ())
     ram = profiles.load("ram-2500-2022")
     assert ram.module(0x742).rx == 0x4C2
+    assert (ram.module(0x7E0).rx, ram.module(0x7E1).rx) == (0x7E8, 0x7E9)     # opendbc (ADR-0019 rows, 2026-12-03)
+    f132 = {i.module for i in ram.identifiers if i.did == 0xF132}
+    assert f132 == {"engine", "cluster", "airbag", "abs", "radar", "steering"}
+    assert {i.module for i in ram.identifiers if i.did == 0xF195} == {"engine", "transmission"}
+    assert all("Rating:" in i.source for i in ram.identifiers if i.did in (0xF132, 0xF195))
     assert all("opendbc" in m.source or "JLS" in m.source for m in ram.modules)
     assert all(o.module == "bcm" and o.safe_state for o in ram.outputs)
     assert all(profiles.load(n).block_fields == () for n in profiles.names()

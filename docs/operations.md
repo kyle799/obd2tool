@@ -159,15 +159,39 @@ container); they stay out of the repo (`.gitignore` lists the extensions).
 | Approve `raw` through an agent | Tell the agent; it runs `approve raw --owner-said "..."` (ADR-0013) |
 | Flash a module | `send` takes 34/36/37 like anything else (the owner, 2026-12-03). Stable supply, a full backup, and the manufacturer's sequence; a failure part way can leave the module unable to start |
 
+## VW/Audi KWP2000 by hand: login, basic settings, adaptation, coding, output tests (ADR-0044)
+
+The requests are in `data/vag_kwp2000_requests.toml`, all unverified: one source, kw1281test, written for
+Bosch EDC16 over K-line (login also OpenHaldex-C6, over TP2.0). Each goes with
+`make run ARGS="send --tp20 ADDR HEX..."` under the `raw` approval; `send` shows which row a request fits
+before it goes. Hex below with spaces for reading; type it without. GG: basic settings group, CH: adaptation
+channel, HI LO: adaptation value, WSC: the 6-byte workshop code, SW: the 4 ASCII software version bytes and
+CC CC CC: the coding.
+
+| Function | Requests to type, in order | Answers the source gives |
+|---|---|---|
+| Login | `27 03`, then `27 04` + the key: seed + login code as a 32-bit big-endian sum (seed `12 34 56 78`, code 12233 = `2F C9`: key `12 34 86 41`) | `67 03` + 4-byte seed; `67 04` |
+| Basic settings | Start `31 B8 00 GG`; read values `31 BA 00 GG` (repeat); stop `32 B8 00 GG` | `71 BA 00 GG STATUS` + 3-byte cells (formula id, a, b) |
+| Adaptation: read a channel | `31 B8 00 00`, `31 B8 01 03`, `31 B9 01 03 CH`, `31 BA 01 03`; leave with `32 B8 01 03` | `71 BA 01 03 STATUS 03 HI LO ...` |
+| Adaptation: test, then save | After the read: `31 B9 01 03 HI LO` (test, not saved), `31 BB 01 03 HI LO` + WSC (save), `32 B8 01 03` | Not given |
+| Short coding | Read `1A 9B` first (part number 12 bytes, SW 4, `03`, coding 3, WSC 6); then `3B 9A` + WSC + SW + `03` + CC CC CC, the SW copied from that answer | Not given by the source |
+| Output tests | `31 B8 01 02` (enter), `31 B9 01 02` (next output, repeat), `31 BA 01 02` (which output), `32 B8 01 02` (end) | Not given |
+| Older modules on KW1281 (K-line) | A different protocol (blocks 2B, 28, 21/22/2A, 10, 04); obd2tool does not speak it | |
+
+What worked, and on which module, goes into the row (`verified = true`, the car and date in `source`) and
+docs/vehicles.md.
+
 ## Service intervals (ADR-0030)
 
 | Want to | Do |
 |---|---|
 | See a vehicle's service counters | `make run ARGS="service --vehicle NAME"` (reads only; works through the Ram's gateway) |
-| Find where a counter is kept (no published identifier) | 1. `make run ARGS="sweep --tx 7E0 --dids 0000-FFFF"` (every identifier of the module; long: tens of thousands of reads. Narrow the range once you know where things are). 2. Reset the counter the way the owner's manual says (dash menu). 3. The same sweep again. 4. `make compare ARGS="/data/snapshots/FIRST.json /data/snapshots/SECOND.json"`: the identifier that jumped is the counter. Repeat on the instrument cluster if the engine has none |
+| Find where a counter is kept (no published identifier) | 1. `make run ARGS="sweep --tx 7E0 --extended --dids 0000-FFFF"` (every identifier of the module; long: tens of thousands of reads. Narrow the range once you know where things are). 2. Reset the counter the way the owner's manual says (dash menu). 3. The same sweep again. 4. `make compare ARGS="/data/snapshots/FIRST.json /data/snapshots/SECOND.json"`: the identifier that jumped is the counter. Repeat on the instrument cluster if the engine has none |
 | Record it | `make profile ARGS='add-service NAME --tx 7E0 DID oil_life --unit % --verified'`; add `--scale`/`--offset` if the raw number is not the value |
 | Record how it resets, once known | the same command with `--reset-write HEX` (the bytes the identifier holds after a reset) or `--reset-routine RID`; say where that comes from with `--source` |
 | Reset a counter | `make run ARGS="service-reset --vehicle NAME oil_life"` (`--value HEX` to write your own value): shows the value now and what will be written, asks for the approval (`coding` for a write, `active-test` for a routine), reads back. Check the dash afterwards the first time |
+| Ram: identify the modules | `make run ARGS="did --tx 7E0 F132 F195"` (engine), `did --tx 7E1 F132 F195` (transmission; address from other FCA vehicles), then `did --tx 742 --rx 4C2 F132` (cluster), `--tx 744 --rx 4C4` (airbag), `--tx 747 --rx 4C7` (ABS), `--tx 753 --rx 4D3` (radar), `--tx 761 --rx 4E1` (steering), each `F132`. Add `--extended` to one that refuses. Addresses and identifiers from opendbc, unverified |
+| Ram: oil life and soot in the engine computer | The oil life is in the ECM on Cummins trucks (a bulletin for the 4500/5500); no identifier is known. `make run ARGS="sweep --tx 7E0 --extended --dids 0000-FFFF"` (a forum says the engine answers enhanced identifiers only in a session), or a part such as `--dids 8000-81FF` first (the ScanGauge DPF identifiers sit there). Then the sweep, reset, sweep, compare steps above for the oil-life counter |
 | Practise | `make sim ARGS='profile add-module audi-q7-2009 sim-engine "Engine" --tx 7E0 --source practice'`, `make sim ARGS='profile add-service audi-q7-2009 --tx 7E0 0602 oil_life --unit % --reset-write 0064 --source practice'`, then `make sim ARGS="service --vehicle audi-q7-2009"` and `service-reset` |
 
 ## DPF regeneration (ADR-0036)

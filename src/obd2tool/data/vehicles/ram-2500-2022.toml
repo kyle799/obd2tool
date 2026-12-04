@@ -74,7 +74,8 @@ id = "engine"
 name = "Engine"
 protocol = "uds"
 tx = 0x7E0
-source = "commaai/opendbc (MIT), opendbc/car/chrysler/fingerprints.py, RAM_HD_5TH_GEN; gas and diesel part numbers are mixed there"
+rx = 0x7E8
+source = "commaai/opendbc (MIT), opendbc/car/chrysler/fingerprints.py, RAM_HD_5TH_GEN (Ram 2500 2020-24, 3500 2019-22); gas and diesel part numbers are mixed there. Rating: high (open source, listed for this model range); rx 7E8 recorded 2026-12-03"
 verified = false
 
 [[module]]
@@ -83,7 +84,7 @@ name = "Instrument cluster"
 protocol = "uds"
 tx = 0x742
 rx = 0x4C2
-source = "commaai/opendbc (MIT), fingerprints.py RAM_HD_5TH_GEN (combinationMeter); rx computed from CHRYSLER_RX_OFFSET"
+source = "commaai/opendbc (MIT), fingerprints.py RAM_HD_5TH_GEN (combinationMeter); rx computed from CHRYSLER_RX_OFFSET (values.py, -0x280). Rating: high (open source, listed for this model range)"
 verified = false
 
 [[module]]
@@ -92,7 +93,7 @@ name = "Airbag (SRS)"
 protocol = "uds"
 tx = 0x744
 rx = 0x4C4
-source = "commaai/opendbc (MIT), fingerprints.py RAM_HD_5TH_GEN (srs); rx computed from CHRYSLER_RX_OFFSET"
+source = "commaai/opendbc (MIT), fingerprints.py RAM_HD_5TH_GEN (srs); rx computed from CHRYSLER_RX_OFFSET (values.py, -0x280). Rating: high (open source, listed for this model range)"
 verified = false
 
 [[module]]
@@ -101,7 +102,7 @@ name = "ABS"
 protocol = "uds"
 tx = 0x747
 rx = 0x4C7
-source = "commaai/opendbc (MIT), fingerprints.py RAM_HD_5TH_GEN (abs); rx computed from CHRYSLER_RX_OFFSET"
+source = "commaai/opendbc (MIT), fingerprints.py RAM_HD_5TH_GEN (abs); rx computed from CHRYSLER_RX_OFFSET (values.py, -0x280). Rating: high (open source, listed for this model range)"
 verified = false
 
 [[module]]
@@ -110,7 +111,7 @@ name = "Forward radar"
 protocol = "uds"
 tx = 0x753
 rx = 0x4D3
-source = "commaai/opendbc (MIT), fingerprints.py RAM_HD_5TH_GEN (fwdRadar); rx computed from CHRYSLER_RX_OFFSET"
+source = "commaai/opendbc (MIT), fingerprints.py RAM_HD_5TH_GEN (fwdRadar); rx computed from CHRYSLER_RX_OFFSET (values.py, -0x280). Rating: high (open source, listed for this model range)"
 verified = false
 
 [[module]]
@@ -119,7 +120,87 @@ name = "Power steering (EPS)"
 protocol = "uds"
 tx = 0x761
 rx = 0x4E1
-source = "commaai/opendbc (MIT), fingerprints.py RAM_HD_5TH_GEN (eps); rx computed from CHRYSLER_RX_OFFSET"
+source = "commaai/opendbc (MIT), fingerprints.py RAM_HD_5TH_GEN (eps); rx computed from CHRYSLER_RX_OFFSET (values.py, -0x280). Rating: high (open source, listed for this model range)"
+verified = false
+
+# --- Recorded 2026-12-03 (the owner agreed to record the research): transmission, identification reads,
+# oil life, PID 8B, the extended session hint. None of it read from this truck. ---
+
+[[module]]
+id = "transmission"
+name = "Transmission"
+protocol = "uds"
+tx = 0x7E1
+rx = 0x7E9
+source = "commaai/opendbc (MIT), opendbc/car/chrysler/fingerprints.py: transmission at 7E1 on other FCA vehicles, not in RAM_HD_5TH_GEN. Rating: medium (other FCA vehicles only)"
+verified = false
+
+[[identifier]]
+module = "cluster"
+did = 0xF132
+name = "part number"
+meaning = "FCA part number; opendbc reads it from this module to identify the truck"
+source = "commaai/opendbc (MIT), opendbc/car/chrysler/values.py (F132 request) and fingerprints.py RAM_HD_5TH_GEN (combinationMeter). Rating: high (open source)"
+verified = false
+
+[[identifier]]
+module = "airbag"
+did = 0xF132
+name = "part number"
+meaning = "FCA part number; opendbc reads it from this module to identify the truck"
+source = "commaai/opendbc (MIT), opendbc/car/chrysler/values.py (F132 request) and fingerprints.py RAM_HD_5TH_GEN (srs). Rating: high (open source)"
+verified = false
+
+[[identifier]]
+module = "abs"
+did = 0xF132
+name = "part number"
+meaning = "FCA part number; opendbc reads it from this module to identify the truck"
+source = "commaai/opendbc (MIT), opendbc/car/chrysler/values.py (F132 request) and fingerprints.py RAM_HD_5TH_GEN (abs). Rating: high (open source)"
+verified = false
+
+[[identifier]]
+module = "radar"
+did = 0xF132
+name = "part number"
+meaning = "FCA part number; opendbc reads it from this module to identify the truck"
+source = "commaai/opendbc (MIT), opendbc/car/chrysler/values.py (F132 request) and fingerprints.py RAM_HD_5TH_GEN (fwdRadar). Rating: high (open source)"
+verified = false
+
+[[identifier]]
+module = "steering"
+did = 0xF132
+name = "part number"
+meaning = "FCA part number; opendbc reads it from this module to identify the truck"
+source = "commaai/opendbc (MIT), opendbc/car/chrysler/values.py (F132 request) and fingerprints.py RAM_HD_5TH_GEN (eps). Rating: high (open source)"
+verified = false
+
+[[identifier]]
+module = "engine"
+did = 0xF195
+name = "supplier software number"
+meaning = "System supplier ECU software number (ISO 14229-1 F195); opendbc reads it from the engine and transmission"
+source = "commaai/opendbc (MIT), opendbc/car/chrysler/values.py. Rating: high for the engine, medium for the transmission (its address is from other FCA vehicles)"
+verified = false
+
+[[identifier]]
+module = "transmission"
+did = 0xF195
+name = "supplier software number"
+meaning = "System supplier ECU software number (ISO 14229-1 F195); opendbc reads it from the engine and transmission"
+source = "commaai/opendbc (MIT), opendbc/car/chrysler/values.py. Rating: high for the engine, medium for the transmission (its address is from other FCA vehicles)"
+verified = false
+
+[[fact]]
+about = "oil life"
+text = "On Cummins trucks the oil life is kept in the engine computer (ECM): the dealer restores it with wiTECH, 'Oil Life Restore' in the ECM's 'Misc Functions'. Identifier and request bytes: not known. The bulletin is for the 2019 Ram 4500/5500 with the Cummins, not the 2500"
+source = "Stellantis TSB 18-019-20 (manufacturer), static.nhtsa.gov/odi/tsbs/2020/MC-10175533-9999.pdf: 'Using Wi-Tech, perform the Oil Life Restore procedure located in the ECM Misc Functions'. Rating: medium (manufacturer, another model)"
+verified = false
+
+[[fact]]
+about = "enhanced identifiers need a session"
+text = "Enhanced (mode 22) identifiers on the engine computer at 7E0 answer only after a diagnostic session is started: sweep with `--extended` (10 03)"
+source = "mopar1973man.com/forums/topic/14597-enhanced-pids-for-mode-22-research (forum, 4th gen Ram). Rating: low (forum, older generation); a hint for the next sweep"
 verified = false
 
 [[identifier]]
@@ -127,7 +208,7 @@ module = "engine"
 did = 0xF132
 name = "part number"
 meaning = "The module's part number, as openpilot reads it from Chrysler/Ram modules"
-source = "commaai/opendbc (MIT), opendbc/car/chrysler/values.py"
+source = "commaai/opendbc (MIT), opendbc/car/chrysler/values.py. Rating: high (open source)"
 verified = false
 
 # --- From public sources on the Jeep Wrangler JL, a close Stellantis relative, 2026-12-03. Addresses and
@@ -249,8 +330,8 @@ verified = false
 
 [[fact]]
 about = "dpf: pid 8b"
-text = "Standard PID 8B (aftertreatment status, with the regeneration status) was seen answering on a 2019 truck"
-source = "hdrams.com forum post (forum), hdrams.com/forum/goto/post?id=315450"
+text = "Standard PID 8B (aftertreatment status) carries the regeneration status and the average distance between regenerations; it was seen answering on a 2019 2500 (ScanGauge strings TXD 07E0018B: service 01 PID 8B to 7E0). The [[regen]] row reads it"
+source = "hdrams.com forum post (forum), hdrams.com/forum/goto/post?id=315450. Rating: low (forum), the PID itself is SAE J1979"
 verified = false
 
 [[regen]]

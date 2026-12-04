@@ -22,7 +22,7 @@ Moving findings into the repo is done by hand: copy the rows from the local file
 | 2009 Audi Q7 (4L) | Factory immobilizer (owner) | Engine and options unknown: read from the car (VIN via `info`, door label). Protocol: unverified (expected ISO 15765-4 CAN if US-market MY2008+; check with `info`). Which modules use KWP2000 over VW TP2.0 vs UDS: unknown | Generic OBD-II expected; verify on 2026-12-03 or later |
 | 2011 Audi Q5 | Model (owner, 2026-12-02) | Engine, protocol per module: unverified | Generic OBD-II expected; verify |
 | 2013 VW Jetta TDI | Diesel (owner) | Engine code, protocol per module: unverified | Generic OBD-II expected; verify |
-| 2022 Ram 2500 | 6.7 L Cummins diesel; has a security gateway; the owner plans to buy a gateway bypass cable (owner, 2026-12-02) | Protocol and ECUs answering: unverified. From public sources, unverified on the truck (see the profile `ram-2500-2022` for each source): the gateway passes reads and silently blocks anything that asks a module to act; it sits behind the instrument cluster; module request ids 7E0, 742, 744, 747, 753, 761 with body modules answering on request id - 0x280 | Generic OBD-II reads expected; module reads expected to pass the gateway; clears, tests and writes need the bypass cable or an authorized unlock |
+| 2022 Ram 2500 | 6.7 L Cummins diesel; has a security gateway; the owner plans to buy a gateway bypass cable (owner, 2026-12-02) | Protocol and ECUs answering: unverified. From public sources, unverified on the truck (see the profile `ram-2500-2022` for each source): the gateway passes reads and silently blocks anything that asks a module to act; it sits behind the instrument cluster; module request ids 7E0, 742, 744, 747, 753, 761 with body modules answering on request id - 0x280; identification reads F132 and F195; oil life in the engine computer (section below) | Generic OBD-II reads expected; module reads expected to pass the gateway; clears, tests and writes need the bypass cable or an authorized unlock |
 
 ## Bus message definitions from opendbc (2026-12-03, published, all unverified on the owner's vehicles)
 
@@ -48,6 +48,20 @@ In `src/obd2tool/data/ford_eec4_codes.toml` with every source (ADR-0041); `eec4 
 | KOER engine identification: 3 pulses for a six-cylinder | The Ranger Station manual only | Unverified |
 | Digit gap: 2 s (troublecodes.net) or 1 s (the Ranger Station); code gap not given as a number by an independent source | Both | Unverified: time it on the truck |
 | 86 and 89 are automatic transmission (A4LD) codes; this truck is a manual | The code lists; the owner | Manual: owner (verified) |
+
+## Ram 2500 modules, identification and oil life (2026-12-03, public sources, all unverified on the truck)
+
+In the profile `ram-2500-2022`, each row with its source and rating. Ratings: high (open source, listed
+for this model range), medium (the manufacturer or the same source on another model), low (forum).
+
+| Fact | Source | Rating |
+|---|---|---|
+| Modules (request/answer): engine 7E0/7E8, cluster 742/4C2, airbag 744/4C4, ABS 747/4C7, forward radar 753/4D3, steering 761/4E1. Answer ids of the body modules = request id - 0x280. Same addresses as the rows already in the profile; the engine row gained its answer id 7E8; no conflict | opendbc (MIT) `opendbc/car/chrysler/fingerprints.py`, `RAM_HD_5TH_GEN` (Ram 2500 2020-24, 3500 2019-22); `values.py` `CHRYSLER_RX_OFFSET = -0x280` | High |
+| Transmission 7E1/7E9 | opendbc, on other FCA vehicles only | Medium |
+| Identification reads: F132 (FCA part number) on those modules; F195 (supplier software number) on the engine and transmission | opendbc `values.py` | High (transmission: medium, its address) |
+| Oil life is kept in the engine computer (ECM) on Cummins trucks: "Using Wi-Tech, perform the 'Oil Life Restore' procedure located in the ECM 'Misc Functions'". No identifier or bytes known | Stellantis TSB 18-019-20, 2019 Ram 4500/5500 with the Cummins, static.nhtsa.gov/odi/tsbs/2020/MC-10175533-9999.pdf | Medium (manufacturer, another model) |
+| PID 8B carries the regeneration status and the average distance between regenerations; ScanGauge strings `TXD 07E0018B` on a 2019 2500. The regeneration row already reads 8B, and `data/sae_j1979_service01.toml` decodes those fields | hdrams.com/forum/goto/post?id=315450 | Low (forum); the PID is SAE J1979 |
+| Enhanced (mode 22) identifiers on 7E0 answer only after a diagnostic session is started: sweep with `--extended` | mopar1973man.com/forums/topic/14597-enhanced-pids-for-mode-22-research (4th gen) | Low (forum, older generation) |
 
 ## DPF regeneration (2026-12-03, public sources, all unverified on the owner's vehicles)
 

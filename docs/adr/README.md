@@ -63,3 +63,4 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0040](0040-maintenance-procedures.md) | Stationary maintenance procedures: `[[procedure]]` rows in the vehicle profile and the `procedure` command | Accepted |
 | [0041](0041-ford-eec4-self-test.md) | Ford EEC-IV self-test codes for the Bronco II: a code table as data (a new data file format), `eec4` decode, codes, howto | Accepted |
 | [0042](0042-offline-firmware-analysis.md) | Offline firmware and calibration file analysis: `fw info`, `fw compare`, `fw convert` | Accepted |
+| [0044](0044-vag-kwp-requests.md) | VW/Audi KWP2000 login, basic settings, adaptation, coding and output test requests as data, unverified (a new data file format); `send` names them | Accepted |

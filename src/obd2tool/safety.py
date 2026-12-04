@@ -255,7 +255,10 @@ OBD_NAMES = {**READ_ONLY_SERVICES, **KNOWN_WRITES}
 UDS_NAMES = {**{k: v.split(":")[0] for k, v in UDS_READ_SERVICES.items()}, **UDS_KNOWN_WRITES,
              0x37: "ends a transfer: programming (RO-8)", 0x23: "ReadMemoryByAddress",
              0x24: "ReadScalingDataByIdentifier", 0x2C: "defines a dynamic identifier", 0x87: "link control"}
-KWP_NAMES = {**KWP_READ_SERVICES, **KWP_KNOWN_WRITES, 0x37: "requestTransferExit (RO-8)", 0x11: "resets the ECU"}
+KWP_NAMES = {**KWP_READ_SERVICES, **KWP_KNOWN_WRITES, 0x37: "requestTransferExit (RO-8)", 0x11: "resets the ECU",
+             0x27: "securityAccess (RO-3)", 0x31: "startRoutineByLocalIdentifier (RO-2)",
+             0x32: "stopRoutineByLocalIdentifier", 0x33: "requestRoutineResultsByLocalIdentifier",
+             0x3B: "writeDataByLocalIdentifier: coding or adaptation (RO-4)"}
 PROGRAMMING = {"uds": {0x34, 0x36, 0x37, 0x3D}, "kwp": {0x34, 0x36, 0x37, 0x3D}}
 
 
@@ -280,6 +283,11 @@ def describe(protocol: str, payload: bytes) -> str:
     except Exception:
         kind = "CHANGE"
     text = f"{kind}: {name}"
+    if protocol == "kwp":   # ADR-0044: what the VW/Audi request is, from the data file
+        from obd2tool import vagkwp
+        vag = vagkwp.table().name(payload)
+        if vag:
+            text += f": {vag}"
     erase = protocol == "uds" and payload[:4] == b"\x31\x01\xff\x00"
     if payload[0] in PROGRAMMING.get(protocol, ()) or erase:
         text += ". PROGRAMMING: if it fails part way, the module may not start"

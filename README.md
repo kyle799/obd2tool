@@ -72,12 +72,12 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-03): 905 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-03): 933 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); TP2.0 recovery from what the recordings show built on the simulator (ADR-0038, F25); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
 approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015). ADR-0009 (the plan format for programming) is Proposed; nothing programs.
-Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. Bus definitions for the Ram, the Jetta and the Q5 imported from opendbc 2026-12-03, unverified (ADR-0037). See [docs/status.md](docs/status.md). Offline firmware file analysis (`fw`) built 2026-12-03 on synthetic files (ADR-0042); CVN method per maker open (F34). `procedure` (brake procedures) built on the simulator 2026-12-03 (ADR-0040); no car's requests are known (F35).
+Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. Bus definitions for the Ram, the Jetta and the Q5 imported from opendbc 2026-12-03, unverified (ADR-0037). See [docs/status.md](docs/status.md). Offline firmware file analysis (`fw`) built 2026-12-03 on synthetic files (ADR-0042); CVN method per maker open (F34). `procedure` (brake procedures) built on the simulator 2026-12-03 (ADR-0040); no car's requests are known (F35). VW/Audi KWP2000 login, basic settings, adaptation, coding and output test requests recorded 2026-12-03 from one open-source tool (kw1281test), unverified; `send --tp20` names them (ADR-0044, F17).
 Bronco II EEC-IV self-test codes (`eec4`, ADR-0041) built offline 2026-12-03 from public sources; not used on the truck yet.
 Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. See [docs/status.md](docs/status.md).
 Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). `visit` (one command per car visit, from the profile, ADR-0039) built on the simulator 2026-12-03; not yet run at a car. Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. See [docs/status.md](docs/status.md).
@@ -181,6 +181,8 @@ src/obd2tool/
                             Faults: TP2.0 trouble injected on purpose, seeded (ADR-0038)
   data/iso14229_identification.toml   standard UDS identification identifiers
   blocks.py                 VW/Audi measuring block decoding from data/vag_measuring_blocks.toml (ADR-0020)
+  vagkwp.py                 VW/Audi KWP2000 login, basic settings, adaptation, coding and output test requests from
+                            data/vag_kwp2000_requests.toml, each row cited and unverified; names them for `send` (ADR-0044)
   sweep.py                  discovery sweeps of one module, saved as a module-sweep snapshot (ADR-0021)
   snapshots.py              identity snapshots and sweeps; compare two, offline
   backup.py                 module configuration backups, comparing two, and the restore plan (ADR-0034)
@@ -216,7 +218,13 @@ Thank you to the projects this tool uses or learns from:
   negative response codes and DTC status bits.
 - [KWP1281-VWTP2.0_converter_ESP32](https://github.com/domnulvlad/KWP1281-VWTP2.0_converter_ESP32): a TP2.0
   module emulator; the reference for what VW diagnostic software expects from KWP2000 clear and query requests.
-- [kw1281test](https://github.com/gmenounos/kw1281test): the source of the VW/Audi measuring block formulas.
+- [kw1281test](https://github.com/gmenounos/kw1281test) (MIT, facts only): the source of the VW/Audi measuring
+  block formulas, and of the KWP2000 login, basic settings, adaptation, coding and output test requests in
+  `data/vag_kwp2000_requests.toml` (`Tester.Kwp2000Diag.cs`, ADR-0044).
+- [OpenHaldex-C6](https://github.com/Forbes-Automotive/OpenHaldex-C6) (MIT, Copyright (c) 2026 Forbes Automotive;
+  facts only): the second source of the KWP2000 login requests (27 03 / 27 04) over TP2.0.
+- [opentune](https://github.com/ebjerk01/opentune) (GPL-3.0, facts only): read to compare the KWP2000 requests;
+  it repeats kw1281test's, so it is not counted as a source.
 - Florian Schäffer's [KW 1281 pages on blafusel.de](https://www.blafusel.de/obd/obd2_kw1281.html) and the
   NefMoto forum's [measuring block formula list](https://gist.github.com/mnaberez/453fb349a9a46283ac4f789181b792ac)
   (mirrored by mnaberez): the cross-check for those formulas.

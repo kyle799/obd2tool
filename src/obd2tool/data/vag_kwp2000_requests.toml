@@ -1,0 +1,286 @@
+# VW/Audi KWP2000 requests for login, basic settings, adaptation, coding and output tests (ADR-0044).
+#
+# NOTHING HERE IS VERIFIED ON A CAR. Every row comes from one open-source tool, kw1281test, written for Bosch
+# EDC16 diesel engine computers reached over K-line KWP2000; whether TP2.0 modules (the owner's VW/Audi cars)
+# take the same requests is not known. Recorded 2026-12-03 with the owner's agreement, as facts in this
+# file's own form; no code was copied. opentune (GPL-3) repeats the same requests and is not an independent
+# source; it was read only to compare.
+#
+# Format. Per [[request]]:
+#   function   login, basic-settings, adaptation, coding or output-test
+#   step       what the request does within the function, e.g. "seed", "start", "save"
+#   request    the request, as a template: two-digit hex bytes (upper case) and {placeholders}, separated by
+#              spaces, e.g. "31 B8 00 {group}"
+#   answer     the positive answer the source gives, same form; {rest} (any number of bytes) may end it.
+#              Left out when the research did not record one
+#   does       for people: what it does
+#   sources    keys of [source.*] tables
+#   rating     how far to trust the row
+#   verified   false until it has been seen working on one of the owner's cars
+#   note       optional
+# Per [placeholder.NAME]: `bytes` (how many; 0 for {rest} only) and `meaning`.
+# Per [[kw1281]]: the older K-line protocol's block titles for the same functions; a different protocol,
+# recorded as a note only (obd2tool does not speak KW1281).
+# Per [source.KEY]: `what`, `where`, `license`, `file`, `commit` (the version read, 2026-12-03), `note`.
+
+[source.kw1281test]
+what = "kw1281test, a VW/Audi K-line diagnostic tool (KW1281 and KWP2000)"
+where = "https://github.com/gmenounos/kw1281test"
+license = "MIT"
+file = "Tester.Kwp2000Diag.cs"
+commit = "e951bf25df62f2896321d8249dd2d39ec385dd48"
+note = "Written for Bosch EDC16 diesel ECUs over K-line KWP2000; not confirmed on TP2.0 or on the owner's cars"
+
+[source.openhaldex]
+what = "OpenHaldex-C6, an open controller for the Haldex coupling of VW/Audi cars"
+where = "https://github.com/Forbes-Automotive/OpenHaldex-C6"
+license = "MIT"
+file = ""
+commit = "a091784d853c086f0df6c19cc618e1ba92fb2403"
+note = "Uses 27 03 / 27 04 over TP2.0 to a Haldex module, with a different key algorithm from kw1281test's"
+
+[source.opentune]
+what = "opentune"
+where = "https://github.com/ebjerk01/opentune"
+license = "GPL-3.0"
+file = ""
+commit = "37323d1d8b6d34d8414c6043e35057027365f068"
+note = "Repeats kw1281test's requests: not an independent source. Read only to compare (ADR-0003: no GPL code)"
+
+[placeholder.seed]
+bytes = 4
+meaning = "The seed the module sends, s1 s2 s3 s4"
+
+[placeholder.key]
+bytes = 4
+meaning = "The key, k1 k2 k3 k4: (seed + login code) as a 32-bit big-endian addition (kw1281test); other modules use other algorithms (OpenHaldex-C6)"
+
+[placeholder.group]
+bytes = 1
+meaning = "Basic settings group number, 00-FF"
+
+[placeholder.status]
+bytes = 1
+meaning = "A status byte from the module; its values are not documented by the source"
+
+[placeholder.channel]
+bytes = 1
+meaning = "Adaptation channel number, 00-FF"
+
+[placeholder.value]
+bytes = 2
+meaning = "Adaptation value, high byte then low byte"
+
+[placeholder.workshop]
+bytes = 6
+meaning = "Workshop code, 48 bits: workshop code (WSC) in bits 0-16, importer number in bits 17-26, equipment number in bits 27-46 (kw1281test; byte order as the source writes it, unverified)"
+
+[placeholder.software]
+bytes = 4
+meaning = "Software version, 4 ASCII characters, echoed from the module's current 1A 9B answer"
+
+[placeholder.coding]
+bytes = 3
+meaning = "Short coding, 3 bytes"
+
+[placeholder.rest]
+bytes = 0
+meaning = "Any number of further bytes. In a basic settings answer: 3-byte cells (formula id, a, b), as in a measuring block (ADR-0020)"
+
+# --- Login (security access) ---
+
+[[request]]
+function = "login"
+step = "seed"
+request = "27 03"
+answer = "67 03 {seed}"
+does = "Asks the module for a seed"
+sources = ["kw1281test", "openhaldex"]
+rating = "two sources (kw1281test on EDC16 over K-line, OpenHaldex-C6 on a Haldex module over TP2.0)"
+verified = false
+
+[[request]]
+function = "login"
+step = "key"
+request = "27 04 {key}"
+answer = "67 04"
+does = "Sends the key: seed + login code (kw1281test); OpenHaldex-C6 computes its key differently"
+sources = ["kw1281test", "openhaldex"]
+rating = "two sources for the requests; the key algorithm has one source per module type"
+verified = false
+
+# --- Basic settings (selector 00 GROUP) ---
+
+[[request]]
+function = "basic-settings"
+step = "start"
+request = "31 B8 00 {group}"
+does = "Starts basic settings of a group"
+sources = ["kw1281test"]
+rating = "one source (EDC16, K-line)"
+verified = false
+note = "With group 00 these are the bytes of the supported functions query (ADR-0016), which the guard lets through as a read"
+
+[[request]]
+function = "basic-settings"
+step = "poll"
+request = "31 BA 00 {group}"
+answer = "71 BA 00 {group} {status} {rest}"
+does = "Reads the group's values while basic settings run: a status byte, then 3-byte cells (formula id, a, b)"
+sources = ["kw1281test"]
+rating = "one source (EDC16, K-line)"
+verified = false
+
+[[request]]
+function = "basic-settings"
+step = "stop"
+request = "32 B8 00 {group}"
+does = "Stops basic settings of the group"
+sources = ["kw1281test"]
+rating = "one source (EDC16, K-line)"
+verified = false
+
+# --- Adaptation (selector 01 03) ---
+
+[[request]]
+function = "adaptation"
+step = "enter 1"
+request = "31 B8 00 00"
+does = "First of the two requests that enter adaptation"
+sources = ["kw1281test"]
+rating = "one source (EDC16, K-line)"
+verified = false
+note = "The same bytes as the supported functions query (ADR-0016) and basic settings start of group 00"
+
+[[request]]
+function = "adaptation"
+step = "enter 2"
+request = "31 B8 01 03"
+does = "Enters adaptation"
+sources = ["kw1281test"]
+rating = "one source (EDC16, K-line)"
+verified = false
+
+[[request]]
+function = "adaptation"
+step = "select channel"
+request = "31 B9 01 03 {channel}"
+does = "Selects an adaptation channel"
+sources = ["kw1281test"]
+rating = "one source (EDC16, K-line)"
+verified = false
+
+[[request]]
+function = "adaptation"
+step = "read"
+request = "31 BA 01 03"
+answer = "71 BA 01 03 {status} 03 {value} {rest}"
+does = "Reads the selected channel's value"
+sources = ["kw1281test"]
+rating = "one source (EDC16, K-line)"
+verified = false
+
+[[request]]
+function = "adaptation"
+step = "test"
+request = "31 B9 01 03 {value}"
+does = "Tries a new value on the selected channel without saving it"
+sources = ["kw1281test"]
+rating = "one source (EDC16, K-line)"
+verified = false
+
+[[request]]
+function = "adaptation"
+step = "save"
+request = "31 BB 01 03 {value} {workshop}"
+does = "Saves a new value on the selected channel, with the workshop code"
+sources = ["kw1281test"]
+rating = "one source (EDC16, K-line)"
+verified = false
+
+[[request]]
+function = "adaptation"
+step = "exit"
+request = "32 B8 01 03"
+does = "Leaves adaptation"
+sources = ["kw1281test"]
+rating = "one source (EDC16, K-line)"
+verified = false
+
+# --- Coding (short) ---
+
+[[request]]
+function = "coding"
+step = "write"
+request = "3B 9A {workshop} {software} 03 {coding}"
+does = "Writes the short coding. The software version is echoed from the module's current 1A 9B answer (layout: 9B, part number 12 bytes, software version 4, 03, coding 3, workshop code 6)"
+sources = ["kw1281test"]
+rating = "one source (EDC16, K-line); an earlier untested source (TBK/vag-tool) had the same shape and called its workshop bytes a guess"
+verified = false
+note = "The source does not quote the positive answer"
+
+# --- Output tests (selector 01 02) ---
+
+[[request]]
+function = "output-test"
+step = "enter"
+request = "31 B8 01 02"
+does = "Starts output tests"
+sources = ["kw1281test"]
+rating = "one source (EDC16, K-line)"
+verified = false
+
+[[request]]
+function = "output-test"
+step = "next"
+request = "31 B9 01 02"
+does = "Steps to the next output"
+sources = ["kw1281test"]
+rating = "one source (EDC16, K-line)"
+verified = false
+
+[[request]]
+function = "output-test"
+step = "status"
+request = "31 BA 01 02"
+does = "Reads which output is running"
+sources = ["kw1281test"]
+rating = "one source (EDC16, K-line)"
+verified = false
+
+[[request]]
+function = "output-test"
+step = "exit"
+request = "32 B8 01 02"
+does = "Ends output tests"
+sources = ["kw1281test"]
+rating = "one source (EDC16, K-line)"
+verified = false
+
+# --- KW1281 (older K-line protocol): block titles for the same functions. A different protocol. ---
+
+[[kw1281]]
+function = "login"
+block = 0x2B
+sources = ["kw1281test"]
+
+[[kw1281]]
+function = "basic-settings"
+block = 0x28
+sources = ["kw1281test"]
+
+[[kw1281]]
+function = "adaptation"
+block = 0x21
+sources = ["kw1281test"]
+note = "Also 22 and 2A (kw1281test)"
+
+[[kw1281]]
+function = "coding"
+block = 0x10
+sources = ["kw1281test"]
+
+[[kw1281]]
+function = "output-test"
+block = 0x04
+sources = ["kw1281test"]

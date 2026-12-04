@@ -114,6 +114,14 @@ A UASID not in the file is shown raw with pass/fail `?`. The loader refuses miss
 kinds or sources, duplicates, bitmap MIDs, a decoded row with one source, a raw row without `note` and
 scaling keys on a row that is not linear.
 
+### VW/Audi KWP2000 requests (ADR-0044)
+
+`data/vag_kwp2000_requests.toml`, loaded by `vagkwp.py`; not part of the C tables, nothing is sent from it.
+`[[request]]` rows (function, step, request and answer templates of hex bytes and `{placeholders}`, does,
+sources, rating, verified, note), `[placeholder.*]` (bytes, meaning), `[[kw1281]]` (the older protocol's
+block titles, a note) and `[source.*]`. `safety.describe` names a KWP request that fits a row; the guard
+does not read the file.
+
 ### Ford EEC-IV self-test codes (ADR-0041)
 
 `data/ford_eec4_codes.toml`, loaded by `eec4.py`; not part of the C tables, nothing is sent.
