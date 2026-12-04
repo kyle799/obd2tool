@@ -194,6 +194,19 @@ conditions and its steps. The Q7 (4L) has a pedal parking brake: no electronic s
 | Practise | `make sim ARGS="procedure --vehicle sim-practice --dry-run"`, then without `--dry-run`: answer `y` at the approval, press Enter at step 4 |
 | Run one, once the row has requests | `make run ARGS="procedure --vehicle NAME ROW --dry-run"` first; then without `--dry-run`: parked check (engine off unless `--idle`), the approval, the steps in order with Enter where the row pauses; a refused request stops it, Ctrl-C stops at the current step |
 | What was done | `~/.local/share/obd2tool/runs/*.jsonl`: every step's requests and answers, and where it stopped |
+## Bronco II: EEC-IV self-test codes (ADR-0041)
+The 1987 Bronco II has no OBD-II port; the adapter is not used. The engine computer flashes its codes
+when the self-test input is grounded. Everything below is from public sources (`make eec4 ARGS=howto`
+prints it with the sources); nothing has been checked on the truck yet. KOEO and memory codes need only
+the key on, so they can be read while the truck doesn't start.
+| See the steps, connector and timing | `make eec4 ARGS=howto` |
+| See every code this engine can send | `make eec4 ARGS=codes` (`ARGS="codes --test KOEO"` for one test) |
+| Read KOEO and memory codes | Jumper from STI (the single-wire pigtail) to SIG RTN in the six-cavity self-test connector (passenger side, engine compartment); analog voltmeter, + to battery positive, - to STO; key ON, engine off. Ignore the fast flicker at the start. Count the sweeps: a pause between digits, a longer pause between codes; about 6 s, one sweep, 6 s, then the memory codes |
+| Decode what was counted | `make eec4 ARGS="decode KOEO 21 63 10 14"`: before 10 on-demand, after it memory; `11` is pass |
+| Read KOER codes (once the engine runs, after KOEO passes) | Same hookup, start the engine: 3 sweeps (engine id); press the brake once and turn the wheel a quarter turn; at the single goose sweep open the throttle quickly half way and release; then the codes. `make eec4 ARGS="decode KOER 3 1 12"` |
+| Decode a recording | Time the pulses (`decode KOEO --durations 0.5,0.5,0.5,2,0.5,...`, on and off in turn), or log the STO pin to a CSV of `timestamp,level` under `~/.local/share/obd2tool/`: `make eec4 ARGS="decode KOEO --pulses /data/sto.csv"`. The first line shows the digits read and the thresholds used |
+| Clear the memory codes | Start KOEO and pull the jumper once the codes begin (disconnecting the battery also clears them, and can store 15 or 19) |
+| Record what was seen | The codes, the test and the timing (digit and code gaps) in docs/vehicles.md, "Bronco II EEC-IV self-test": the first reading verifies the hookup and the timing |
 
 ## Recording what was found (ADR-0022)
 
@@ -250,6 +263,8 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 | `fw info`: every CVN "no match" | The maker's CVN covers other ranges or uses another algorithm (not public, status F34) | Try `--range` over the calibration area; the CRC-32s are printed for comparison |
 | `fw convert`/`compare`: "data overlaps at 0x..." | Two HEX/S-record records give the same address | The file is damaged or two images were joined; split it |
 | `fw convert`: "can't tell the output format" | DST's extension is not a known one | `--to bin`, `--to ihex` or `--to srec` |
+| `eec4 decode --pulses`: three-digit codes, or digits of more than 9 | The thresholds don't fit this recording's timing | Look at the `read:` line; set `--digit-gap` between the gap inside a digit and the gap between digits, `--code-gap` between that and the gap between codes |
+| `eec4 decode --pulses`: nothing read, or codes that make no sense | The pulse is the other level, or the threshold is off | `--active high`, or `--threshold V` |
 | `regen`: "The start request for this procedure is not known yet" | The row has no `start` (status F33) | See "DPF regeneration" above for how to find it |
 | `regen`: "Not started, a condition is not met" | A condition failed or no ECU reports its value (`?`) | Warm the engine, fill up; or `--force` if the reading is wrong |
 | `regen`: "The vehicle is moving" | The row is a parked one | Stop; only `mode = "driving"` rows start while moving |

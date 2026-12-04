@@ -1,0 +1,459 @@
+# Ford EEC-IV self-test: two-digit service codes for the 1987 Ford Bronco II 2.9 L V6 (ADR-0041).
+#
+# The EEC-IV engine computer has no OBD-II port. It reports codes during its self-test, started by
+# grounding the self-test input (STI) to signal return; they come out as pulses on the self-test output
+# (STO), read as needle sweeps on an analog voltmeter or flashes of a test lamp. Nothing here was read
+# from the truck: every row is from the public sources in the [source.*] tables at the end, facts only,
+# in this file's own words, and every row is unverified until a code has been seen on the truck.
+#
+# Which codes: the codes Ford's own Quick Test charts list for the 2.9L EFI light truck engine (source
+# `ford-quick-test`), in the test the chart lists them for, plus 86 (two sources name it for the 2.9L,
+# Ford's chart does not). Meanings from the two independent code lists (`rangerstation-*` and
+# `troublecodes-eec4`); the general lists cover every EEC-IV engine, and where they name engines the
+# 2.9L reading is the one kept.
+#
+# Rows:
+#   [[code]]   code (10-99), role ("code", "pass" or "separator"), meaning, tests (KOEO, KOER, memory:
+#              where the code can appear on this engine), sources, status, note, applies, ford_steps
+#     status   "agree": at least two independent sources (different `group`) say the same;
+#              "single": one source group only; "differ": the sources disagree (both readings in `note`).
+#              "single" and "differ" need a `note`.
+#     applies  when the code applies to only some trucks (e.g. automatic transmission only)
+#     ford_steps  the pinpoint test step Ford's chart sends the code to, per test (a cross-reference to
+#              the shop manual, not a meaning)
+#   [timing]   the published pulse timing, each value with its sources and note
+#   [[engine_id]]  the KOER engine identification pulse count
+#   [[howto]]  the connector and the KOEO/KOER steps, for `eec4 howto`
+#   [source.KEY]   what, where, group (sources in one group count as one), license, read
+
+[vehicle]
+name = "1987 Ford Bronco II, 2.9 L V6 (EFI), EEC-IV"
+engine = "2.9 L Cologne V6, fuel injected: the Bronco II's engine from 1986 (it replaced the carbureted 2.8 L); a 2.3 L turbodiesel was also offered for 1986-1987"
+engine_sources = ["wikipedia-bronco-ii", "ford-quick-test"]
+engine_note = "Not checked on the truck. The owner's truck has EEC-IV (docs/vehicles.md), which makes it the 2.9 L petrol engine, not the diesel; workshop-manuals.com files its 1987 Bronco II manual under V6-177 2.9L"
+code_format = "two-digit"
+code_format_sources = ["ford-quick-test", "rangerstation-obd1"]
+code_format_note = "Ford's 1987 light truck Quick Test charts use two-digit service codes for every engine, the 2.9L EFI included. Three-digit codes are a later EEC-IV form (the Ranger Station lists both); this truck is not expected to send them"
+
+[timing]
+pulse_s = 0.5
+pulse_sources = ["troublecodes-ford"]
+pulse_note = "troublecodes.net gives a half-second flash for the separator; the length of ordinary code pulses is not stated in a source read here (the Ranger Station says 'quick sweeps')"
+digit_gap_s = 2.0
+digit_gap_sources = ["troublecodes-ford", "rangerstation-eec4"]
+digit_gap_note = "troublecodes.net: 'after a two second pause' between the digits; the Ranger Station manual: 'a 1 second pause'. The decoder starts a new digit after a gap of 1.6 pulse lengths (0.8 s at 0.5 s pulses), so both work; the gap between pulses of one digit is not given by a source read here and is taken to be about one pulse long"
+code_gap_s = 4.0
+code_gap_sources = ["rangerstation-obd1", "rangerstation-eec4"]
+code_gap_note = "Not given as a number by an independent source read here: the Ranger Station's OBD-I page says only 'a slightly longer pause separates the codes', its manual says '6 second delay'. 4 s is the commonly quoted figure, unverified"
+separator_gap_s = 6.0
+separator_gap_sources = ["troublecodes-ford", "rangerstation-obd1"]
+separator_gap_note = "Six seconds, one pulse, six seconds (troublecodes.net); 'six to nine seconds' each side (Ranger Station)"
+fast_codes_note = "Before the slow codes the computer sends 'fast codes', too quick for a meter or lamp: ignore them (Ranger Station). Their timing is not in a source read here; the decoder drops pulses shorter than --min-pulse"
+
+[[engine_id]]
+cylinders = 6
+pulses = 3
+sources = ["rangerstation-eec4"]
+note = "Single source: the Ranger Station manual says the KOER test starts by flashing twice for a four-cylinder, three times for a six, four for an eight; its OBD-I page only says 'Engine I.D. should be output'"
+
+[[code]]
+code = 10
+role = "separator"
+meaning = "Separator: one pulse between the KOEO on-demand codes and the continuous memory codes"
+tests = ["KOEO"]
+sources = ["rangerstation-obd1", "troublecodes-ford"]
+status = "agree"
+note = "The sources describe one pulse, not a code number. Writing it as 10 is this tool's notation (a single pulse with no second digit); `eec4 decode` also accepts 1"
+
+[[code]]
+code = 11
+role = "pass"
+meaning = "System pass: no fault found in this test (KOEO, KOER), or no memory codes"
+tests = ["KOEO", "KOER", "memory"]
+sources = ["rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+
+[[code]]
+code = 12
+meaning = "Idle speed control: engine speed could not be raised to the self-test upper limit (idle generally too low)"
+tests = ["KOER"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOER KE1"
+
+[[code]]
+code = 13
+meaning = "Idle speed control: engine speed could not be lowered to the self-test lower limit (idle generally too high)"
+tests = ["KOER"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOER KE11"
+
+[[code]]
+code = 14
+meaning = "Profile ignition pickup (PIP) signal was erratic"
+tests = ["memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "memory Y1"
+
+[[code]]
+code = 15
+meaning = "KOEO: computer memory test failed (read-only memory, or no keep-alive power to the computer). Memory: keep-alive memory power was interrupted"
+tests = ["KOEO", "memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+note = "In memory it follows a battery disconnect (Ranger Station)"
+ford_steps = "KOEO Q12, memory Q10"
+
+[[code]]
+code = 16
+meaning = "Engine speed too low to run the oxygen sensor test"
+tests = ["KOER"]
+sources = ["ford-quick-test", "troublecodes-eec4", "rangerstation-eec4"]
+status = "differ"
+note = "Ford's chart lists 16 for the 2.9L in KOER only, under the idle speed steps (KE1). troublecodes.net: KOER 'RPM too low to perform HO2S test' for engines it does not name separately, and KOEO 'ignition diagnostic module' for the 2.9L, 3.0L and 4.0L (Ford's 2.9L KOEO chart has no 16). The Ranger Station: 'RPM too low' for the 2.3L, throttle stop for the 1.9L/2.5L, and (KOEO) the IDM circuit"
+ford_steps = "KOER KE1"
+
+[[code]]
+code = 18
+meaning = "Loss of the ignition diagnostic monitor (IDM, tach) signal to the computer, or the spark output (SPOUT) circuit grounded"
+tests = ["memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "memory N1"
+
+[[code]]
+code = 19
+meaning = "Computer power: no vehicle power (VPWR) to the computer, or a failure of its internal voltage supply"
+tests = ["KOEO"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+note = "The Ranger Station names computer pins 37 and 57; troublecodes.net lists 'failure in PCM internal voltage' under KOER. Ford's 2.9L chart lists 19 under KOEO (power steps Q50)"
+ford_steps = "KOEO Q50"
+
+[[code]]
+code = 21
+meaning = "Engine coolant temperature (ECT) sensor out of self-test range"
+tests = ["KOEO", "KOER"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOEO DE1, KOER DE1"
+
+[[code]]
+code = 22
+meaning = "Manifold absolute pressure / barometric pressure (MAP/BARO) sensor out of self-test range"
+tests = ["KOEO", "KOER", "memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOEO DF1, KOER DF7, memory DF90"
+
+[[code]]
+code = 23
+meaning = "Throttle position (TP) sensor out of self-test range (or throttle set too high)"
+tests = ["KOEO", "KOER"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOEO DH1, KOER DH1"
+
+[[code]]
+code = 24
+meaning = "Air charge / intake air temperature (ACT/IAT) sensor out of self-test range"
+tests = ["KOEO", "KOER"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOEO DB1, KOER DB1"
+
+[[code]]
+code = 25
+meaning = "Knock not sensed during the dynamic response test"
+tests = ["KOER"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+note = "The Ranger Station: knock sensor not tested; ignore if the engine is not pinging"
+ford_steps = "KOER DG1"
+
+[[code]]
+code = 29
+meaning = "Insufficient input from the vehicle speed sensor (VSS)"
+tests = ["memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "memory DP1"
+
+[[code]]
+code = 31
+meaning = "EGR valve position (EVP) sensor circuit below its minimum voltage"
+tests = ["KOEO", "KOER", "memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+note = "The Ranger Station gives the meaning per EGR system type (EVP, EVR, PFE); which type the 2.9L has is not stated by a source read here, but every type reads 31 as a low EGR sensor signal. Ford's chart has its own EGR steps (DL) for the 2.9L"
+ford_steps = "KOEO DL1, KOER DL21, memory DL90"
+
+[[code]]
+code = 32
+meaning = "EGR valve not seated (EGR sensor voltage below its closed value)"
+tests = ["KOER", "memory"]
+sources = ["ford-quick-test", "troublecodes-eec4", "rangerstation-eec4"]
+status = "agree"
+note = "troublecodes.net names the 2.9L for 'EGR valve not seated'; the Ranger Station's PFE reading is the same ('EGR not seating')"
+ford_steps = "KOER DL20, memory DL94"
+
+[[code]]
+code = 33
+meaning = "EGR valve opening not detected"
+tests = ["KOER", "memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOER DL30, memory DL97"
+
+[[code]]
+code = 34
+meaning = "EGR valve position sensor voltage above its closed limit"
+tests = ["KOEO", "KOER", "memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOEO DL8, KOER DL25, memory DL93"
+
+[[code]]
+code = 35
+meaning = "EGR valve position sensor circuit above its maximum voltage"
+tests = ["KOEO", "KOER", "memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOEO DL5, KOER DL25, memory DL90"
+
+[[code]]
+code = 41
+meaning = "Fuel control lean: KOER, the system indicates lean; memory, no oxygen sensor switching (was lean for 15 s or more)"
+tests = ["KOER", "memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOER HG15, memory HG90"
+
+[[code]]
+code = 42
+meaning = "Fuel control rich: the system indicates rich"
+tests = ["KOER"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOER HG8"
+
+[[code]]
+code = 51
+meaning = "Engine coolant temperature (ECT) sensor circuit open (signal above its maximum)"
+tests = ["KOEO", "memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOEO DE10, memory DE91"
+
+[[code]]
+code = 53
+meaning = "Throttle position (TP) sensor circuit above its maximum voltage"
+tests = ["KOEO", "memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOEO DH3, memory DH90"
+
+[[code]]
+code = 54
+meaning = "Air charge / intake air temperature (ACT/IAT) sensor circuit open (signal high)"
+tests = ["KOEO", "memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOEO DB10, memory DB90"
+
+[[code]]
+code = 61
+meaning = "Engine coolant temperature (ECT) sensor circuit grounded (signal low)"
+tests = ["KOEO", "memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOEO DE20, memory DE94"
+
+[[code]]
+code = 63
+meaning = "Throttle position (TP) sensor circuit below its minimum voltage"
+tests = ["KOEO", "memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOEO DH10, memory DH94"
+
+[[code]]
+code = 64
+meaning = "Air charge / intake air temperature (ACT/IAT) sensor circuit grounded (signal low)"
+tests = ["KOEO", "memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOEO DB20, memory DB93"
+
+[[code]]
+code = 67
+meaning = "Neutral position switch circuit open, or the A/C on, during the KOEO test"
+tests = ["KOEO"]
+sources = ["ford-quick-test", "troublecodes-eec4", "rangerstation-eec4"]
+status = "differ"
+note = "troublecodes.net: 'Park neutral position switch circuit open; A/C on (Manual)', so on a manual transmission it may mean only that the A/C was on. The Ranger Station: park/neutral circuit fault. Which switch a 1987 2.9L manual truck has on this input is not stated by a source read here"
+ford_steps = "KOEO FA1"
+
+[[code]]
+code = 72
+meaning = "Insufficient MAP change during the dynamic response (goose) test"
+tests = ["KOER"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOER DF10"
+
+[[code]]
+code = 73
+meaning = "Insufficient throttle position change during the dynamic response (goose) test"
+tests = ["KOER"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+note = "The Ranger Station: the throttle must open at least 25 % at the goose pulse"
+ford_steps = "KOER DH20"
+
+[[code]]
+code = 74
+meaning = "Brake on/off (BOO) switch circuit open, or the brake was not pressed during the KOER test"
+tests = ["KOER"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOER FD1"
+
+[[code]]
+code = 75
+meaning = "Brake on/off (BOO) switch circuit closed (shorted to power), or the computer input open"
+tests = ["KOER"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOER FD4"
+
+[[code]]
+code = 77
+meaning = "Dynamic response (goose) test not done: operator error"
+tests = ["KOER"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOER M1"
+
+[[code]]
+code = 84
+meaning = "EGR vacuum regulator (EVR) / EGR control circuit failure"
+tests = ["KOEO"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+ford_steps = "KOEO DL11"
+
+[[code]]
+code = 86
+meaning = "A4LD automatic transmission 3-4 shift solenoid circuit failure"
+tests = ["KOEO"]
+sources = ["rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+applies = "automatic transmission (A4LD) only"
+note = "Both lists name the 2.9L for it; Ford's 2.9L KOEO chart does not list 86. The owner's truck is a manual (docs/vehicles.md)"
+
+[[code]]
+code = 87
+meaning = "Fuel pump primary circuit failure"
+tests = ["KOEO", "memory"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+note = "The Ranger Station: check the inertia switch"
+ford_steps = "KOEO J7, memory J7"
+
+[[code]]
+code = 89
+meaning = "Converter clutch override (CCO) solenoid circuit failure"
+tests = ["KOEO"]
+sources = ["ford-quick-test", "rangerstation-eec4", "troublecodes-eec4"]
+status = "agree"
+applies = "automatic transmission (A4LD) only"
+note = "troublecodes.net names the 2.9L; the Ranger Station names the A4LD. The owner's truck is a manual (docs/vehicles.md)"
+ford_steps = "KOEO KR1"
+
+[[code]]
+code = 98
+meaning = "Hard fault present: repeat the KOEO test and clear its codes first"
+tests = ["KOER"]
+sources = ["ford-quick-test", "troublecodes-eec4", "rangerstation-eec4"]
+status = "agree"
+note = "troublecodes.net: 'hard fault present'; the Ranger Station: 'did not pass KOEO yet (get 11 in KOEO first)'; Ford's chart sends 98 to Quick Test step 5.0B"
+ford_steps = "KOER step 5.0B"
+
+[[howto]]
+topic = "connector"
+text = "The self-test connector is in the engine compartment on the passenger side: a six-cavity connector (signal return SIG RTN in the top row; self-test output STO and a fuel pump pin in the bottom row) with a separate single-wire self-test input (STI) pigtail next to it. It is usually red or grey"
+sources = ["rangerstation-eec4", "rangerstation-obd1"]
+note = "Location and drawing from the Ranger Station (one source group), not checked on this truck"
+
+[[howto]]
+topic = "trigger"
+text = "Start the self-test by joining the self-test input (STI) to signal return (SIG RTN) with a jumper wire. Removing the jumper while codes are being sent erases the continuous memory"
+sources = ["rangerstation-obd1", "troublecodes-ford"]
+
+[[howto]]
+topic = "reader"
+text = "Read the codes with an analog voltmeter on its 0-15 or 20 V DC range, positive lead to the battery positive terminal and negative lead to STO: each pulse is one needle sweep. A test lamp between STO and battery positive flashes instead. Count the pulses of each digit; a pause separates the digits, a longer pause the codes"
+sources = ["rangerstation-obd1", "troublecodes-ford", "rangerstation-eec4"]
+note = "Both hookups go to battery positive, so STO is pulled toward ground during a pulse: a logger on the STO pin sees a pulse as low (inference from the hookups, not stated by a source)"
+
+[[howto]]
+topic = "koeo"
+text = "KOEO (key on, engine off): engine warmed up (2000 rpm for 2 minutes if in doubt), then off for 10 s; A/C off, transmission in neutral, parking brake on. Fit the jumper and meter or lamp, turn the key to ON without starting. Ignore the fast codes. Read the on-demand codes (hard faults), then six seconds, the separator pulse, six seconds, then the continuous memory codes. 11 means pass. Fix the first code first and repeat the test after each repair"
+sources = ["rangerstation-obd1", "rangerstation-eec4", "troublecodes-ford"]
+
+[[howto]]
+topic = "koer"
+text = "KOER (key on, engine running), after KOEO passes: engine warmed up, off for 10 s, A/C off, neutral. Fit the jumper and meter or lamp and start the engine. The engine identification comes first (3 pulses for a six-cylinder). Press the brake pedal once and turn the steering wheel a quarter turn. When a single 'goose' pulse appears, open the throttle quickly at least half way (at least 25 %) and release. Ignore the fast codes, then read the codes. There is no memory section in KOER"
+sources = ["rangerstation-obd1", "rangerstation-eec4"]
+note = "One source group (the Ranger Station). The brake step relates to code 74; 98 in KOER means repeat KOEO first"
+
+[[howto]]
+topic = "erase"
+text = "Continuous memory codes clear themselves after a number of starts without the fault (the sources give 20-80, 40 and 60-100). To clear them, start the KOEO test and remove the jumper once the codes begin. Disconnecting the battery also clears keep-alive memory and can store code 15 or 19 (the sources differ on which)"
+sources = ["rangerstation-obd1", "rangerstation-eec4", "troublecodes-ford"]
+note = "The Ranger Station's two pages say 19 after a battery disconnect; Ford's 2.9L memory chart lists 15 (keep-alive memory), not 19"
+
+[source.ford-quick-test]
+what = "Ford factory shop manual, Quick Test light truck service code charts: Key On Engine Off Self-Test (3.0), Engine Running Self-Test (5.0) and Continuous Memory, the 2.9L EFI column"
+where = "workshop-manuals.com, 1987 Ford Bronco II 4WD V6-177 2.9L, Diagnostic Trouble Codes > Codes by Number > Code 11-20 > System Diagnosis (page images): https://workshop-manuals.com/ford/bronco_ii_4wd/v6-177_2.9l/"
+group = "ford"
+license = "Ford's manual, reproduced by the site; no license stated. Facts only: which code appears in which test and the pinpoint step it points to"
+read = "2026-12-03"
+
+[source.rangerstation-eec4]
+what = "The Ranger Station, 'Ford EEC-IV and TFI Diagnostics Manual': self-diagnostics terminal set-up, erasing codes, two-digit code table marked O/R/M"
+where = "https://www.therangerstation.com/tech/ford-eec-iv-and-tfi-diagnostics-manual/"
+group = "rangerstation"
+license = "No license stated; facts only"
+read = "2026-12-03"
+
+[source.rangerstation-obd1]
+what = "The Ranger Station (Jim Oaks), 'Testing EEC-IV Equipped Engines': scan tool, voltmeter and lamp methods, KOEO and KOER steps, separator pulse, clearing codes, test hook-up drawings"
+where = "https://therangerstation.com/tech_library/OBD_I.shtml"
+group = "rangerstation"
+license = "No license stated; facts only"
+read = "2026-12-03"
+
+[source.troublecodes-eec4]
+what = "troublecodes.net, 'Ford OBD1 Trouble Codes and EEC-IV Fault Code List': each code with the test letters (C/O/R) and, where it differs, the engines"
+where = "https://www.troublecodes.net/ford/eec-iv/"
+group = "troublecodes"
+license = "No license stated; facts only"
+read = "2026-12-03"
+
+[source.troublecodes-ford]
+what = "troublecodes.net, 'Ford OBD1 Codes': accessing codes with a voltmeter or the check engine lamp, the separator timing, clearing codes"
+where = "https://www.troublecodes.net/ford/"
+group = "troublecodes"
+license = "No license stated; facts only. Its two-digit table repeats the Ranger Station's wording, so it is not used for meanings"
+read = "2026-12-03"
+
+[source.wikipedia-bronco-ii]
+what = "Wikipedia, 'Ford Bronco II': engines by model year"
+where = "https://en.wikipedia.org/wiki/Ford_Bronco_II"
+group = "wikipedia"
+license = "CC BY-SA 4.0; facts only"
+read = "2026-12-03"

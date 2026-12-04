@@ -145,7 +145,7 @@
 
 | # | Severity | Finding | Next step |
 |---|---|---|---|
-| F1 | Medium | Only CAN protocols (ELM327 6-9) are handled. Fine if every OBD-II car here is CAN, which is unverified | Check each car with `info`; add K-line/J1850 only if one needs it |
+| F1 | Medium | Only CAN protocols (ELM327 6-9) are handled. Fine if every OBD-II car here is CAN, which is unverified. The 1987 Bronco II has no OBD-II at all: its EEC-IV self-test codes are read with a jumper and a meter or lamp and decoded offline by `eec4` (ADR-0041, 2026-12-03); unverified on the truck: the engine, the connector, the timing (gap inside a digit, code gap), the engine id count, code 67 on a manual | Check each car with `info`; add K-line/J1850 only if one needs it. Bronco II: a first KOEO reading (`make eec4 ARGS=howto`), then record the codes and timing in docs/vehicles.md |
 | F2 | Medium | The adapter's USB chip, device node and baud rate are unknown | First plug-in: `dmesg`, `make ports`, `make run ARGS=info`; record here |
 | F3 | Low | PID 1C (obd_standard) is still raw. Bit-field PIDs 01, 41, 03 done 2026-12-02 (ADR-0017), unverified on a car. Service 06 decoded 2026-12-03 (ADR-0035) on the simulator only: names and scalings from python-OBD and scapy (GPL, facts only) checked against GM's published tables; 11 UASIDs with one source are shown raw, MIDs B0-B3 are unnamed (sources disagree), J1979-2 (F6xx identifiers) is not read | Read PID 01 and `obd-tests` on a car and compare with another scan tool |
 | F4 | Low | `make run` device access from the container (group, SELinux) untested on this host | Test with the adapter |
@@ -215,4 +215,6 @@ not tested against a car.
 6b. Q5 and Ram: the brake procedures' requests (F34).
 7. CAN interface or the board's transceiver arrives: F29 (`make can ARGS=info`), then a listen-only
    `bus record` at each car's OBD port (F28: is normal traffic visible there?).
+7a. Bronco II, key on (it needn't start): KOEO and memory codes with a jumper and an analog voltmeter
+    (`make eec4 ARGS=howto`), decode with `make eec4 ARGS="decode KOEO ..."`; time the gaps once.
 8. In truck_computer: take the generated header (F6) and write `O` lines; the logger and dashboard read them.

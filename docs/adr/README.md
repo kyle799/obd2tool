@@ -61,3 +61,4 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0038](0038-tp20-recovery.md) | VW TP2.0 recovery: setup retries, retransmission, reopening for reads (never changes), a report of what it took | Accepted |
 | [0042](0042-offline-firmware-analysis.md) | Offline firmware and calibration file analysis: `fw info`, `fw compare`, `fw convert` | Accepted |
 | [0040](0040-maintenance-procedures.md) | Stationary maintenance procedures: `[[procedure]]` rows in the vehicle profile and the `procedure` command | Accepted |
+| [0041](0041-ford-eec4-self-test.md) | Ford EEC-IV self-test codes for the Bronco II: a code table as data (a new data file format), `eec4` decode, codes, howto | Accepted |

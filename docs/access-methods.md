@@ -17,7 +17,7 @@ Facts follow the docs/vehicles.md rule: from the owner, the car or a cited sourc
 | Ram security gateway: bypass cable | The vehicle networks behind the gateway, wired around it | The owner's decision to use it on the owner's vehicle (2026-12-02); plans for anything not R, as on every method | See the next section | The owner plans to buy one; nothing verified yet |
 | Bench harness | One ECU on a bench supply, with a CAN interface | Plans for anything not R (it is real hardware) | Some modules won't fully wake without the others (unverified per module) | Not started (roadmap phase 4) |
 | Simulator | Simulated ECUs in software | None: no hardware | Only as faithful as its definitions | Partly: transcript replay |
-| Ford EEC-IV self-test connector (Bronco II) | The EEC-IV engine computer's self-test codes | The owner's OK to read | Not OBD-II; separate hardware and link | Not started |
+| Ford EEC-IV self-test connector (Bronco II) | The EEC-IV engine computer's self-test codes | The owner's OK to read | Not OBD-II: a jumper from STI to signal return, a meter or lamp on STO; the tool decodes what is read, it does not connect | Decoding built 2026-12-03 (`eec4`, ADR-0041); not used on the truck yet |
 
 ## Ram security gateway in detail
 

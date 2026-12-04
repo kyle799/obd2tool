@@ -51,6 +51,10 @@
 - **Guards for accidents, not limits** ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)): `send` sends any
   request you type to any module, programming included, under a `raw` approval once per session; never
   while moving, shown first, logged.
+- **Ford EEC-IV self-test** ([ADR-0041](docs/adr/0041-ford-eec4-self-test.md)): the 1987 Bronco II has no
+  OBD-II; `eec4 decode` turns the codes its engine computer flashes (counted by hand, or a pulse
+  recording of the self-test output) into on-demand and memory codes with their meanings; `eec4 codes`,
+  `eec4 howto`. Offline, from public sources, unverified on the truck.
 - **Tests without a car**: a fake ELM327 replays recorded or synthetic sessions; VINs are redacted
   ([ADR-0006](docs/adr/0006-tests-replay-redacted-transcripts.md)).
 - Runs in a container; nothing is installed on the host ([ADR-0001](docs/adr/0001-python-library-and-cli.md)).
@@ -74,6 +78,8 @@ First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW 
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
 approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015). ADR-0009 (the plan format for programming) is Proposed; nothing programs.
 Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. Bus definitions for the Ram, the Jetta and the Q5 imported from opendbc 2026-12-03, unverified (ADR-0037). See [docs/status.md](docs/status.md). Offline firmware file analysis (`fw`) built 2026-12-03 on synthetic files (ADR-0042); CVN method per maker open (F34). `procedure` (brake procedures) built on the simulator 2026-12-03 (ADR-0040); no car's requests are known (F34).
+Bronco II EEC-IV self-test codes (`eec4`, ADR-0041) built offline 2026-12-03 from public sources; not used on the truck yet.
+Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. See [docs/status.md](docs/status.md).
 
 ## Where to go
 
@@ -108,6 +114,7 @@ Configuration `backup`, `backup compare` and UDS `restore` built on the simulato
 | Watch a diesel's soot and DPF temperatures, check the regeneration conditions, start a regeneration (parked or while driving) | `make run ARGS="regen --vehicle ram-2500-2022 --watch"`; practice: `make sim ARGS="regen --vehicle sim-practice practice-parked --dry-run"`; outdoors only: [docs/operations.md](docs/operations.md) "DPF regeneration" ([ADR-0036](docs/adr/0036-dpf-regeneration.md)) |
 | Record a regeneration procedure found for a vehicle | `make profile ARGS='add-regen NAME ROW --module engine --mode parked --procedure "TEXT" --source "TEXT"'` (every `[[regen]]` key is an option: [docs/configuration.md](docs/configuration.md)) |
 | See or run a maintenance procedure (parking brake service position for a pad change, ABS bleed) | `make run ARGS="procedure --vehicle audi-q5-2011"`, `ARGS="procedure --vehicle ram-2500-2022 abs-bleed"`; practice: `make sim ARGS="procedure --vehicle sim-practice --dry-run"`; [docs/operations.md](docs/operations.md) "Maintenance procedures" ([ADR-0040](docs/adr/0040-maintenance-procedures.md)) |
+| Read the Bronco II's trouble codes (EEC-IV, no OBD-II) | `make eec4 ARGS=howto` (the jumper, the meter, KOEO and KOER), then `make eec4 ARGS="decode KOEO 11 10 11"`; a logger file: `ARGS="decode KOEO --pulses /data/sto.csv"`; the table: `ARGS=codes`; [docs/operations.md](docs/operations.md) "Bronco II" |
 | Send any request by hand (reads, writes, security access, flashing) | `make run ARGS="send --tx 7E0 1003 2E060001"`; changes ask for the `raw` approval once per session ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)) |
 | Look at a firmware or calibration file, check it against the car's CVNs, compare two, convert HEX/S-record/binary | `make fw ARGS="info /data/firmware/FILE.bin --snapshot /data/snapshots/TIME-ecus.json"`, `ARGS="compare A B"`, `ARGS="convert SRC DST"`; files in `~/.local/share/obd2tool/firmware/` ([ADR-0042](docs/adr/0042-offline-firmware-analysis.md)) |
 | Check a plan file | `obd2tool plan FILE` ([ADR-0009](docs/adr/0009-plan-format.md)); offline |
@@ -147,6 +154,8 @@ src/obd2tool/
   safety.py                 the guard: read allowlists (ADR-0002) and write capabilities under a grant (ADR-0011)
   approvals.py              the owner's session approvals, per capability and vehicle
   writes.py                 changes: parked check, save, send, read back, run log; holding an output; the driving-regeneration exception
+  eec4.py                   Ford EEC-IV self-test codes: table loader, code sequences, pulse timing, the `eec4` command (ADR-0041); offline
+  data/ford_eec4_codes.toml the Bronco II 2.9L's two-digit codes per test, timing and steps, each row with its sources
   regen.py                  DPF regeneration from the profile's [[regen]] rows: readings, conditions, start and stop (ADR-0036)
   procedure.py              maintenance procedures from the profile's [[procedure]] rows: steps in order, waits, Enter pauses (ADR-0040)
   link.py                   ObdLink: the interface decoding uses
@@ -244,6 +253,14 @@ Thank you to the projects this tool uses or learns from:
   run it; Stellantis bulletins and the NHTSA files published at static.nhtsa.gov: the ABS initialization
   routine and a dealer's bleed sequence; the Audi Q7 repair manual on manualslib.com: the Q7's pedal
   parking brake.
+- [The Ranger Station](https://www.therangerstation.com/tech/ford-eec-iv-and-tfi-diagnostics-manual/) (Jim
+  Oaks; facts only): the EEC-IV code meanings, the self-test hook-up and the KOEO and KOER steps.
+- [troublecodes.net](https://www.troublecodes.net/ford/eec-iv/) (facts only): the second EEC-IV code list,
+  with its engine notes, and the separator and digit timing.
+- Ford's 1987 light truck Quick Test charts, as reproduced at
+  [workshop-manuals.com](https://workshop-manuals.com/ford/bronco_ii_4wd/v6-177_2.9l/) (facts only): which
+  codes the 2.9L sends in each test. Wikipedia's [Ford Bronco II](https://en.wikipedia.org/wiki/Ford_Bronco_II)
+  article: the engine.
 - Elm Electronics, for the ELM327 datasheet, and the editors of Wikipedia's
   [OBD-II PIDs](https://en.wikipedia.org/wiki/OBD-II_PIDs) table.
 - [x-engineer.org](https://x-engineer.org/?p=5052) "OBD Diagnostic Service (Mode) $02": the cross-check for the

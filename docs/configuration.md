@@ -121,6 +121,17 @@
 | `fw convert --to bin\|ihex\|srec` | from DST's extension (`.bin`; `.hex`, `.ihex`, `.ihx`; `.s19`, `.s28`, `.s37`, `.srec`, `.mot`) | Output format. S-record output uses S1, S2 or S3 from the highest address |
 | `fw convert --base HEX`, `--range START-END`, `--fill HEX`, `--force` | `0`; all; `FF`; off | A raw input's load address; keep only these ranges (repeatable); the byte for gaps in a binary output; overwrite DST |
 | `fw convert --odx-block ID` | none | With an ODX input: the `FLASHDATA` block (ID or short name) to take out; only inline blocks with no `ENCRYPT-COMPRESS-METHOD` in BINARY, INTEL-HEX or MOTOROLA-S |
+| `eec4 decode TEST CODES...` | - | Offline (ADR-0041): Ford EEC-IV self-test codes as read; `TEST` is `KOEO`, `KOER` or `memory`. KOEO: codes before the separator (`10`, or `1` for the single pulse) are on-demand, after it continuous memory. KOER: a leading single digit is the engine identification (3 expected), a following `1` or `10` the goose pulse. Each code with its meaning and sources; `unknown` when not in the table, flagged when listed for another test |
+| `eec4 decode TEST --pulses FILE` | - | A CSV of `timestamp,level` (seconds; level in any unit; header and `#` lines skipped) from a logger on the STO pin |
+| `eec4 decode TEST --durations ON,OFF,...` | - | Pulse and gap lengths in seconds, in turn, starting with a pulse |
+| `eec4 decode --active low\|high` | `low` | Which level of `--pulses` is a pulse (STO is pulled to ground during a pulse: an inference from the published hookups) |
+| `eec4 decode --threshold V` | halfway between the lowest and highest level | Level between off and on |
+| `eec4 decode --min-pulse S` | 0.15 | Pulses shorter than this are dropped (bounce, the fast codes) |
+| `eec4 decode --glitch S` | 0.08 | Spikes shorter than this are dropped, and dropouts shorter than this inside a pulse joined |
+| `eec4 decode --digit-gap S` | 1.6 x the median pulse length (0.8 s at 0.5 s) | A gap longer than this starts a new digit |
+| `eec4 decode --code-gap S` | midpoint of the published digit and code gaps (3 s), scaled by pulse length | A gap longer than this starts a new code |
+| `eec4 codes [--test T]` | every code | Offline: the code table, each row with its sources and whether they agree |
+| `eec4 howto` | - | Offline: the test connector, the STI jumper, the meter or lamp, KOEO and KOER steps, erasing, timing; each with its sources |
 | `bus defs [NAME]`, `bus check` | - | Offline: list or show the packaged definitions (every row with its source); validate them all (exit 1 if one is bad) |
 | `bus import-dbc FILE --source TEXT --out FILE [--vehicle NAME] [--bus NAME] [--note LINE]...` | vehicle: the `--out` file name without `.toml`; bus: none; no notes | Offline (ADR-0037): the messages and signals of a DBC file into a definitions file. `--source` goes on every row, every row is `verified = false`; `--bus` on every message; each `--note` is a header comment line. Signal names become `MESSAGE.SIGNAL`. Multiplexed, float and out-of-range signals and messages over 8 bytes are skipped and listed in the header. Never writes commands or start conditions. Exit 2 on a bad DBC line or a missing file |
 
@@ -194,3 +205,4 @@ In `src/obd2tool/data/vehicles/NAME.toml` or the local findings file. Every row 
 | `IMAGE` | `obd2tool-dev` | Image name |
 | `OUT` | `build/obd2tool_pids.h` | Where `make gen-c` writes the header (a path inside the repo folder; `build/` is not committed) |
 | `CAN` | `can0` | The SocketCAN interface for `make can` (runs with the host's network) |
+| `ARGS` for `make eec4` | `howto` | What follows `eec4` (`howto`, `codes`, `decode KOEO 11 10 11`, `decode KOEO --pulses /data/FILE.csv`); `DATA_DIR` is mounted at `/data` |

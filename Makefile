@@ -7,8 +7,11 @@ DOCKER_RUN = docker run --rm -v $(CURDIR):/work:Z -w /work
 
 # `make sim` with no ARGS: a baseline of the practice car, every module of it.
 SIM_ARGS = $(if $(filter undefined file,$(origin ARGS)),baseline --label practice --uds11 700-7FF --tp20 01-7F,$(ARGS))
+# `make eec4` with no ARGS: how to run the Bronco II's self-test.
+EEC4_ARGS = $(if $(filter undefined file,$(origin ARGS)),howto,$(ARGS))
 
 .PHONY: build test run sim can bus fw gen-c compare provenance profile shell ports
+.PHONY: build test run sim can bus eec4 gen-c compare provenance profile shell ports
 
 build:
 	docker build -q -t $(IMAGE) . >/dev/null
@@ -55,6 +58,12 @@ fw: build
 	@mkdir -p $(DATA_DIR)/firmware
 	$(DOCKER_RUN) --user $(shell id -u):$(shell id -g) -v $(DATA_DIR):/data:Z -e OBD2TOOL_DATA_DIR=/data \
 	  $(IMAGE) python -m obd2tool fw $(ARGS)
+# make eec4 ARGS="decode KOEO 11 10 11"   Ford EEC-IV self-test codes, offline (ADR-0041); also codes, howto,
+# decode KOEO --pulses /data/FILE.csv. No adapter.
+eec4: build
+	@mkdir -p $(DATA_DIR)
+	$(DOCKER_RUN) --user $(shell id -u):$(shell id -g) -v $(DATA_DIR):/data:Z \
+	  $(IMAGE) python -m obd2tool eec4 $(EEC4_ARGS)
 
 # make gen-c [OUT=build/obd2tool_pids.h]   The C header with the PID tables, for firmware (ADR-0027).
 OUT ?= build/obd2tool_pids.h
