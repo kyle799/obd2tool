@@ -8,7 +8,7 @@ vehicle: what it answers teaches the commands, not any car.
 
 | Practice car | What it has |
 |---|---|
-| Engine ECU, `7E0/7E8` | OBD: 0 km/h, engine off, a VIN (`SIMVIN00000000000`), P0133 stored, P0133 and P0301 pending, 7 readiness monitors (6 complete), made-up service 06 results for monitors 01, 21 and A2 (one FAIL, one value with a raw scaling). UDS: identification (8 identifiers in `F180-F19F`, one more that refuses a read), identifiers `0600` (3 bytes) and `0602` (2 bytes) writable, `0601` refuses (wants security access), `0620` (2 bytes) refuses a write (conditionsNotCorrect), output `0100`, routine `0203` |
+| Engine ECU, `7E0/7E8` | OBD: 0 km/h, engine off, a VIN (`SIMVIN00000000000`), P0133 stored, P0133 and P0301 pending, a made-up freeze frame 0 stored by P0133 (load, coolant, short-term fuel trim, rpm, speed; `clear-codes` erases it), 7 readiness monitors (6 complete), made-up service 06 results for monitors 01, 21 and A2 (one FAIL, one value with a raw scaling). UDS: identification (8 identifiers in `F180-F19F`, one more that refuses a read), identifiers `0600` (3 bytes) and `0602` (2 bytes) writable, `0601` refuses (wants security access), `0620` (2 bytes) refuses a write (conditionsNotCorrect), output `0100`, routine `0203` |
 | Gateway, `710/718` | UDS only, outside the OBD ids (found with `--uds11 700-7FF`): identification, one code, identifier `0600` (2 bytes) |
 | TP2.0 `01` | Identification, two codes, measuring blocks 001, 002, 003 and 125, supported functions |
 | TP2.0 `17` | The same with one code; refuses reads until the `10 89` session, which the tool starts by itself |
@@ -17,7 +17,7 @@ vehicle: what it answers teaches the commands, not any car.
 | Step | Command |
 |---|---|
 | 1. A first visit in one run | `make sim` (the same as `ARGS="baseline --label practice --uds11 700-7FF --tp20 01-7F"`) |
-| 2. Codes, freeze frame, readiness | `make sim ARGS="dtc"` |
+| 2. Codes, freeze frame, readiness | `make sim ARGS="dtc"`; over the simulated bus: `make sim ARGS="--can sim dtc"` |
 | 3. Clear the codes: answer `y` at the prompt; see the readiness monitors reset | `make sim ARGS="clear-codes"` |
 | 3a. Monitor test results against their limits (service 06) | `make sim ARGS="obd-tests"`; over the simulated bus: `make sim ARGS="--can sim obd-tests"` |
 | 4. One module's codes and what it supports | `make sim ARGS="module-dtc --tp20 17"`, `make sim ARGS="module-functions --tp20 01"` |
@@ -138,6 +138,8 @@ car yet (status F33): today `regen` shows the readings, the conditions and the d
 | Want to | Do |
 |---|---|
 | See a vehicle's procedures | `make profile ARGS="show NAME"` (section "Regeneration") |
+| Record a procedure found | `make profile ARGS='add-regen NAME ROW --module engine --mode parked --procedure "TEXT" --start "HEX..." --stop "HEX..." --source "TEXT"'`; every `[[regen]]` key is an option (docs/configuration.md). A new ROW name only: a name the profile has is refused, so to change a row, edit it in the local file (or the packaged profile) by hand and run `make profile ARGS=check` |
+| Practise recording one | `make sim ARGS='profile add-regen audi-q7-2009 practice --module engine --mode parked --procedure "made up" --source practice'` after `profile add-module audi-q7-2009 engine "Engine" --tx 7E0 --source practice`; `make sim ARGS="regen --vehicle audi-q7-2009 practice --dry-run"` |
 | Watch soot and temperatures, check the conditions | `make run ARGS="regen --vehicle ram-2500-2022 --watch"`; Jetta: `regen --vehicle vw-jetta-tdi-2013 regeneration-while-standing --watch` (blocks 099, 108, 241 over TP2.0). Reads only |
 | Ram: find the start request | With the bypass cable fitted and a CAN interface on the bus, `make can CAN=can0 ARGS="bus record --seconds 120"` while AlfaOBD starts "Particulate filter regeneration"; find its requests to 7E0 in the capture; put them in the row's `start`/`stop` with the source |
 | Jetta: find the start request | The Ross-Tech steps by hand with `make run ARGS="send --tp20 01 HEX..."` under the `raw` approval (the KWP requests are status F17); what worked goes in the row's `start` |

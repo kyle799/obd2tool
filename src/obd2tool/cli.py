@@ -1035,6 +1035,11 @@ def cmd_plan(args: argparse.Namespace) -> int:
     return 0
 
 
+# `profile add-regen` options that go into the [[regen]] row as given (ADR-0036; docs/configuration.md).
+REGEN_OPTIONS = ("protocol", "start", "stop", "duration", "coolant_min_c", "fuel_min_pct", "conditions", "pids",
+                 "blocks", "drive_speed_min_kmh", "drive_rpm_min", "drive_rpm_max")
+
+
 def _profile_add(args: argparse.Namespace) -> int:
     """Record one finding in the vehicle's local file, outside the repo (ADR-0022): a module, the name of a
     measuring block field, or the name of an identifier. Never touches the packaged profiles."""
@@ -1049,7 +1054,15 @@ def _profile_add(args: argparse.Namespace) -> int:
     except ValueError:
         raise Obd2ToolError("--tp20, --tx, --rx and DID are hex numbers, e.g. 01, 7E0, 0600.") from None
     profile = profiles.load(a.name)
-    if a.action == "add-module":
+    if a.action == "add-regen":
+        if profile.regen(a.text):
+            raise Obd2ToolError(f"Profile {a.name} already has a regeneration named {a.text!r} "
+                                f"(`profile show {a.name}`); give another name.")
+        table, row = "regen", {"module": a.module, "name": a.text, "mode": a.mode, "procedure": a.procedure}
+        row.update({k: getattr(a, k) for k in REGEN_OPTIONS if getattr(a, k) is not None})
+        if a.engine_running:
+            row["engine_running"] = True
+    elif a.action == "add-module":
         if ("tp20" in number) == ("tx" in number):
             raise Obd2ToolError("Give --tp20 ADDR (VW/Audi TP2.0) or --tx ID (UDS/OBD request id), one of them.")
         table, row = "module", {"id": a.module_id, "name": a.text}
@@ -1063,7 +1076,7 @@ def _profile_add(args: argparse.Namespace) -> int:
             raise Obd2ToolError(f"Profile {a.name} has no kwp-tp20 module at address {a.tp20}. Add it first: "
                                 f'profile add-module {a.name} ID "MODULE NAME" --tp20 {a.tp20} --verified')
         table, row = "block_field", {"module": module.id, "group": a.group, "field": a.field, "name": a.text}
-    else:
+    elif a.action != "add-regen":
         module = next((m for m in profile.modules if m.tx == number["tx"]), None)
         if not module:
             raise Obd2ToolError(f"Profile {a.name} has no module with request id {a.tx}. Add it first: "
@@ -1093,7 +1106,7 @@ def cmd_profile(args: argparse.Namespace) -> int:
     """Vehicle profiles (ADR-0019): list, show one, check them all, and record findings in a vehicle's
     local file (ADR-0022). Offline; sends nothing."""
     try:
-        if args.action in ("add-module", "name-field", "name-did", "add-service"):
+        if args.action in ("add-module", "name-field", "name-did", "add-service", "add-regen"):
             return _profile_add(args)
         if args.action == "show":
             print(profiles.load(args.name).show())
@@ -1288,9 +1301,29 @@ def build_parser() -> argparse.ArgumentParser:
     pas.add_argument("--offset", type=float)
     pas.add_argument("--reset-write", metavar="HEX", help="the bytes a reset writes to the identifier")
     pas.add_argument("--reset-routine", metavar="RID", help="the routine a reset starts, hex")
-    for w in (pam, pnf, pas):
+    par = prsub.add_parser("add-regen", help="record a DPF regeneration procedure (local findings file, ADR-0036)")
+    par.add_argument("name", help="the vehicle profile")
+    par.add_argument("text", metavar="ROW", help="a short name for the row, unique in the profile; what `regen` takes")
+    par.add_argument("--module", metavar="ID", required=True, help="a module id of the profile (`profile show`)")
+    par.add_argument("--mode", choices=profiles.REGEN_MODES, required=True,
+                     help="parked (vehicle stopped, engine may idle) or driving (may start while moving)")
+    par.add_argument("--procedure", metavar="TEXT", required=True, help="the documented steps, as the source gives them")
+    par.add_argument("--protocol", choices=["uds", "kwp"], help="default uds; kwp on a TP2.0 module")
+    par.add_argument("--start", metavar="HEX", help='the start requests, hex, separated by spaces, e.g. "1003 3101ABCD"')
+    par.add_argument("--stop", metavar="HEX", help="the stop requests, as --start (only with --start)")
+    par.add_argument("--duration", metavar="TEXT")
+    par.add_argument("--coolant-min-c", type=float, metavar="C", help="condition: coolant at least C (PID 05)")
+    par.add_argument("--fuel-min-pct", type=float, metavar="PCT", help="condition: fuel level at least PCT (PID 2F)")
+    par.add_argument("--engine-running", action="store_true", help="condition: rpm above 0 (PID 0C)")
+    par.add_argument("--conditions", metavar="TEXT", help="conditions the tool can't check; printed")
+    par.add_argument("--pids", metavar="HEX,...", help='service 01 PIDs to show, e.g. "8B, 7C"')
+    par.add_argument("--blocks", metavar="N,...", help="measuring block groups to show (TP2.0 modules only)")
+    par.add_argument("--drive-speed-min-kmh", type=float, metavar="KMH", help="driving rows: speed target")
+    par.add_argument("--drive-rpm-min", type=float, metavar="RPM", help="driving rows: rpm band, low end")
+    par.add_argument("--drive-rpm-max", type=float, metavar="RPM", help="driving rows: rpm band, high end")
+    for w in (pam, pnf, pas, par):
         w.add_argument("--notes", metavar="TEXT", help="anything else worth keeping")
-    for w in (pam, pnf, pnd, pas):
+    for w in (pam, pnf, pnd, pas, par):
         w.add_argument("--verified", action="store_true", help="read from the car or confirmed by the owner")
         w.add_argument("--source", metavar="TEXT", help="where it comes from (default with --verified: "
                        "\"the car, <today>\"; required without)")

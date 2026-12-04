@@ -283,3 +283,75 @@ def test_regen_over_the_simulated_can_bus(car, monkeypatch, capsys):
     code, out, err = run(capsys, "sim-practice", "practice-parked", "--count", "2", "--interval", "0", can=True)
     assert code == 0, err
     assert routines(car) == ["31010A01", "31020A01"] and "dpf1_inlet_temp" in out and "state in progress" in out
+
+
+# --- `profile add-regen`: a row in the local findings file ---
+
+TRUCK = "ram-2500-2022"     # a packaged profile with an `engine` module and one [[regen]] row
+ADD = ["profile", "add-regen", TRUCK]
+SRC = ["--source", "synthetic, for tests"]
+
+
+def test_add_regen_writes_every_key_and_the_row_loads(monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("OBD2TOOL_DATA_DIR", str(tmp_path))
+    assert cli.main([*ADD, "test-driving", "--module", "engine", "--mode", "driving", "--procedure", "made up",
+                     "--protocol", "uds", "--start", "1003 3101ABCD", "--stop", "3102ABCD", "--duration", "20 min",
+                     "--coolant-min-c", "60", "--fuel-min-pct", "25", "--engine-running", "--conditions", "neutral",
+                     "--pids", "8B, 7C", "--drive-speed-min-kmh", "60", "--drive-rpm-min", "2000",
+                     "--drive-rpm-max", "2500", "--notes", "a note", *SRC]) == 0
+    assert "Recorded in" in capsys.readouterr().out
+    r = profiles.load(TRUCK).regen("test-driving")
+    assert (r.origin, r.module, r.mode, r.procedure, r.protocol, r.duration) == (
+        "local", "engine", "driving", "made up", "uds", "20 min")
+    assert r.start_requests() == [b"\x10\x03", b"\x31\x01\xab\xcd"] and r.stop_requests() == [b"\x31\x02\xab\xcd"]
+    assert (r.coolant_min_c, r.fuel_min_pct, r.engine_running, r.conditions, r.pid_list()) == (
+        60.0, 25.0, True, "neutral", [0x8B, 0x7C])
+    assert (r.drive_speed_min_kmh, r.drive_rpm_min, r.drive_rpm_max, r.notes) == (60.0, 2000.0, 2500.0, "a note")
+    assert r.source == "synthetic, for tests" and not r.verified
+    assert profiles.load(TRUCK).regen("forced-stationary-desoot") is not None      # the packaged row stays
+    assert profiles.check_all()[str(profiles.local_path(TRUCK))] == []
+
+
+def test_add_regen_on_a_tp20_module_takes_blocks(monkeypatch, tmp_path):
+    monkeypatch.setenv("OBD2TOOL_DATA_DIR", str(tmp_path))
+    assert cli.main(["profile", "add-regen", "vw-jetta-tdi-2013", "test-blocks", "--module", "engine",
+                     "--mode", "parked", "--procedure", "made up", "--protocol", "kwp", "--blocks", "99, 108",
+                     *SRC]) == 0
+    assert profiles.load("vw-jetta-tdi-2013").regen("test-blocks").block_list() == [99, 108]
+
+
+def test_add_regen_refuses_a_duplicate_name(monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("OBD2TOOL_DATA_DIR", str(tmp_path))
+    row = ["--module", "engine", "--mode", "parked", "--procedure", "made up"]
+    assert cli.main([*ADD, "forced-stationary-desoot", *row, *SRC]) == 2           # the packaged row's name
+    assert "already has a regeneration named" in capsys.readouterr().err
+    assert not profiles.local_path(TRUCK).exists()
+    assert cli.main([*ADD, "mine", *row, *SRC]) == 0
+    before = profiles.local_path(TRUCK).read_text()
+    assert cli.main([*ADD, "mine", *row, "--source", "other"]) == 2               # a local row's name
+    assert profiles.local_path(TRUCK).read_text() == before
+
+
+@pytest.mark.parametrize("extra, why", [
+    (["--module", "nope", "--mode", "parked"], "is not a [[module]] id"),
+    (["--module", "engine", "--mode", "parked", "--stop", "3102ABCD"], "without a `start`"),
+    (["--module", "engine", "--mode", "parked", "--start", "31 0"], "requests as hex"),
+    (["--module", "engine", "--mode", "parked", "--pids", "8B;7C"], "`pids`"),
+    (["--module", "engine", "--mode", "parked", "--blocks", "99"], "needs a kwp-tp20 module"),
+    (["--module", "engine", "--mode", "parked", "--drive-rpm-min", "2000"], "for a driving regeneration"),
+    (["--module", "engine", "--mode", "parked", "--fuel-min-pct", "120"], "0 to 100"),
+    (["--module", "engine", "--mode", "parked", "--protocol", "kwp"], "`protocol` must be"),
+    (["--module", "engine", "--mode", "driving", "--drive-rpm-min", "3000", "--drive-rpm-max", "2000"], "above"),
+])
+def test_add_regen_is_checked_by_the_loader_rules_and_writes_nothing_when_bad(monkeypatch, tmp_path, capsys,
+                                                                               extra, why):
+    monkeypatch.setenv("OBD2TOOL_DATA_DIR", str(tmp_path))
+    assert cli.main([*ADD, "bad", "--procedure", "made up", *extra, *SRC]) == 2
+    err = capsys.readouterr().err
+    assert why in err and "nothing was written" in err and not profiles.local_path(TRUCK).exists()
+
+
+def test_add_regen_needs_a_source_or_verified(monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("OBD2TOOL_DATA_DIR", str(tmp_path))
+    assert cli.main([*ADD, "r", "--module", "engine", "--mode", "parked", "--procedure", "x"]) == 2
+    assert "--source" in capsys.readouterr().err and not profiles.local_path(TRUCK).exists()

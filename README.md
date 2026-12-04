@@ -59,7 +59,7 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-03): 724 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-03): 742 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
@@ -80,6 +80,7 @@ Configuration `backup`, `backup compare` and UDS `restore` built on the simulato
 | Find and identify modules (UDS, VW TP2.0) | `make run ARGS="modules"`; options in [docs/operations.md](docs/operations.md) |
 | Watch a diesel's boost, exhaust temperatures, DPF, NOx and DEF | `make run ARGS="live --pids diesel"` (the standard PIDs the car lists; [ADR-0023](docs/adr/0023-supported-field-flags-for-multi-field-pids.md)) |
 | See each emissions monitor's test results against its limits (service 06, PASS/FAIL) | `make run ARGS="obd-tests"` (practice: `make sim ARGS="obd-tests"`); tables in `src/obd2tool/data/sae_j1979_service06.toml` ([ADR-0035](docs/adr/0035-service-06-test-results.md)) |
+| See the trouble codes and the freeze frame (service 02: the code that stored it and the values kept with it) | `make run ARGS="dtc"` (practice: `make sim ARGS="dtc"`, also `--can sim`) |
 | Clear trouble codes | `make run ARGS="clear-codes"` ([docs/operations.md](docs/operations.md)); asks for approval once per session |
 | Change a coding value (UDS) | `make run ARGS="write-did --tx 7E0 DID VALUE"` |
 | Drive an output or run a routine (UDS) | `make run ARGS="io-control --tx 7E0 DID STATE"`, `routine --tx 7E0 start RID` |
@@ -95,6 +96,7 @@ Configuration `backup`, `backup compare` and UDS `restore` built on the simulato
 | Check a remote start's conditions against a capture | `make bus ARGS="start-check FILE --defs NAME"` ([ADR-0029](docs/adr/0029-bus-captures-messages-and-start-conditions.md)) |
 | See and reset service counters (oil life, filters) | `make run ARGS="service --vehicle NAME"`, `ARGS="service-reset --vehicle NAME COUNTER"`; finding and recording them: [docs/operations.md](docs/operations.md) "Service intervals" ([ADR-0030](docs/adr/0030-service-intervals.md)) |
 | Watch a diesel's soot and DPF temperatures, check the regeneration conditions, start a regeneration (parked or while driving) | `make run ARGS="regen --vehicle ram-2500-2022 --watch"`; practice: `make sim ARGS="regen --vehicle sim-practice practice-parked --dry-run"`; outdoors only: [docs/operations.md](docs/operations.md) "DPF regeneration" ([ADR-0036](docs/adr/0036-dpf-regeneration.md)) |
+| Record a regeneration procedure found for a vehicle | `make profile ARGS='add-regen NAME ROW --module engine --mode parked --procedure "TEXT" --source "TEXT"'` (every `[[regen]]` key is an option: [docs/configuration.md](docs/configuration.md)) |
 | Send any request by hand (reads, writes, security access, flashing) | `make run ARGS="send --tx 7E0 1003 2E060001"`; changes ask for the `raw` approval once per session ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)) |
 | Check a plan file | `obd2tool plan FILE` ([ADR-0009](docs/adr/0009-plan-format.md)); offline |
 | See what changed between two snapshots | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` |
@@ -125,7 +127,7 @@ Dockerfile, Makefile        dev/run image and the only way to run things (no hos
 pyproject.toml              package metadata; pyserial pinned
 src/obd2tool/
   cli.py                    the commands
-  obd.py                    SAE J1979 services: supported PIDs, values, DTCs, freeze frame, VIN, ECU identity
+  obd.py                    SAE J1979 services: supported PIDs, values, DTCs, freeze frame (service 02), VIN, ECU identity
   pids.py                   loads data/*.toml, decodes values
   data/sae_j1979_service01.toml   standard PID scaling
   monitors.py               service 06 test results: loads data/sae_j1979_service06.toml, decodes, PASS/FAIL (ADR-0035)
@@ -149,21 +151,21 @@ src/obd2tool/
   tp20.py                   VW TP2.0 channel over the ELM327 in raw mode, with its frame guard
   kwp.py                    KWP2000 reads over TP2.0: identification, DTCs, measuring blocks
   discovery.py              module scans (UDS 11/29-bit, TP2.0) and identification
-  sim.py                    simulated ELM327 with simulated UDS and TP2.0 modules (tests); practice_car() for --sim
+  sim.py                    simulated ELM327 with simulated UDS and TP2.0 modules (tests); practice_car() for --sim (made-up freeze frame, service 06, regeneration)
   data/iso14229_identification.toml   standard UDS identification identifiers
   blocks.py                 VW/Audi measuring block decoding from data/vag_measuring_blocks.toml (ADR-0020)
   sweep.py                  discovery sweeps of one module, saved as a module-sweep snapshot (ADR-0021)
   snapshots.py              identity snapshots and sweeps; compare two, offline
   backup.py                 module configuration backups, comparing two, and the restore plan (ADR-0034)
   provenance.py             the local provenance register: modules seen, changes, VIN match, origin, notes (ADR-0018); offline
-  profiles.py               vehicle profiles: load, validate, lay the local findings over them, write the local file (ADR-0019, ADR-0022); offline
+  profiles.py               vehicle profiles: load, validate, lay the local findings over them, write the local file (`profile add-*`; ADR-0019, ADR-0022); offline
   data/vehicles/*.toml      one profile per vehicle; every row has source and verified; never a VIN. sim-practice.toml: made up, for --sim
   plan.py                   plan format, validation, SHA-256 digest, confirmation check (ADR-0009); offline
   logfile.py                JSONL logs under ~/.local/share/obd2tool/logs
   transport/serial_port.py  USB serial, baud probing
   transport/fake.py         replays a transcript
   transport/recorder.py     records a transcript, VIN redacted
-tests/                      pytest; fixtures/ holds transcripts and make_synthetic.py
+tests/                      pytest; fixtures/ holds transcripts and make_synthetic.py; test_freeze_frame.py: service 02 on the practice car
 docs/                       see Documentation
 ```
 
@@ -209,5 +211,7 @@ Thank you to the projects this tool uses or learns from:
   second source of the VW DPF measuring blocks.
 - Elm Electronics, for the ELM327 datasheet, and the editors of Wikipedia's
   [OBD-II PIDs](https://en.wikipedia.org/wiki/OBD-II_PIDs) table.
+- [x-engineer.org](https://x-engineer.org/?p=5052) "OBD Diagnostic Service (Mode) $02": the cross-check for the
+  freeze frame request and answer layout.
 
 License: MIT ([LICENSE](LICENSE)).

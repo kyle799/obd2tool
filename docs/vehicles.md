@@ -8,7 +8,7 @@ The same facts, in the form the tool reads, are the vehicle profiles in `src/obd
 
 **Local first, repo later (ADR-0022).** What is learned at a car (module addresses, identifiers, measuring
 block field names, outputs, routines) goes first into a private file outside the repo,
-`~/.local/share/obd2tool/vehicles/NAME.toml`, written by `profile add-module`, `name-field`, `name-did` and `add-service`
+`~/.local/share/obd2tool/vehicles/NAME.toml`, written by `profile add-module`, `name-field`, `name-did`, `add-service` and `add-regen`
 (docs/operations.md) and laid over the profile here; every row has its `source` and `verified`.
 `profile show NAME` marks each row `repo` or `local`.
 

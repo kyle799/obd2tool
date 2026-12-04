@@ -19,7 +19,7 @@
 | `--can INTERFACE` | none | The raw CAN link (ADR-0028): a SocketCAN interface (`can0`) instead of an ELM327 adapter. With `--sim`: the practice car on a simulated bus (any name, e.g. `sim`). Not with `--replay`, `--port` or `--record` (exit 2). The bit rate is set on the interface, outside the tool |
 | `--can-29bit` | off | With `--can`: OBD-II broadcasts on 29-bit ids (18DB33F1) instead of 7DF |
 | `baseline [--label NAME] [--uds11/--uds29/--tp20 RANGE]` | OBD ids only | `info`, `ecus --save`, `pids`, `dtc`, `modules --save` in one run; the snapshots go into the provenance register under NAME. Reads only |
-| `dtc` | - | MIL, stored/pending/permanent codes, freeze frame 0, readiness monitors per ECU (PID 01, ADR-0017) |
+| `dtc` | - | MIL, stored/pending/permanent codes, freeze frame 0, readiness monitors per ECU (PID 01, ADR-0017). Freeze frame: service 02 `02 PID 00`, answers `42 PID 00 data`; PID 02 is the code that stored it, the other PIDs are decoded with the service 01 table |
 | `obd-tests [--mid HEX,...] [--save]` | every MID the ECU lists | Service 06 on-board monitor test results (ADR-0035): per ECU, per monitor (MID) and test (TID), the value, min and max limits scaled by the data file `sae_j1979_service06.toml`, and PASS (min <= value <= max), FAIL, or `?` when the unit and scaling id is not in the file. A scaling with one source only is shown as raw hex, marked. `--mid 01,21`: only these monitors. `--save`: also write `snapshots/YYYY-MM-DDTHHMMSS-obd-tests.json` (kind `obd-tests`, no VIN; not taken by `compare` or the provenance register). Reads only |
 | `modules --uds11 RANGE` | 7E0-7E7 when no option is given | 11-bit UDS request ids to try, hex, e.g. `700-7FF` |
 | `modules --rx-offset HEX` | off | With `--uds11`: listen on request id + HEX instead of any 7XX id, e.g. `--rx-offset=-280` for Stellantis body modules |
@@ -72,6 +72,7 @@
 | `profile name-field NAME --tp20 ADDR GROUP FIELD TEXT` | - | Record what one measuring block field is: GROUP decimal 1-255, FIELD its position from 1. The module at ADDR must be in the profile. Also `--unit-note TEXT`, `--notes TEXT` |
 | `profile name-did NAME --tx ID DID TEXT [--meaning TEXT]` | meaning: the same as TEXT | Record what one UDS identifier is. The module with request id ID must be in the profile |
 | `profile add-service NAME --tx ID DID COUNTER [--unit TEXT] [--scale F] [--offset F] [--reset-write HEX \| --reset-routine RID] [--notes TEXT]` | scale 1, offset 0, no reset | Record a service counter in the local findings file (ADR-0030). Takes `--verified` and `--source` like the others |
+| `profile add-regen NAME ROW --module ID --mode parked\|driving --procedure TEXT [--protocol uds\|kwp] [--start HEX] [--stop HEX] [--duration TEXT] [--coolant-min-c C] [--fuel-min-pct PCT] [--engine-running] [--conditions TEXT] [--pids HEX,...] [--blocks N,...] [--drive-speed-min-kmh KMH] [--drive-rpm-min RPM] [--drive-rpm-max RPM] [--notes TEXT]` | the `[[regen]]` defaults below | Record a DPF regeneration row in the local findings file (ADR-0036); each option is the row key of the same name. ID is a `[[module]]` id of the profile. Refuses (exit 2, nothing written) a ROW name the profile already has, packaged or local, and any row the `[[regen]]` rules refuse. Takes `--verified` and `--source` like the others |
 | `service --vehicle NAME [--extended]` | - | Read every `[[service_interval]]` of the profile: value, raw bytes, verified or not, how it resets |
 | `service-reset --vehicle NAME COUNTER [--extended] [--idle] [--parked] [--hours H]` | engine off; approval 2 h | Reset one counter as its row says: write `reset_write` (approval `coding`) or start `reset_routine` (approval `active-test`). Refused when the row has neither |
 | `send --tx ID [--rx ID] \| --tp20 ADDR [--uds] \| --obd  HEX... [--timeout-ms N] [--idle] [--parked] [--hours H]` | rx: tx + 8; engine off; approval 2 h | Send the requests typed, in order (ADR-0031). Each is printed with its name and read/CHANGE/PROGRAMMING first. All reads: sent at once. Any change: parked check, the `raw` approval, a run log (`runs/*-raw.jsonl`); a UDS 2E reads the old value first and prints an undo. `--obd`: the first byte is the service |
@@ -83,8 +84,8 @@
 | `regen --dry-run` | off | Show the requests, the approval it would ask, the vehicle check and the conditions; send nothing, ask nothing |
 | `regen --force` | off | Start although a condition fails or is not reported. It does not override the moving check of a parked row |
 | `regen --parked`, `--hours H` | off; 2 h | As for `write-did` (no `--idle`: idling is allowed) |
-| `profile add-module/name-field/name-did --verified` | off (`verified = false`) | Read from the car or confirmed by the owner |
-| `profile add-module/name-field/name-did --source TEXT` | with `--verified`: `the car, <today's date>`; otherwise required | Where the finding comes from. These three commands write only `$OBD2TOOL_DATA_DIR/vehicles/NAME.toml` (created if needed), never the packaged profiles; a row with the same key replaces the local one. Exit 2, nothing written, if the result would not be valid |
+| `profile add-module/name-field/name-did/add-service/add-regen --verified` | off (`verified = false`) | Read from the car or confirmed by the owner |
+| `profile add-module/name-field/name-did/add-service/add-regen --source TEXT` | with `--verified`: `the car, <today's date>`; otherwise required | Where the finding comes from. These commands write only `$OBD2TOOL_DATA_DIR/vehicles/NAME.toml` (created if needed), never the packaged profiles; a row with the same key replaces the local one. Exit 2, nothing written, if the result would not be valid |
 | `did/write-did/io-control/routine --vehicle NAME` | off | Print what the profile says the identifier, output or routine is; what is sent is unchanged. An unknown NAME, or a local findings file that is not valid, exits 2 before the adapter is opened |
 | `plan FILE` | - | Check and show a plan file with its SHA-256 (ADR-0009); needs no adapter, sends nothing. Exit 0 valid, 1 not valid, 2 unreadable |
 | `ecus --save` | off | Also save the identity snapshot (contains the VIN; stays outside the repo) |
@@ -104,7 +105,7 @@
 
 ## Vehicle profile keys: `[[regen]]` (ADR-0036)
 
-In `src/obd2tool/data/vehicles/NAME.toml` or the local findings file. Every row also has `source` and
+In `src/obd2tool/data/vehicles/NAME.toml` or the local findings file (`profile add-regen` writes one there). Every row also has `source` and
 `verified`. `profile check` refuses a row that breaks a rule below.
 
 | Key | Default | Meaning |

@@ -104,11 +104,18 @@
   stationary desoot"; Jetta "Regeneration while Standing" and "while Driving", with the engine module (01)
   and the measuring block fields of groups 099 and 108. No start request is known for either (F33). The
   practice car has a made-up regeneration (profile `sim-practice`, `--sim` only). Simulator only, both links.
+- `profile add-regen` (2026-12-03): records a `[[regen]]` row in the local findings file, one option per
+  row key, checked by the same `[[regen]]` rules; refuses a row name the profile already has. Offline.
+- Freeze frame 0 (service 02; in `dtc` and the `clear-codes` run log since 2026-12-02): checked 2026-12-03,
+  decoding was already complete (frame 0's support bitmaps, PID 02 the code that stored it, the other PIDs
+  with the service 01 table; layout `42 PID FRAME data`, Wikipedia "OBD-II PIDs" and x-engineer.org
+  "OBD Diagnostic Service (Mode) $02"), so no separate command was added. Added 2026-12-03: the practice
+  car answers a made-up frame 0 stored by P0133, erased by service 04, over the adapter and `--can sim`.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 724 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 742 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).

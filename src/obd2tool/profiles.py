@@ -688,8 +688,8 @@ def local_file_text(name: str, doc: dict) -> str:
     head = (f"# Local findings for {name} (obd2tool, ADR-0022). Private: this file is outside the repo.\n"
             "# It is laid over the packaged profile of the same name: rows are added, and a row with the same\n"
             "# key (module + identifier, module + group + field, ...) replaces the packaged one.\n"
-            "# Written by `profile add-module`, `name-field`, `name-did` and `add-service`. Hand edits to rows are kept;\n"
-            "# comments are not. Every row needs `source` and `verified`. Never a VIN.\n")
+            "# Written by `profile add-module`, `name-field`, `name-did`, `add-service` and `add-regen`. Hand edits\n"
+            "# to rows are kept; comments are not. Every row needs `source` and `verified`. Never a VIN.\n")
     return head + "".join("\n" + row_text(t, r) for t in LISTS for r in doc.get(t, []))
 
 

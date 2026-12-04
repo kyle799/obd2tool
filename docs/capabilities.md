@@ -40,7 +40,7 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 |---|---|---|---|---|
 | Adapter, protocol, VIN | Supported | None | `info` | First car run (from 2026-12-03) |
 | Supported PIDs, live values, logging | Supported | None | `pids`, `live`, `log` | First car run |
-| Stored, pending, permanent codes; freeze frame | Supported | None | `dtc` | First car run |
+| Stored, pending, permanent codes; freeze frame | Supported | None | `dtc` (freeze frame 0, service 02; the practice car has a made-up one, both links) | First car run |
 | ECU discovery and identification (generic): name, calibration IDs, CVNs | Supported | None | `ecus` | First car run |
 | VIN disagreement between ECUs (provenance flag) | Supported | None | `ecus` | First car run |
 | Identity snapshots and comparing them | Supported | None | `ecus --save`, `compare` | - |

@@ -71,6 +71,9 @@ class UdsModule:
     tests06: dict[int, bytes] = field(default_factory=dict)
     pids: dict[int, bytes] = field(default_factory=dict)      # more service 01 answers: PID -> data after it
     regen: Regen | None = None                                 # ADR-0036
+    # Service 02, frame 0: PID -> data after `42 PID 00`; PID 02 is the code that stored the frame. Empty:
+    # no frame (the bitmaps answer all zero). Service 04 erases it.
+    freeze: dict[int, bytes] = field(default_factory=dict)
 
     def _service06(self, mid: int) -> bytes | None:
         if mid % 0x20 == 0:           # the support bitmap: listed MIDs, and bit 0 when more follow
@@ -88,6 +91,15 @@ class UdsModule:
         two = lambda bit: b"".join(c[:2] for c, st in self.dtcs if st & bit)
         if len(req) == 2 and req[0] == 0x06 and self.tests06:
             return self._service06(req[1])
+        if len(req) == 3 and req[0] == 0x02 and req[2] == 0x00 and self.obd:
+            pid = req[1]
+            if pid % 0x20 == 0:       # the support bitmap of frame 0, as for service 01
+                bits = 0
+                for i in range(1, 0x21):
+                    if pid + i in self.freeze or (i == 0x20 and any(p > pid + 0x20 for p in self.freeze)):
+                        bits |= 1 << (32 - i)
+                return b"\x42" + req[1:] + bits.to_bytes(4, "big")
+            return b"\x42" + req[1:] + self.freeze[pid] if pid in self.freeze else None
         if req == b"\x01\x00":      # PIDs 0C and 0D, and 01 when there is readiness
             bits = (0x00180000 | (0x80000000 if self.readiness else 0)) if self.advertise else 0
             return b"\x41\x00" + bits.to_bytes(4, "big")
@@ -110,6 +122,7 @@ class UdsModule:
             return bytes([req[0] + 0x40, len(codes) // 2]) + codes
         if req == b"\x04":
             self.dtcs.clear()
+            self.freeze.clear()
             if self.readiness:   # every supported monitor back to "not complete"
                 b, c, _ = self.readiness
                 self.readiness = bytes([(b & 0x0F) | ((b & 0x07) << 4), c, c])
@@ -386,6 +399,10 @@ def practice_car() -> SimElm327:
         # ADR-0036: a made-up regeneration (routines 0A01 parked, 0A02 driving; profile sim-practice), coolant
         # 85 °C and fuel 50 % for its conditions.
         regen=Regen((0x0A01, 0x0A02)), pids={0x05: bytes([125]), 0x2F: bytes([128])},
+        # Freeze frame 0, made up: stored by P0133 at 1500 rpm, 50 km/h, coolant 88 °C, load 40 %, short-term
+        # fuel trim bank 1 +3.1 %.
+        freeze={0x02: bytes.fromhex("0133"), 0x04: bytes([102]), 0x05: bytes([128]), 0x06: bytes([132]),
+                0x0C: (1500 * 4).to_bytes(2, "big"), 0x0D: bytes([50])},
         # Service 06 (ADR-0035): made-up test records, not from any car. One FAIL, one signed value, one
         # UASID the data file shows raw.
         tests06={0x01: bytes.fromhex("01 01 0A 0E66 0CCD 1000" "01 05 10 0050 0000 0064"),
