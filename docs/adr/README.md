@@ -31,7 +31,7 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0008](0008-manufacturer-reads.md) | Manufacturer reads: UDS and VW TP2.0/KWP2000 services and the adapter commands they need | Accepted; amended by ADR-0010 |
 | [0009](0009-plan-format.md) | Plan format: canonical JSON, a SHA-256 digest, and a confirmation bound to plan, target and session (W2 only since ADR-0011) | Proposed |
 | [0010](0010-diagnostic-sessions-as-reads.md) | Starting a standard or extended diagnostic session is part of a read | Accepted |
-| [0011](0011-session-approval.md) | Everyday changes are approved once per session; hashed plans are for programming only | Accepted; amended by ADR-0013 and ADR-0031 |
+| [0011](0011-session-approval.md) | Everyday changes are approved once per session; hashed plans are for programming only | Accepted; amended by ADR-0013, ADR-0031 and ADR-0036 (driving regeneration while moving) |
 | [0012](0012-clear-codes.md) | Clearing trouble codes (RO-1), the first registered capability | Accepted |
 | [0013](0013-relayed-approval.md) | The owner can give a session approval through an agent | Accepted |
 | [0014](0014-coding-write-did.md) | Coding, first part: writing one UDS data identifier (RO-4) | Accepted |
@@ -51,8 +51,9 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0028](0028-raw-can-link.md) | A raw CAN link next to the ELM327 one | Accepted |
 | [0029](0029-bus-captures-messages-and-start-conditions.md) | Bus captures, bus message definitions and start conditions | Accepted |
 | [0030](0030-service-intervals.md) | Service intervals: counters named in the vehicle profile, read with `service`, reset the way the row says | Accepted; amended by ADR-0031 (`--value`) |
-| [0031](0031-guards-prevent-accidents.md) | The guards prevent accidents, they do not limit the owner: `send` and the `raw` approval | Accepted; amended by ADR-0032 (adapter commands) |
+| [0031](0031-guards-prevent-accidents.md) | The guards prevent accidents, they do not limit the owner: `send` and the `raw` approval | Accepted; amended by ADR-0032 (adapter commands) and ADR-0036 (driving regeneration while moving) |
 | [0032](0032-owner-adapter-commands.md) | The owner's own ELM327 adapter commands (`send --at`) under the `raw` approval | Accepted |
 | [0033](0033-no-never-list.md) | The project docs carry no "Never" list; accepted ADRs are edited when the owner asks | Accepted |
 | [0034](0034-configuration-backup-and-restore.md) | Module configuration backup and restore: `backup`, `backup compare`, `restore` (UDS) through the `write-did` path | Accepted |
 | [0035](0035-service-06-test-results.md) | Service 06 test results: names and unit and scaling ids as data, PASS/FAIL against the limits | Accepted |
+| [0036](0036-dpf-regeneration.md) | DPF regeneration: `[[regen]]` rows in the vehicle profile, the `regen` command, and one exception to the moving rule (a driving row) | Accepted; amends ADR-0011 and ADR-0031 |

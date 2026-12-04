@@ -12,6 +12,7 @@ vehicle: what it answers teaches the commands, not any car.
 | Gateway, `710/718` | UDS only, outside the OBD ids (found with `--uds11 700-7FF`): identification, one code, identifier `0600` (2 bytes) |
 | TP2.0 `01` | Identification, two codes, measuring blocks 001, 002, 003 and 125, supported functions |
 | TP2.0 `17` | The same with one code; refuses reads until the `10 89` session, which the tool starts by itself |
+| Made-up regeneration (ADR-0036; profile `sim-practice`, `--sim` only) | Engine routines `0A01` (parked) and `0A02` (driving) start it, `31 02` stops it; while it runs PID 8B's soot trigger falls and PIDs 7C and 78 rise. Coolant 85 °C, fuel 50 % (PIDs 05, 2F) |
 
 | Step | Command |
 |---|---|
@@ -28,7 +29,8 @@ vehicle: what it answers teaches the commands, not any car.
 | 8. Approval as an agent records it from a phone (ADR-0013) | `make sim ARGS='approve active-test --owner-said "practice: run the output test"'` |
 | 9. The approvals in force; end them | `make sim ARGS="approvals"`, `make sim ARGS="approvals --revoke"` |
 | 10. What was done | `ls ~/.local/share/obd2tool/sim/runs/`, `make sim ARGS="provenance show"` |
-| 11. Name a measuring block field and see it (under any profile name: the practice car has no profile of its own) | `make sim ARGS='profile add-module audi-q7-2009 engine "Practice engine" --tp20 01 --source practice'`, `make sim ARGS='profile name-field audi-q7-2009 --tp20 01 1 1 "Practice speed" --source practice'`, `make sim ARGS="blocks --tp20 01 1 --vehicle audi-q7-2009"` |
+| 10a. A regeneration: plan, then start; Ctrl-C sends the stop | `make sim ARGS="regen --vehicle sim-practice practice-parked --dry-run"`, then without `--dry-run`; over the simulated bus: `make sim ARGS="--can sim regen --vehicle sim-practice practice-parked"` |
+| 11. Name a measuring block field and see it (under any profile name: the practice car's own profile, `sim-practice`, has no TP2.0 module) | `make sim ARGS='profile add-module audi-q7-2009 engine "Practice engine" --tp20 01 --source practice'`, `make sim ARGS='profile name-field audi-q7-2009 --tp20 01 1 1 "Practice speed" --source practice'`, `make sim ARGS="blocks --tp20 01 1 --vehicle audi-q7-2009"` |
 
 - Practice data is kept apart: approvals, run logs, snapshots, logs, the provenance register and the local
   findings files (`sim/vehicles/`) go to `~/.local/share/obd2tool/sim/`. An approval given in practice does not hold on a car, and the other way
@@ -128,6 +130,22 @@ For finding out what the normal traffic on a bus means. Recording only receives.
 | Reset a counter | `make run ARGS="service-reset --vehicle NAME oil_life"` (`--value HEX` to write your own value): shows the value now and what will be written, asks for the approval (`coding` for a write, `active-test` for a routine), reads back. Check the dash afterwards the first time |
 | Practise | `make sim ARGS='profile add-module audi-q7-2009 sim-engine "Engine" --tx 7E0 --source practice'`, `make sim ARGS='profile add-service audi-q7-2009 --tx 7E0 0602 oil_life --unit % --reset-write 0064 --source practice'`, then `make sim ARGS="service --vehicle audi-q7-2009"` and `service-reset` |
 
+## DPF regeneration (ADR-0036)
+
+**During a regeneration the exhaust and the filter are very hot. Do it outdoors, away from anything that
+burns (dry grass, leaves, fuel, a garage), with the owner at the vehicle.** No start request is known for any
+car yet (status F33): today `regen` shows the readings, the conditions and the documented procedure.
+
+| Want to | Do |
+|---|---|
+| See a vehicle's procedures | `make profile ARGS="show NAME"` (section "Regeneration") |
+| Watch soot and temperatures, check the conditions | `make run ARGS="regen --vehicle ram-2500-2022 --watch"`; Jetta: `regen --vehicle vw-jetta-tdi-2013 regeneration-while-standing --watch` (blocks 099, 108, 241 over TP2.0). Reads only |
+| Ram: find the start request | With the bypass cable fitted and a CAN interface on the bus, `make can CAN=can0 ARGS="bus record --seconds 120"` while AlfaOBD starts "Particulate filter regeneration"; find its requests to 7E0 in the capture; put them in the row's `start`/`stop` with the source |
+| Jetta: find the start request | The Ross-Tech steps by hand with `make run ARGS="send --tp20 01 HEX..."` under the `raw` approval (the KWP requests are status F17); what worked goes in the row's `start` |
+| Start one, once the row has a start request | `make run ARGS="regen --vehicle NAME ROW --dry-run"` first; then without `--dry-run`: conditions checked (`--force` overrides), the approval, readings live; Ctrl-C sends the stop request |
+| Driving regeneration | Only a row with `mode = "driving"` starts while the vehicle moves (ADR-0036); the targets (speed, rpm) show `IN BAND` or `not now`. A second person runs the laptop, not the driver |
+| What was done | `~/.local/share/obd2tool/runs/*.jsonl`: the requests, the answers, every round of readings |
+
 ## Recording what was found (ADR-0022)
 
 Findings go to a private file per vehicle, `~/.local/share/obd2tool/vehicles/NAME.toml` (printed as
@@ -179,6 +197,11 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 
 | Symptom | Likely cause | Do |
 |---|---|---|
+| `regen`: "The start request for this procedure is not known yet" | The row has no `start` (status F33) | See "DPF regeneration" above for how to find it |
+| `regen`: "Not started, a condition is not met" | A condition failed or no ECU reports its value (`?`) | Warm the engine, fill up; or `--force` if the reading is wrong |
+| `regen`: "The vehicle is moving" | The row is a parked one | Stop; only `mode = "driving"` rows start while moving |
+| `regen`: Ram start gets no answer, readings work | The gateway drops non-read requests at the OBD port | The bypass cable (docs/access-methods.md) |
+| `regen`: "made up for the simulator: use it with --sim only" | `sim-practice` named on a real link | Use the vehicle's own profile |
 | `service-reset`: no answer on the Ram, while `service` reads fine | The gateway drops changes at the OBD port | The bypass cable or an authorized unlock (docs/access-methods.md) |
 | `service-reset`: "The new value is N bytes; the module holds M" | The row's `reset_write` has the wrong length | Fix the row (`profile add-service` again with the right bytes) |
 | `service-reset`: read back OK but the dash still shows the old value | The identifier is a copy; the counter lives elsewhere (the cluster) or needs a routine | Undo with the printed command; keep looking with sweeps |

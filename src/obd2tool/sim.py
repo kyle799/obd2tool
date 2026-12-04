@@ -20,6 +20,32 @@ def _frames(can_id: int, payload: bytes) -> list[bytes]:
 
 
 @dataclass
+class Regen:
+    """A made-up DPF regeneration for the practice car (ADR-0036). Starting one of `rids` (UDS 31 01) runs
+    it until it is stopped (31 02); each read of PID 8B while it runs lowers the soot load and raises the
+    filter temperatures, which PIDs 8B, 7C and 78 report. Every number is invented to make the display
+    move: it models no vehicle and no real regeneration."""
+    rids: tuple[int, ...]
+    soot_pct: float = 90.0
+    temp_c: float = 220.0
+
+    def answer(self, pid: int, running: bool) -> bytes | None:
+        if pid == 0x8B:
+            if running:
+                self.soot_pct, self.temp_c = max(0.0, self.soot_pct - 15), min(620.0, self.temp_c + 120)
+            else:
+                self.temp_c = max(220.0, self.temp_c - 60)
+            # A: supported fields (regeneration status, trigger); B bit 0: in progress; C: trigger, 100/255 %.
+            return bytes([0x11, 0x01 if running else 0x00, round(self.soot_pct * 2.55)]) + bytes(4)
+        t = lambda c: round((c + 40) * 10).to_bytes(2, "big")     # 0.1 °C steps, offset -40
+        if pid == 0x7C:                                           # filter inlet and outlet, bank 1
+            return b"\x03" + t(self.temp_c) + t(self.temp_c - 30) + bytes(4)
+        if pid == 0x78:                                           # exhaust gas temperature, bank 1 sensor 1
+            return b"\x01" + t(self.temp_c + 50) + bytes(6)
+        return None
+
+
+@dataclass
 class UdsModule:
     tx: int                       # id it listens on
     rx: int                       # id it answers from
@@ -43,6 +69,8 @@ class UdsModule:
     extended: bool = False
     # Service 06 (ADR-0035): MID -> its records after the 46, each MID TID UASID VALUE MIN MAX (9 bytes).
     tests06: dict[int, bytes] = field(default_factory=dict)
+    pids: dict[int, bytes] = field(default_factory=dict)      # more service 01 answers: PID -> data after it
+    regen: Regen | None = None                                 # ADR-0036
 
     def _service06(self, mid: int) -> bytes | None:
         if mid % 0x20 == 0:           # the support bitmap: listed MIDs, and bit 0 when more follow
@@ -72,6 +100,11 @@ class UdsModule:
             return b"\x41\x0c" + (self.rpm * 4).to_bytes(2, "big")
         if req == b"\x01\x0d":
             return bytes([0x41, 0x0D, self.speed])
+        if len(req) == 2 and req[0] == 0x01:
+            data = self.regen.answer(req[1], bool(self.running & set(self.regen.rids))) if self.regen else None
+            data = data if data is not None else self.pids.get(req[1])
+            if data is not None:
+                return b"\x41" + req[1:2] + data
         if req in (b"\x03", b"\x07"):
             codes = two(0x08 if req == b"\x03" else 0x04)
             return bytes([req[0] + 0x40, len(codes) // 2]) + codes
@@ -349,7 +382,10 @@ def practice_car() -> SimElm327:
         refuse_read={0xF198: 0x33},            # refuses a read: wants security access
         locked={0x0601},                       # refuses a write: wants security access
         refuse_write={0x0620: 0x22},           # refuses a write: conditionsNotCorrect
-        outputs={0x0100: b"\x00"}, routines={0x0203: b"\x00\x2a"},
+        outputs={0x0100: b"\x00"}, routines={0x0203: b"\x00\x2a", 0x0A01: b"", 0x0A02: b""},
+        # ADR-0036: a made-up regeneration (routines 0A01 parked, 0A02 driving; profile sim-practice), coolant
+        # 85 °C and fuel 50 % for its conditions.
+        regen=Regen((0x0A01, 0x0A02)), pids={0x05: bytes([125]), 0x2F: bytes([128])},
         # Service 06 (ADR-0035): made-up test records, not from any car. One FAIL, one signed value, one
         # UASID the data file shows raw.
         tests06={0x01: bytes.fromhex("01 01 0A 0E66 0CCD 1000" "01 05 10 0050 0000 0064"),

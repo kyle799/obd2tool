@@ -1,0 +1,51 @@
+# EVERYTHING HERE IS MADE UP. The profile of the simulator's practice car (sim.practice_car(), `--sim`):
+# it models no vehicle and says nothing about any real car's modules, requests or behaviour. It exists so
+# the regeneration command (ADR-0036) can be practised and tested without a car. `regen` refuses it
+# without --sim.
+
+[vehicle]
+slug = "sim-practice"
+name = "Simulator practice car, made up (the year 2000 is a placeholder)"
+make = "None"
+model = "Practice car"
+year = 2000
+source = "synthetic: made up for the simulator (sim.py); models no vehicle"
+verified = false
+
+[[module]]
+id = "engine"
+name = "Engine (simulated)"
+protocol = "uds"
+tx = 0x7E0
+rx = 0x7E8
+source = "synthetic: made up for the simulator (sim.py); models no vehicle"
+verified = false
+
+[[regen]]
+name = "practice-parked"
+module = "engine"
+mode = "parked"
+procedure = "Made up: an extended session, then routine 0A01 starts the practice car's regeneration; 31 02 0A01 stops it"
+start = "1003 31010A01"
+stop = "31020A01"
+duration = "made up: as long as you watch"
+coolant_min_c = 60.0
+fuel_min_pct = 25.0
+pids = "8B, 7C, 78"
+source = "synthetic: made up for the simulator (sim.py); models no vehicle"
+verified = false
+
+[[regen]]
+name = "practice-driving"
+module = "engine"
+mode = "driving"
+procedure = "Made up: an extended session, then routine 0A02 starts the practice car's regeneration while driving; 31 02 0A02 stops it"
+start = "1003 31010A02"
+stop = "31020A02"
+duration = "made up: as long as you watch"
+pids = "8B, 7C, 78"
+drive_speed_min_kmh = 60.0
+drive_rpm_min = 2000.0
+drive_rpm_max = 2500.0
+source = "synthetic: made up for the simulator (sim.py); models no vehicle"
+verified = false

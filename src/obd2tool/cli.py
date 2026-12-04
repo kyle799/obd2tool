@@ -10,7 +10,7 @@ import time
 
 from obd2tool import __version__, approvals, discovery, kwp, obd, plan, profiles, safety, snapshots, uds, writes
 from obd2tool import blocks, buscli, cgen, provenance, sim, telemetry
-from obd2tool import backup, monitors, sweep
+from obd2tool import backup, monitors, regen, sweep
 from obd2tool.canbus import SimBus, SocketCanBus
 from obd2tool.canlink import CanLink
 from obd2tool.elm327 import Elm327Link
@@ -1139,6 +1139,7 @@ COMMANDS["service"] = cmd_service     # ADR-0030
 COMMANDS["obd-tests"] = cmd_obd_tests   # ADR-0035
 COMMANDS["sweep"] = sweep.command   # ADR-0021
 COMMANDS["backup"] = backup.command   # ADR-0034
+COMMANDS["regen"] = regen.command     # ADR-0036
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1232,6 +1233,7 @@ def build_parser() -> argparse.ArgumentParser:
         w.add_argument("--extended", action="store_true", help="start an extended session (10 03) first")
     sr.add_argument("--value", metavar="HEX", help="write this instead of the row's reset value")
     backup.add_parser(sub)               # `backup` and `restore` (ADR-0034)
+    regen.add_parser(sub)                # ADR-0036
     for w in (wd, io, rt, sr, snd, sub.choices["restore"]):
         w.add_argument("--idle", action="store_true", help="allow the engine to be idling")
         w.add_argument("--parked", action="store_true", help="no ECU reports speed (bench): the owner says it is parked")

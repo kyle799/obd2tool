@@ -2,7 +2,7 @@
 # Every row needs `source` (the car + date, the owner + date, or a citation) and `verified` (true only if
 # read from the car or confirmed by the owner). Never a VIN, plate or location: the repo is public.
 # Tables: [vehicle], [[fact]], [[module]], [[identifier]], [[output]], [[routine]], [[security_access]],
-# [[block_field]] (ADR-0022). Findings from a car go to the local file first (docs/vehicles.md).
+# [[block_field]] (ADR-0022), [[regen]] (ADR-0036). Findings from a car go to the local file first (docs/vehicles.md).
 
 [vehicle]
 slug = "vw-jetta-tdi-2013"
@@ -36,3 +36,88 @@ about = "obd-ii with the vLinker FS"
 text = "Generic OBD-II expected; verify"
 source = "docs/vehicles.md (expectation, not read from the car)"
 verified = false
+
+# --- DPF regeneration (ADR-0036), from public sources, 2026-12-03. None of it read from this car. RT: the
+# Ross-Tech wiki, wiki.ross-tech.com/index.php/Diesel_Particle_Filter_Emergency_Regeneration (tool vendor).
+# VC: vag-coding.net/tutorials-information/vcds-fap-regeneration/ (third party). ---
+
+[[module]]
+id = "engine"
+name = "Engine (01)"
+protocol = "kwp-tp20"
+address = 0x01
+source = "RT (01 Engine); TP2.0 not read from this car"
+verified = false
+notes = "Whether this engine computer speaks KWP2000 or UDS inside TP2.0 is unconfirmed (RT gives a procedure for each)"
+
+[[block_field]]
+module = "engine"
+group = 99
+field = 2
+name = "exhaust gas temperature before the turbo"
+source = "RT; VC"
+verified = false
+
+[[block_field]]
+module = "engine"
+group = 99
+field = 3
+name = "exhaust gas temperature before the DPF"
+source = "RT; VC"
+verified = false
+
+[[block_field]]
+module = "engine"
+group = 99
+field = 4
+name = "exhaust gas temperature after the DPF"
+source = "RT; VC"
+verified = false
+
+[[block_field]]
+module = "engine"
+group = 108
+field = 2
+name = "soot mass, calculated"
+source = "RT; VC"
+verified = false
+notes = "Block 241 if 108 is empty"
+
+[[block_field]]
+module = "engine"
+group = 108
+field = 3
+name = "soot mass, measured"
+source = "RT; VC"
+verified = false
+notes = "Block 241 if 108 is empty"
+
+[[regen]]
+name = "regeneration-while-standing"
+module = "engine"
+mode = "parked"
+procedure = "KWP-type ECU: 01 Engine, Security Access 16 with the code shown, Basic Settings 04, 'Regeneration while Standing'. UDS-type ECU: Basic Settings 04, 'Service regeneration of particle filter'. Only at 30-40 g soot"
+duration = "up to 30 minutes"
+coolant_min_c = 70.0
+fuel_min_pct = 25.0
+engine_running = true
+conditions = "Park or Neutral, parking brake on, electrical loads on, hood closed; soot 30-40 g (block 108)"
+blocks = "99, 108, 241"
+source = "RT; VC"
+verified = false
+notes = "Request bytes not known (status F33, F17)"
+
+[[regen]]
+name = "regeneration-while-driving"
+module = "engine"
+mode = "driving"
+procedure = "Security Access 16 with the driving-regeneration code, Adaptation 10, channel 'Regeneration while Driving', save 1; then drive above 60 km/h at 2000-2500 rpm in 4th or 5th gear. Above 40 g soot this is the only option"
+duration = "about 10-15 minutes of driving"
+conditions = "4th or 5th gear"
+blocks = "99, 108, 241"
+drive_speed_min_kmh = 60.0
+drive_rpm_min = 2000.0
+drive_rpm_max = 2500.0
+source = "RT"
+verified = false
+notes = "Request bytes not known (status F33, F17)"

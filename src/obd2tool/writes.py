@@ -37,6 +37,20 @@ def check_parked(link: ObdLink, allow_idle: bool = False, assume_parked: bool = 
     return "0 km/h, " + ("engine off" if not any(rpm) else f"idling at {max(rpm):.0f} rpm")
 
 
+def check_regen_vehicle(link: ObdLink, mode: str, assume_parked: bool = False) -> str:
+    """The vehicle check for `regen` (ADR-0036), and the one exception to "nothing changes while the vehicle
+    moves": a profile row with `mode = "driving"` may start its regeneration at speed. Every other change,
+    a parked regeneration included, goes through `check_parked` (here with the engine allowed to idle,
+    which a parked regeneration needs). Returns what was found, for the screen and the log."""
+    if mode != "driving":
+        return check_parked(link, allow_idle=True, assume_parked=assume_parked)
+    speed = [d[0] for d in obd._positive(link.query(0x01, b"\x0d"), 0x01, b"\x0d").values() if d]
+    rpm = [int.from_bytes(d[:2], "big") / 4 for d in obd._positive(link.query(0x01, b"\x0c"), 0x01, b"\x0c").values()
+           if len(d) >= 2]
+    shown = (f"{max(speed)} km/h" if speed else "speed not reported") + (f", {max(rpm):.0f} rpm" if rpm else "")
+    return shown + ("; a driving regeneration may start while moving (ADR-0036)" if any(speed) else "")
+
+
 # --- clear codes: what is there now (shown and saved first), then the clear, then what is left ---
 
 def obd_codes(link: ObdLink) -> dict:

@@ -4,7 +4,7 @@ Each operation that is not a plain read, on its own: its class and gate (ADR-000
 restricted and what applies. A restriction covers only the operation named; it does not stop work on the
 general-purpose code under it. Changing an entry needs the owner's OK. Built so far: RO-1 (clear codes,
 ADR-0012), the UDS part of RO-4 (`write-did`, ADR-0014) and the UDS part of RO-2 (`io-control`, `routine`,
-ADR-0015) and the UDS part of RO-13 (`service-reset`, ADR-0030). Updated 2026-12-03.
+ADR-0015) and the UDS part of RO-13 (`service-reset`, ADR-0030), and RO-14 (`regen`, ADR-0036). Updated 2026-12-03.
 
 The table says what the tool's own commands do and the constraints they keep. The owner can also send any
 of these operations by hand with `send` under the `raw` approval (ADR-0031): stopped vehicle, shown and
@@ -13,7 +13,7 @@ logged, no other gate, programming included.
 "Can be authorized" means: for W1, once its capability ADR is accepted and the owner has approved that
 capability on that vehicle for the session (ADR-0011); for W2, once its capability ADR, a hashed plan and a
 confirmed run are all given (ADR-0007 section 3, ADR-0009). Every run saves what it changes first and never
-happens while the vehicle moves.
+happens while the vehicle moves, with one exception: RO-14's driving regeneration (ADR-0036).
 
 Gates: **Auth** explicit authorization (the owner's approval).
 
@@ -34,4 +34,5 @@ Gates: **Auth** explicit authorization (the owner's approval).
 | RO-11 | Adapter configuration writes (ELM327 EEPROM, programmable parameters, baud rate) | W1 | Auth | Can leave the adapter unusable or behaving differently | The tool's own commands send only listed adapter commands. By hand: `send --at` under the `raw` approval (ADR-0032) |
 | RO-12 | Initializing a replacement module's mileage or hours | W1 | Auth | It is a distance or hours record | The tool lists what each module reports, and any conflicts, first |
 | RO-13 | Resetting a service counter (oil change, inspection interval) | W1 | Auth | Changes a maintenance reminder | Built for UDS: `service-reset` does what the counter's profile row says (ADR-0030) |
+| RO-14 | Starting a DPF regeneration (parked, or while driving) | W1 | Auth | The engine computer burns off the filter's soot: the exhaust and filter get very hot, for up to half an hour per the sources | `regen` sends only the start and stop requests of the vehicle's `[[regen]]` row, under the capability that covers them; conditions checked from live readings (`--force` overrides); readings live, Ctrl-C sends the stop. Parked rows: vehicle stopped, engine idling. **The only change allowed while moving:** a row with `mode = "driving"` (ADR-0036). Outdoors, away from anything that burns. No start request is known for any car yet (status F33) |
 

@@ -19,7 +19,8 @@ and docs/roadmap.md.
   that might write) or changing what one of the tool's own commands sends is a new ADR with the owner's OK;
   each list change updates the tests. The tool's own programming runner, if built, uses a hashed plan
   (ADR-0007, ADR-0009); by hand the owner flashes with `send`. Nothing writes or runs active tests while the
-  vehicle is moving.
+  vehicle is moving, with one exception: `regen` may start a regeneration the vehicle's profile marks as a
+  driving one (`mode = "driving"`, ADR-0036, `writes.check_regen_vehicle`).
 - **Don't invent facts about the vehicles.** Read them from the car or a cited source, mark them verified or
   unverified in docs/vehicles.md, or ask the owner. Synthetic fixtures say so in their `source`.
 - **The repo is public.** No VINs, logs, location, the owner's email, home hostnames or credentials in

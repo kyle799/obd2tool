@@ -2,7 +2,7 @@
 # Every row needs `source` (the car + date, the owner + date, or a citation) and `verified` (true only if
 # read from the car or confirmed by the owner). Never a VIN, plate or location: the repo is public.
 # Tables: [vehicle], [[fact]], [[module]], [[identifier]], [[output]], [[routine]], [[security_access]],
-# [[block_field]] (ADR-0022). Findings from a car go to the local file first (docs/vehicles.md).
+# [[block_field]] (ADR-0022), [[regen]] (ADR-0036). Findings from a car go to the local file first (docs/vehicles.md).
 
 [vehicle]
 slug = "ram-2500-2022"
@@ -232,3 +232,37 @@ name = "DPF outlet pressure"
 meaning = "DPF outlet pressure"
 source = "ScanGauge X-Gauge list, 2013-2019 Ram 6.7 Cummins"
 verified = false
+
+# --- DPF regeneration (ADR-0036), from public sources, 2026-12-03. None of it read from this truck. ---
+
+[[fact]]
+about = "dpf: forced stationary desoot"
+text = "The dealer tool can run a 'forced stationary desoot'. If P1451 sets during the desoot, the engine leaves regeneration"
+source = "Stellantis TSB (manufacturer), static.nhtsa.gov/odi/tsbs/2025/MC-11025642-0001.pdf"
+verified = false
+
+[[fact]]
+about = "dpf: regeneration while driving"
+text = "None found for a pickup. A manual regeneration from the cluster menu is documented for the 2019 3500 and the 4500/5500 chassis cab"
+source = "Stellantis TSB (manufacturer), static.nhtsa.gov/odi/tsbs/2020/MC-10175533-9999.pdf"
+verified = false
+
+[[fact]]
+about = "dpf: pid 8b"
+text = "Standard PID 8B (aftertreatment status, with the regeneration status) was seen answering on a 2019 truck"
+source = "hdrams.com forum post (forum), hdrams.com/forum/goto/post?id=315450"
+verified = false
+
+[[regen]]
+name = "forced-stationary-desoot"
+module = "engine"
+mode = "parked"
+procedure = "The dealer tool's 'forced stationary desoot' (manufacturer). Owners report doing it on a 2022 6.7 with AlfaOBD: Active Diagnostics, 'Particulate filter regeneration', through a gateway bypass cable; the idle rises (reports of the rpm disagree). If P1451 sets during the desoot, the engine leaves regeneration"
+duration = "about 20-25 minutes (owner reports, forum)"
+coolant_min_c = 60.0
+engine_running = true
+conditions = "0 mph, accelerator 0 %, PTO and idle-up off, idling at least 2 minutes (manufacturer, for 2010-2012 6.7 trucks)"
+pids = "8B, 7C, 78, 7A, 7B"
+source = "Stellantis TSB MC-11025642-0001 (manufacturer, static.nhtsa.gov/odi/tsbs/2025/MC-11025642-0001.pdf); ramforum.com thread 213559 (forum: AlfaOBD on a 2022 6.7, duration); conditions: Stellantis TSB MC-10217426-9999 for 2010-2012 6.7 trucks (manufacturer, static.nhtsa.gov/odi/tsbs/2015/MC-10217426-9999.pdf)"
+verified = false
+notes = "The start request is not known (status F33): capture AlfaOBD doing it. The gateway drops non-read requests at the OBD port: the bypass cable is needed for the start, not for the readings"

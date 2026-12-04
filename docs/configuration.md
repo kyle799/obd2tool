@@ -77,6 +77,12 @@
 | `send --tx ID [--rx ID] \| --tp20 ADDR [--uds] \| --obd  HEX... [--timeout-ms N] [--idle] [--parked] [--hours H]` | rx: tx + 8; engine off; approval 2 h | Send the requests typed, in order (ADR-0031). Each is printed with its name and read/CHANGE/PROGRAMMING first. All reads: sent at once. Any change: parked check, the `raw` approval, a run log (`runs/*-raw.jsonl`); a UDS 2E reads the old value first and prints an undo. `--obd`: the first byte is the service |
 | `send --at CMD...` | - | ELM327 adapter commands, `AT` optional (ADR-0032). Session settings and queries go at once; anything else needs the `raw` approval and is logged. ELM327 link only |
 | `service-reset ... --value HEX` | the row's reset value | Write this value instead (ADR-0031) |
+| `regen --vehicle NAME [ROW]` | the profile's only `[[regen]]` row; with several, they are listed | DPF regeneration (ADR-0036): the row's procedure and source, the readings (speed, rpm, coolant, fuel level, the row's `pids` and `blocks`) and its conditions (`ok`, `FAIL`, `?` for not reported). No `start` in the row: says how to find it, sends nothing. A `start`: each request shown, the approval of the capability that covers the start and stop requests (`active-test` for UDS 31 routines, else `raw`), a run log (`runs/*-CAPABILITY.jsonl`), the start, readings live (each round logged) until Ctrl-C or `--count`, then the `stop` requests. Parked rows: the parked check with the engine allowed to idle; driving rows may start while the vehicle moves. The profile `sim-practice` only with `--sim` |
+| `regen --watch` | off | No start request: keep refreshing the readings until Ctrl-C |
+| `regen --count N`, `--interval S` | 0 (until Ctrl-C); 2 s | Rounds of readings and the pause between them |
+| `regen --dry-run` | off | Show the requests, the approval it would ask, the vehicle check and the conditions; send nothing, ask nothing |
+| `regen --force` | off | Start although a condition fails or is not reported. It does not override the moving check of a parked row |
+| `regen --parked`, `--hours H` | off; 2 h | As for `write-did` (no `--idle`: idling is allowed) |
 | `profile add-module/name-field/name-did --verified` | off (`verified = false`) | Read from the car or confirmed by the owner |
 | `profile add-module/name-field/name-did --source TEXT` | with `--verified`: `the car, <today's date>`; otherwise required | Where the finding comes from. These three commands write only `$OBD2TOOL_DATA_DIR/vehicles/NAME.toml` (created if needed), never the packaged profiles; a row with the same key replaces the local one. Exit 2, nothing written, if the result would not be valid |
 | `did/write-did/io-control/routine --vehicle NAME` | off | Print what the profile says the identifier, output or routine is; what is sent is unchanged. An unknown NAME, or a local findings file that is not valid, exits 2 before the adapter is opened |
@@ -95,6 +101,28 @@
 | `bus decode FILE --defs NAME\|FILE [--all]` | the last value of each signal | Offline: signal values from a definitions file (a packaged name, or a path to a `.toml`) |
 | `bus start-check FILE --defs NAME\|FILE` | - | Offline: the start conditions against the last values in the capture. Exit 0 only if every one holds; 1 otherwise, also when a signal is missing or no condition is defined |
 | `bus defs [NAME]`, `bus check` | - | Offline: list or show the packaged definitions (every row with its source); validate them all (exit 1 if one is bad) |
+
+## Vehicle profile keys: `[[regen]]` (ADR-0036)
+
+In `src/obd2tool/data/vehicles/NAME.toml` or the local findings file. Every row also has `source` and
+`verified`. `profile check` refuses a row that breaks a rule below.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `name` | required | Unique in the profile; what `regen ... ROW` takes |
+| `module` | required | A `[[module]]` id of the profile (UDS request id, or a TP2.0 address) |
+| `mode` | required | `parked` (vehicle stopped, engine may idle) or `driving` (may start while moving) |
+| `procedure` | required | The documented steps, as the source gives them; printed |
+| `protocol` | `uds`; `kwp` on a TP2.0 module | On a TP2.0 module, `uds` means UDS inside TP2.0 (always under `raw`) |
+| `start`, `stop` | none | Requests as hex, several separated by spaces, sent in order, e.g. `"1003 3101ABCD"`. `stop` only with `start` |
+| `duration` | none | Printed |
+| `coolant_min_c`, `fuel_min_pct` | none | Conditions checked from PIDs 05 and 2F (float, e.g. `60.0`) |
+| `engine_running` | false | Condition: rpm above 0 (PID 0C) |
+| `conditions` | none | Conditions the tool can't check (gear, parking brake, hood); printed |
+| `pids` | none | Service 01 PIDs to show, hex, comma-separated, e.g. `"8B, 7C, 78"` |
+| `blocks` | none | Measuring block groups to show, decimal, comma-separated (TP2.0 modules only); field names from `[[block_field]]` |
+| `drive_speed_min_kmh`, `drive_rpm_min`, `drive_rpm_max` | none | Driving rows only: targets shown live as `IN BAND` or `not now` |
+| `notes` | none | Printed |
 
 ## Makefile variables
 

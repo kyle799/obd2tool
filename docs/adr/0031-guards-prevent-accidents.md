@@ -1,5 +1,5 @@
 # ADR-0031: The guards prevent accidents, they do not limit the owner: `send` and the `raw` approval
-Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03); amended by ADR-0032 (adapter commands)
+Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03); amended by ADR-0032 (adapter commands) and ADR-0036 (a driving regeneration may start while moving)
 
 ## Context
 Until now a change could only be one of the exact requests a registered capability lists (ADR-0011):

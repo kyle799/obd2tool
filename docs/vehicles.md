@@ -24,6 +24,22 @@ Moving findings into the repo is done by hand: copy the rows from the local file
 | 2013 VW Jetta TDI | Diesel (owner) | Engine code, protocol per module: unverified | Generic OBD-II expected; verify |
 | 2022 Ram 2500 | 6.7 L Cummins diesel; has a security gateway; the owner plans to buy a gateway bypass cable (owner, 2026-12-02) | Protocol and ECUs answering: unverified. From public sources, unverified on the truck (see the profile `ram-2500-2022` for each source): the gateway passes reads and silently blocks anything that asks a module to act; it sits behind the instrument cluster; module request ids 7E0, 742, 744, 747, 753, 761 with body modules answering on request id - 0x280 | Generic OBD-II reads expected; module reads expected to pass the gateway; clears, tests and writes need the bypass cable or an authorized unlock |
 
+## DPF regeneration (2026-12-03, public sources, all unverified on the owner's vehicles)
+
+In the profiles as `[[regen]]` rows (ADR-0036); `regen --vehicle NAME` shows them with the readings.
+
+| Vehicle | Fact | Source (rating) |
+|---|---|---|
+| 2022 Ram 2500 | Parked regeneration request: not known. The dealer tool runs a "forced stationary desoot"; if P1451 sets during it, the engine leaves regeneration | Stellantis TSB, static.nhtsa.gov/odi/tsbs/2025/MC-11025642-0001.pdf (manufacturer) |
+| 2022 Ram 2500 | Owners report doing it on a 2022 6.7 with AlfaOBD: Active Diagnostics, "Particulate filter regeneration", through a gateway bypass cable; about 20-25 minutes; the idle rises (reports of the rpm disagree) | ramforum.com/threads/successfully-did-a-dpf-regen-on-2022-with-6-7-diesel-wahoo.213559/ (forum) |
+| 2022 Ram 2500 | Readings: standard PIDs 8B (aftertreatment status, with the regeneration status), 7C (DPF temperatures), 78 (exhaust gas temperatures bank 1), 7A/7B (DPF pressures). 8B was seen answering on a 2019 truck | SAE J1979 PIDs (already in `data/sae_j1979_service01.toml`); hdrams.com/forum/goto/post?id=315450 (forum) |
+| 2022 Ram 2500 | Preconditions: coolant over 60 °C (140 °F), 0 mph, accelerator 0 %, PTO and idle-up off, idling at least 2 minutes. Published for 2010-2012 6.7 trucks | static.nhtsa.gov/odi/tsbs/2015/MC-10217426-9999.pdf (manufacturer) |
+| 2022 Ram 2500 | Regeneration while driving on a pickup: none found. A cluster-menu manual regeneration exists on the 2019 3500 and the 4500/5500 chassis cab | static.nhtsa.gov/odi/tsbs/2020/MC-10175533-9999.pdf (manufacturer) |
+| 2013 VW Jetta TDI | Engine module at address 01 (TP2.0); KWP2000 or UDS: unconfirmed. Engine code unconfirmed | Ross-Tech wiki (tool vendor) |
+| 2013 VW Jetta TDI | "Regeneration while Standing": engine idling, coolant above 70 °C, fuel at least 1/4, Park/Neutral, parking brake on, electrical loads on, hood closed; only at 30-40 g soot; up to 30 minutes. KWP-type ECU: 01 Engine, Security Access 16 with the code shown, Basic Settings 04, "Regeneration while Standing". UDS-type: Basic Settings 04, "Service regeneration of particle filter". Request bytes: not known | wiki.ross-tech.com/index.php/Diesel_Particle_Filter_Emergency_Regeneration (tool vendor) |
+| 2013 VW Jetta TDI | "Regeneration while Driving": Security Access 16 with the driving-regeneration code, Adaptation 10, channel "Regeneration while Driving", save 1; then drive above 60 km/h at 2000-2500 rpm in 4th or 5th gear for about 10-15 minutes; above 40 g soot this is the only option. Request bytes: not known | Same page (tool vendor) |
+| 2013 VW Jetta TDI | Measuring block 099: field 2 exhaust temperature before the turbo, 3 before the DPF, 4 after the DPF. Block 108: fields 2 and 3 soot mass calculated and measured (block 241 if 108 is empty) | Ross-Tech wiki (tool vendor); vag-coding.net/tutorials-information/vcds-fap-regeneration/ (third party) |
+
 ## Readings log
 
 | Date | Vehicle | Protocol (`info`) | ECUs answering | Notes |

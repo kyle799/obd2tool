@@ -40,12 +40,23 @@ SCHEMA: dict[str, tuple[dict[str, type], dict[str, type]]] = {
     "service_interval": ({"module": str, "did": int, "name": str},
                          {"unit": str, "scale": float, "offset": float, "reset_write": str, "reset_routine": int,
                           "notes": str}),
+    # ADR-0036: a DPF regeneration procedure. `start`/`stop`: the requests, hex, several separated by spaces
+    # ("1003 3101ABCD"), sent in order; none when not known. Conditions are checked from live readings
+    # before the start; `drive_*` are the targets shown while a driving regeneration runs.
+    "regen": ({"module": str, "name": str, "mode": str, "procedure": str},
+              {"protocol": str, "start": str, "stop": str, "duration": str, "coolant_min_c": float,
+               "fuel_min_pct": float, "engine_running": bool, "conditions": str, "pids": str, "blocks": str,
+               "drive_speed_min_kmh": float, "drive_rpm_min": float, "drive_rpm_max": float, "notes": str}),
 }
+REGEN_MODES = ("parked", "driving")
+REQUESTS = re.compile(r"([0-9A-Fa-f]{2})+( +([0-9A-Fa-f]{2})+)*")
+PID_LIST = re.compile(r"[0-9A-Fa-f]{2}( *, *[0-9A-Fa-f]{2})*")
+GROUP_LIST = re.compile(r"\d{1,3}( *, *\d{1,3})*")
 LISTS = tuple(t for t in SCHEMA if t != "vehicle")
 # What makes two rows of a table the same row: a local row with the same key replaces the packaged one.
 KEYS = {"fact": ("about",), "module": ("id",), "identifier": ("module", "did"), "output": ("module", "did"),
         "routine": ("module", "rid"), "security_access": ("module",), "block_field": ("module", "group", "field"),
-        "service_interval": ("module", "did")}
+        "service_interval": ("module", "did"), "regen": ("name",)}
 HEX_WIDTH = {"did": 4, "rid": 4, "tx": 3, "rx": 3, "address": 2, "reset_routine": 4}   # written as hex; other numbers as decimal
 
 
@@ -191,8 +202,57 @@ class ServiceInterval:
         return "reset: not known"
 
 
+@dataclass(frozen=True)
+class Regen:
+    """A DPF regeneration procedure on one module, parked or while driving, and its start request if that
+    is known (ADR-0036)."""
+
+    module: str
+    name: str
+    mode: str                    # "parked" or "driving"
+    procedure: str
+    source: str
+    verified: bool
+    protocol: str = ""           # "uds", or for a kwp-tp20 module "kwp" (default) or "uds" (inside TP2.0)
+    start: str = ""
+    stop: str = ""
+    duration: str = ""
+    coolant_min_c: float | None = None
+    fuel_min_pct: float | None = None
+    engine_running: bool = False
+    conditions: str = ""
+    pids: str = ""
+    blocks: str = ""
+    drive_speed_min_kmh: float | None = None
+    drive_rpm_min: float | None = None
+    drive_rpm_max: float | None = None
+    notes: str = ""
+    origin: str = "repo"
+
+    @staticmethod
+    def _requests(text: str) -> list[bytes]:
+        return [bytes.fromhex(t) for t in text.split()]
+
+    def start_requests(self) -> list[bytes]:
+        return self._requests(self.start)
+
+    def stop_requests(self) -> list[bytes]:
+        return self._requests(self.stop)
+
+    def pid_list(self) -> list[int]:
+        return [int(x, 16) for x in self.pids.split(",") if x.strip()]
+
+    def block_list(self) -> list[int]:
+        return [int(x) for x in self.blocks.split(",") if x.strip()]
+
+    def summary(self) -> str:
+        return (f"{self.name}: {self.mode}, module {self.module}, "
+                + ("start request known" if self.start else "start request NOT KNOWN"))
+
+
 ROWS = {"fact": Fact, "module": Module, "identifier": Identifier, "output": Output, "routine": Routine,
-        "security_access": SecurityAccess, "block_field": BlockField, "service_interval": ServiceInterval}
+        "security_access": SecurityAccess, "block_field": BlockField, "service_interval": ServiceInterval,
+        "regen": Regen}
 
 
 def _provenance(row) -> str:
@@ -217,12 +277,13 @@ class Profile:
     security_access: tuple[SecurityAccess, ...] = ()
     block_fields: tuple[BlockField, ...] = ()
     service_intervals: tuple[ServiceInterval, ...] = ()
+    regens: tuple[Regen, ...] = ()
     local_file: str = ""         # the local findings file that was laid over it, if there is one
 
     @property
     def local_rows(self) -> int:
         tables = (self.facts, self.modules, self.identifiers, self.outputs, self.routines, self.security_access,
-                  self.block_fields, self.service_intervals)
+                  self.block_fields, self.service_intervals, self.regens)
         return sum(r.origin == "local" for rows in tables for r in rows)
 
     def tp20_module(self, address: int) -> Module | None:
@@ -258,6 +319,9 @@ class Profile:
 
     def service_interval(self, name: str) -> ServiceInterval | None:
         return next((r for r in self.service_intervals if r.name == name), None)
+
+    def regen(self, name: str) -> Regen | None:
+        return next((r for r in self.regens if r.name == name), None)
 
     def security(self, module: str | int) -> SecurityAccess | None:
         """The security access entry for a module, only if the owner has OKed it."""
@@ -296,6 +360,7 @@ class Profile:
              + (f", {r.unit_note}" if r.unit_note else "")),
             ("Service intervals", self.service_intervals, lambda r: f"{r.module} {r.did:04X} {r.name}"
              + (f" [{r.unit}]" if r.unit else "") + f", {r.reset_text()}"),
+            ("Regeneration", self.regens, lambda r: r.summary()),
         ]
         for title, rows, text in sections:
             lines.append(f"{title}:" + ("" if rows else " (none)"))
@@ -386,7 +451,7 @@ def validate(doc: dict, slug: str | None = None, base: dict | None = None) -> li
             errors.append(f"{where}: a kwp-tp20 module has `address` (and no tx/rx)")
         elif m["protocol"] != "kwp-tp20" and ("tx" not in m or "address" in m):
             errors.append(f"{where}: a {m['protocol']} module has `tx` (and optionally `rx`), no `address`")
-    for table in ("identifier", "output", "routine", "security_access", "block_field", "service_interval"):
+    for table in ("identifier", "output", "routine", "security_access", "block_field", "service_interval", "regen"):
         number = {"identifier": "did", "output": "did", "routine": "rid", "service_interval": "did"}.get(table)
         seen: set[tuple] = set()
         names: set[str] = set()
@@ -412,6 +477,8 @@ def validate(doc: dict, slug: str | None = None, base: dict | None = None) -> li
                     errors.append(f"{where}: `reset_write` is the bytes to write, as hex (e.g. \"64\")")
                 if row.get("reset_routine", 0) > 0xFFFF:
                     errors.append(f"{where}: `reset_routine` is more than FFFF")
+            if table == "regen":
+                _check_regen(where, row, modules.get(row["module"]), names, errors)
             if table == "block_field" and not 1 <= row["group"] <= 255:
                 errors.append(f"{where}: `group` must be 1 to 255")
             if table == "block_field" and row["field"] < 1:
@@ -423,6 +490,38 @@ def validate(doc: dict, slug: str | None = None, base: dict | None = None) -> li
             if "owner_ok" in row and not DATE.fullmatch(row["owner_ok"]):
                 errors.append(f"{where}: `owner_ok` must be a date, YYYY-MM-DD")
     return errors
+
+
+def _check_regen(where: str, row: dict, module: dict | None, names: set[str], errors: list[str]) -> None:
+    """The rules of a [[regen]] row (ADR-0036), besides the key and type checks every row gets."""
+    if row["name"] in names:
+        errors.append(f"{where}: duplicate regeneration name {row['name']!r}")
+    names.add(row["name"])
+    if row["mode"] not in REGEN_MODES:
+        errors.append(f"{where}: `mode` must be one of {', '.join(REGEN_MODES)}")
+    tp20 = bool(module) and module.get("protocol") == "kwp-tp20"
+    if "protocol" in row and row["protocol"] not in (("kwp", "uds") if tp20 else ("uds",)):
+        errors.append(f"{where}: `protocol` must be " + ("kwp or uds (inside TP2.0)" if tp20 else
+                                                          "uds (the module is reached by its request id)"))
+    for key in ("start", "stop"):
+        if key in row and not REQUESTS.fullmatch(row[key].strip()):
+            errors.append(f"{where}: `{key}` is one or more requests as hex, separated by spaces (e.g. \"1003 3101ABCD\")")
+    if "stop" in row and "start" not in row:
+        errors.append(f"{where}: a `stop` request without a `start` request")
+    if "pids" in row and not PID_LIST.fullmatch(row["pids"].strip()):
+        errors.append(f"{where}: `pids` is service 01 PIDs as hex, separated by commas (e.g. \"8B, 7C\")")
+    if "blocks" in row:
+        if not GROUP_LIST.fullmatch(row["blocks"].strip()) or not all(
+                1 <= int(g) <= 255 for g in row["blocks"].split(",")):
+            errors.append(f"{where}: `blocks` is measuring block groups 1 to 255, decimal, separated by commas")
+        elif module and not tp20:
+            errors.append(f"{where}: `blocks` needs a kwp-tp20 module (measuring blocks are read over TP2.0)")
+    if row["mode"] != "driving" and any(k.startswith("drive_") for k in row):
+        errors.append(f"{where}: `drive_*` targets are for a driving regeneration (mode = \"driving\")")
+    if not 0 <= row.get("fuel_min_pct", 0) <= 100:
+        errors.append(f"{where}: `fuel_min_pct` must be 0 to 100")
+    if row.get("drive_rpm_min", 0) > row.get("drive_rpm_max", float("inf")):
+        errors.append(f"{where}: `drive_rpm_min` is above `drive_rpm_max`")
 
 
 def _key(table: str, row: dict) -> tuple:
@@ -470,7 +569,7 @@ def parse(text: str, slug: str | None = None, local: str | None = None, local_fi
             for t, pairs in _overlay(doc, local_doc).items()}
     return Profile(**doc["vehicle"], facts=rows["fact"], modules=rows["module"], identifiers=rows["identifier"],
                    outputs=rows["output"], routines=rows["routine"], security_access=rows["security_access"],
-                   block_fields=rows["block_field"], service_intervals=rows["service_interval"],
+                   block_fields=rows["block_field"], service_intervals=rows["service_interval"], regens=rows["regen"],
                    local_file=local_file if local is not None else "")
 
 

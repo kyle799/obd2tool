@@ -15,7 +15,8 @@ is typed at a terminal, or told to an agent, which records it with the owner's w
 F180-F19F; ADR-0014) and `active-test` (UDS 2F, and 31 outside E200-E2FF and FF00-FFFF; ADR-0015).
 `raw` (ADR-0031): any non-empty OBD, UDS or KWP2000 request the owner types with `send`, programming
 included, and ELM327 adapter commands with `send --at` (ADR-0032); each request is printed with its name and "read"/"CHANGE"/"PROGRAMMING" first, the vehicle must be
-stopped, and every request and answer is logged. The guards are there to prevent accidents, not to limit
+stopped, and every request and answer is logged. `regen` (ADR-0036) sends the start and stop requests of
+a vehicle profile's `[[regen]]` row under the capability whose list covers them (`raw` when none does). The guards are there to prevent accidents, not to limit
 the owner. A hashed plan (`plan.py`, ADR-0009, proposed) is for a programming runner, which is not built. Each
 restricted operation, with its reason: [restricted-operations.md](restricted-operations.md).
 How modules are reached, including the Ram gateway bypass cable: [access-methods.md](access-methods.md).
@@ -25,7 +26,9 @@ A connection method never widens what may be sent.
 
 - No change without a registered capability (an ADR) and the owner's session approval; the change is
   printed first, the old state saved, the run logged. Engine off unless the operation allows idle.
-- Nothing active while the vehicle moves.
+- Nothing active while the vehicle moves, with one exception (ADR-0036): `regen` may start a regeneration
+  whose profile row has `mode = "driving"` (`writes.check_regen_vehicle`), after the owner's approval.
+  A parked regeneration and every other change are refused while the vehicle reports speed.
 
 ## Privacy
 
@@ -73,6 +76,10 @@ interface.
   quoted words. The quote in the run log is the record.
 - If the link drops while `io-control` holds an output, return-control can't be sent; the module's session
   timeout is then what releases it (unverified per module).
+- A `[[regen]]` row's start request is sent as written; a driving row's is sent at speed. Rows start
+  unverified and the command says so; `--dry-run` shows the plan. Today no row has a start request.
+- During a regeneration the exhaust and the filter run very hot: outdoors only, away from anything that
+  burns (docs/operations.md).
 - `write-did` doesn't know what an identifier means: it can't tell a harmless option from one on the Never
   list. That check is the owner's and the vehicle profile's.
 

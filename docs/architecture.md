@@ -7,7 +7,8 @@
 | CLI | `cli.py` | Commands, output, the log file |
 | Decoding | `obd.py`, `pids.py`, `data/*.toml` | SAE J1979 services and scaling; nothing about adapters |
 | Guard | `safety.py` | Which reads and adapter commands may be sent (ADR-0002), and which requests each write capability may send under a grant (ADR-0011) |
-| Approval and changes | `approvals.py`, `writes.py` | The owner's session approvals; parked check, save, change, read back, run log |
+| Approval and changes | `approvals.py`, `writes.py` | The owner's session approvals; parked check, save, change, read back, run log. `writes.check_regen_vehicle`: the one exception to the moving rule, a driving regeneration (ADR-0036) |
+| Procedures from the profile | `regen.py` | DPF regeneration as a profile's `[[regen]]` row says: readings, conditions, start and stop under the covering capability (ADR-0036) |
 | Link | `link.py`, `elm327.py`, `canlink.py`, `isotp.py` | How a request becomes frames and frames become one message per ECU. Two links: the ELM327 adapter, and a raw CAN bus with the tool's own ISO-TP (ADR-0028) |
 | CAN bus | `canbus.py` | Frames to and from SocketCAN or the simulated bus; nothing about what they mean |
 | Bus traffic | `buscap.py`, `busmsg.py`, `data/bus/*.toml` | Captures of normal traffic, and what messages, commands and start conditions mean (ADR-0029). Receives and decodes; never sends |

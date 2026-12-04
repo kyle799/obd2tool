@@ -196,7 +196,7 @@ def test_describe_says_what_is_known_and_what_is_not():
 # --- the shipped profiles ---
 
 def test_shipped_profiles_all_validate():
-    assert len(profiles.names()) == 5
+    assert len(profiles.names()) == 6          # five vehicles and the made-up practice car (ADR-0036)
     assert profiles.check_all() == {name: [] for name in profiles.names()}
     for name in profiles.names():
         p = profiles.load(name)
@@ -212,19 +212,21 @@ def test_shipped_profiles_hold_no_vin_like_strings():
 
 def test_starter_profiles_hold_only_what_docs_vehicles_md_states():
     """Car findings go to the local file first (ADR-0022): nothing in a packaged profile is verified beyond
-    the owner's statements. Only the Ram has module, identifier and output rows, all from cited public
-    sources and unverified."""
+    the owner's statements. Only the Ram and the Jetta (and the made-up practice car) have module rows, all
+    from cited public sources and unverified."""
     for name in profiles.names():
         p = profiles.load(name)
         assert (p.routines, p.security_access) == ((), ())
-        assert not any(row.verified for row in (*p.modules, *p.identifiers, *p.outputs))
-        if name != "ram-2500-2022":
-            assert (p.modules, p.identifiers, p.outputs) == ((), (), ())
+        assert not any(row.verified for row in (*p.modules, *p.identifiers, *p.outputs, *p.block_fields, *p.regens))
+        if name not in ("ram-2500-2022", "vw-jetta-tdi-2013", "sim-practice"):
+            assert (p.modules, p.identifiers, p.outputs, p.regens) == ((), (), (), ())
     ram = profiles.load("ram-2500-2022")
     assert ram.module(0x742).rx == 0x4C2
     assert all("opendbc" in m.source or "JLS" in m.source for m in ram.modules)
     assert all(o.module == "bcm" and o.safe_state for o in ram.outputs)
-    assert all(profiles.load(n).block_fields == () for n in profiles.names())
+    assert all(profiles.load(n).block_fields == () for n in profiles.names() if n != "vw-jetta-tdi-2013")
+    jetta = profiles.load("vw-jetta-tdi-2013")             # the DPF readings, from the Ross-Tech wiki (ADR-0036)
+    assert [m.address for m in jetta.modules] == [0x01] and all("RT" in f.source for f in jetta.block_fields)
     q7 = profiles.load("audi-q7-2009")
     assert {f.about: f.verified for f in q7.facts}["immobilizer"] is True
     assert {f.about: f.verified for f in q7.facts}["protocol"] is False
@@ -241,14 +243,14 @@ def test_unknown_profile_name():
 def test_profile_list_show_check(capsys):
     assert cli.main(["profile", "list"]) == 0
     out = capsys.readouterr().out
-    assert "audi-q7-2009" in out and "2022 Ram 2500" in out and len(out.splitlines()) == 5
+    assert "audi-q7-2009" in out and "2022 Ram 2500" in out and len(out.splitlines()) == 6
     assert cli.main(["profile", "show", "ram-2500-2022"]) == 0
     out = capsys.readouterr().out
     assert "6.7 L Cummins diesel  (verified; source: the owner, 2026-12-02" in out
     assert "UNVERIFIED" in out and "Instrument cluster" in out and "Security access: (none)" in out
     assert cli.main(["profile", "show", "nope"]) == 2 and "No vehicle profile" in capsys.readouterr().err
     assert cli.main(["profile", "check"]) == 0
-    assert capsys.readouterr().out.count(": ok") == 5
+    assert capsys.readouterr().out.count(": ok") == 6
 
 
 def test_profile_check_fails_on_a_bad_file(capsys, tmp_path):
