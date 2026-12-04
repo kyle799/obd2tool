@@ -211,16 +211,19 @@ def test_shipped_profiles_hold_no_vin_like_strings():
 
 
 def test_starter_profiles_hold_only_what_docs_vehicles_md_states():
-    """Nothing was read from a car yet: nothing in a profile is verified beyond the owner's statements, and
-    only the Ram has module rows, all from cited public sources and unverified."""
+    """Car findings go to the local file first (ADR-0022): nothing in a packaged profile is verified beyond
+    the owner's statements. Only the Ram has module, identifier and output rows, all from cited public
+    sources and unverified."""
     for name in profiles.names():
         p = profiles.load(name)
-        assert (p.outputs, p.routines, p.security_access) == ((), (), ())
-        assert not any(row.verified for row in (*p.modules, *p.identifiers))
+        assert (p.routines, p.security_access) == ((), ())
+        assert not any(row.verified for row in (*p.modules, *p.identifiers, *p.outputs))
         if name != "ram-2500-2022":
-            assert (p.modules, p.identifiers) == ((), ())
+            assert (p.modules, p.identifiers, p.outputs) == ((), (), ())
     ram = profiles.load("ram-2500-2022")
-    assert ram.module(0x742).rx == 0x4C2 and all("opendbc" in m.source for m in ram.modules)
+    assert ram.module(0x742).rx == 0x4C2
+    assert all("opendbc" in m.source or "JLS" in m.source for m in ram.modules)
+    assert all(o.module == "bcm" and o.safe_state for o in ram.outputs)
     assert all(profiles.load(n).block_fields == () for n in profiles.names())
     q7 = profiles.load("audi-q7-2009")
     assert {f.about: f.verified for f in q7.facts}["immobilizer"] is True

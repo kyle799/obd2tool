@@ -129,3 +129,106 @@ name = "part number"
 meaning = "The module's part number, as openpilot reads it from Chrysler/Ram modules"
 source = "commaai/opendbc (MIT), opendbc/car/chrysler/values.py"
 verified = false
+
+# --- From public sources on the Jeep Wrangler JL, a close Stellantis relative, 2026-12-03. Addresses and
+# requests are the JL's; none of it read from this truck. JLS: the "UDS Modules" tab of the community JL
+# spreadsheet (docs.google.com/spreadsheets/d/16ypMADKinBBnH1pOY4-gMmVRjeR85fYplpV12aCHJC4). JLR:
+# github.com/rstellhorn/jeep-jl-powernet-scripts (no license: facts read, nothing copied). ---
+
+[[module]]
+id = "bcm"
+name = "Body control module (BCM)"
+protocol = "uds"
+tx = 0x620
+rx = 0x504
+source = "JLS and JLR (Jeep JL: BCM at 620/504 on CAN-C)"
+verified = false
+notes = "Outside the 740-76F range scanned 2026-12-03; try `did --tx 620 --rx 504 F132`"
+
+[[module]]
+id = "drivetrain"
+name = "Drivetrain control module (transfer case)"
+protocol = "uds"
+tx = 0x74B
+rx = 0x4CB
+source = "JLS (Jeep JL: 'Drive Train Control Module (Unconfirmed)' at 74B)"
+verified = false
+notes = "74B answered on the truck 2026-12-03 but refused 19; the cluster and ABS hold U0403 (implausible data from the transfer case), which fits"
+
+[[module]]
+id = "hvac"
+name = "HVAC"
+protocol = "uds"
+tx = 0x783
+rx = 0x503
+source = "JLS (Jeep JL, CAN-IHS)"
+verified = false
+notes = "May sit behind the gateway on the second bus"
+
+[[module]]
+id = "center-stack"
+name = "Center stack switches"
+protocol = "uds"
+tx = 0x7BC
+rx = 0x53C
+source = "JLS (Jeep JL, CAN-IHS)"
+verified = false
+
+[[module]]
+id = "radio"
+name = "Radio"
+protocol = "uds"
+tx = 0x7BF
+rx = 0x53F
+source = "JLS (Jeep JL, CAN-IHS)"
+verified = false
+
+[[output]]
+module = "bcm"
+did = 0xD0AD
+name = "horn"
+does = "Horn on (2F D0 AD 03 01) or off (03 00), after an extended session (10 03); no security access in the JL scripts"
+source = "JLR (3honk.sh, honk.py) and JLS, Jeep JL"
+verified = false
+safe_state = "2F D0 AD 00 (return control to the module)"
+
+[[output]]
+module = "bcm"
+did = 0xD1BE
+name = "overhead courtesy lamp"
+does = "Lamp on (2F D1 BE 03 01) or off (03 00), after 10 03. One script comment calls it the third brake light: the sources disagree"
+source = "JLR (overheadflash.sh) and JLS (answer 6F D1 BE 03 00 C8), Jeep JL"
+verified = false
+safe_state = "2F D1 BE 00 (return control to the module)"
+
+[[identifier]]
+module = "engine"
+did = 0x8100
+name = "DPF state"
+meaning = "After-treatment DPF state"
+source = "ScanGauge X-Gauge list, 2013-2019 Ram 6.7 Cummins (scangauge.com/x-gauge-commands/2013-2019-dodge-ram-with-6-7-cummins-diesel/)"
+verified = false
+
+[[identifier]]
+module = "engine"
+did = 0x8122
+name = "time since active regen"
+meaning = "Time since the last active DPF regeneration"
+source = "ScanGauge X-Gauge list, 2013-2019 Ram 6.7 Cummins"
+verified = false
+
+[[identifier]]
+module = "engine"
+did = 0x810D
+name = "DPF outlet temperature"
+meaning = "DPF outlet temperature"
+source = "ScanGauge X-Gauge list, 2013-2019 Ram 6.7 Cummins"
+verified = false
+
+[[identifier]]
+module = "engine"
+did = 0x8142
+name = "DPF outlet pressure"
+meaning = "DPF outlet pressure"
+source = "ScanGauge X-Gauge list, 2013-2019 Ram 6.7 Cummins"
+verified = false

@@ -60,6 +60,10 @@
   that sends "response pending" and its answer in one batch is now read (isotp.py). Most module code
   lists are every code the module can set; `module-dtc` now lists only those with a failure bit.
   The module addresses are recorded as local findings, not yet in the repo profile.
+- Ram profile, sourced from the Jeep JL (2026-12-03, unverified): BCM at 620/504 (outside the range scanned),
+  drivetrain module 74B, HVAC/radio/center stack on the second bus; horn (BCM D0AD) and courtesy lamp (D1BE)
+  output tests; four engine DPF identifiers (8100, 8122, 810D, 8142). Not found: the cluster, lock, wiper
+  and chime outputs, any routine, a forced regeneration, and the vLinker's bus-select command.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.

@@ -142,6 +142,9 @@ Thank you to the projects this tool uses or learns from:
   answer-id offset.
 - [OBDb SAEJ1979 signal set](https://github.com/OBDb/SAEJ1979) (CC BY-SA 4.0): the cross-check for the byte and
   bit layouts of the diesel and aftertreatment PIDs.
+- The Jeep JL community's UDS module spreadsheet and rstellhorn/jeep-jl-powernet-scripts (no license; facts
+  read only), and ScanGauge's 6.7 Cummins X-Gauge list: unverified starting points for the Ram's body
+  modules, two output tests and DPF identifiers.
 - [OVMS3](https://github.com/openvehicles/Open-Vehicle-Monitoring-System-3): the reference for embedded vehicle
   drivers and VW TP2.0.
 - [isotp-c](https://github.com/SimonCahill/isotp-c) (and the original
