@@ -106,7 +106,7 @@ Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, th
 | [docs/vehicles.md](docs/vehicles.md) | The vehicles, what's verified and what isn't |
 | [docs/capabilities.md](docs/capabilities.md) | Capability matrix: technical state and gate per capability |
 | [docs/roadmap.md](docs/roadmap.md) | Phases from reads to programming |
-| [docs/restricted-operations.md](docs/restricted-operations.md) | Each restricted or prohibited operation, why, and its constraints |
+| [docs/restricted-operations.md](docs/restricted-operations.md) | Each restricted operation, why, and its constraints |
 | [docs/access-methods.md](docs/access-methods.md) | How modules are reached (OBD port, Ram gateway unlock or bypass cable, bench, simulator): authorization and limits |
 | [docs/adr/](docs/adr/README.md) | Decisions |
 

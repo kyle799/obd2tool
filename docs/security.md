@@ -17,7 +17,7 @@ F180-F19F; ADR-0014) and `active-test` (UDS 2F, and 31 outside E200-E2FF and FF0
 included, and ELM327 adapter commands with `send --at` (ADR-0032); each request is printed with its name and "read"/"CHANGE"/"PROGRAMMING" first, the vehicle must be
 stopped, and every request and answer is logged. The guards are there to prevent accidents, not to limit
 the owner. A hashed plan (`plan.py`, ADR-0009, proposed) is for a programming runner, which is not built. Each
-restricted or prohibited operation, with its reason: [restricted-operations.md](restricted-operations.md).
+restricted operation, with its reason: [restricted-operations.md](restricted-operations.md).
 How modules are reached, including the Ram gateway bypass cable: [access-methods.md](access-methods.md).
 A connection method never widens what may be sent.
 
@@ -25,7 +25,6 @@ A connection method never widens what may be sent.
 
 - No change without a registered capability (an ADR) and the owner's session approval; the change is
   printed first, the old state saved, the run logged. Engine off unless the operation allows idle.
-- No emissions-control defeat; no immobilizer, key or security-access circumvention.
 - Nothing active while the vehicle moves.
 
 ## Privacy

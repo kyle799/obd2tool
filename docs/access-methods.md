@@ -38,7 +38,7 @@ Rules for the bypass cable:
 - Fitted with the ignition off, following the cable maker's instructions; the original gateway connection
   is restored afterward. Each connect and disconnect goes in the run log.
 - It removes the gateway from the path. It does not unlock any module: modules that require security access
-  still require it, through the manufacturer's means only (X2 applies on every method).
+  still require it.
 - Reads through it are R. Changes need the owner's approval as on any other method (ADR-0011).
 - A first session through it is reads only (`info`, `ecus`, `dtc`), recorded and checked before anything else.
 - With the gateway out of the path, anything plugged into the OBD port reaches every module. Put the

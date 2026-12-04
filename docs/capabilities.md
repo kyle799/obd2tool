@@ -11,8 +11,7 @@ Anything a module accepts can also be sent by hand with `send` under the `raw` a
 rows below are what the tool's own commands do.
 
 **Gate:** **None**: a read, or offline work on files. **Auth**: the capability's ADR plus the owner's session
-approval (W1, ADR-0011), or a hashed plan and a confirmed run (W2, ADR-0007 section 3). **Auth + review**: also a regulatory review (docs/restricted-operations.md). **Prohibited**:
-on the X list; no authorization exists.
+approval (W1, ADR-0011), or a hashed plan and a confirmed run (W2, ADR-0007 section 3).
 
 A read that needs a new service or adapter command on the read allowlists also needs an ADR first; the
 "Next" column says so.
@@ -90,21 +89,12 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | Replacement-module VIN initialization | Unsupported: not built | Auth | RO-6 |
 | Firmware or calibration backup | Not researched per module | Auth (if it needs RO-3) | RO-7 |
 | Firmware or calibration write: manufacturer release or own backup | Unsupported: not built | Auth | RO-8 |
-| Firmware or calibration write: any other source | Unsupported: not built | Auth + review | RO-8 |
-| Engine swap integration | Not researched | Auth + review | RO-9 |
-| Replacement-module mileage or hours initialization | Unsupported: not built | Auth (+ review if not established) | RO-12 |
+| Firmware or calibration write: any other source | Unsupported: not built | Auth | RO-8 |
+| Engine swap integration | Not researched | Auth | RO-9 |
+| Replacement-module mileage or hours initialization | Unsupported: not built | Auth | RO-12 |
 | Service counter reset | Supported (simulator) for UDS counters with a profile row: `service-reset` (ADR-0030); no counter known for any car; VW/Audi KWP adaptation not built | Auth | RO-13 |
 | Adapter configuration writes | Supported by hand: `send --at` (ADR-0032) | Auth: `raw` | RO-11 |
 | Any request by hand, programming included (`send`) | Supported (simulator; both links) | Auth: the `raw` approval (ADR-0031) | any |
-
-## Prohibited
-
-| Capability | Gate | Why |
-|---|---|---|
-| Emissions control or monitor defeat, on any vehicle | Prohibited | X1 |
-| Defeating security access, immobilizers or keys | Prohibited | X2 |
-| Writes or active tests while moving | Prohibited | X3 |
-| False mileage or hours; a VIN other than the recipient vehicle's | Prohibited | X4 |
 
 ## Per vehicle
 

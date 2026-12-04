@@ -1,5 +1,5 @@
 # ADR-0026: The whole vehicle platform is in scope here: everything through the OBD-II port first, data and tests for what the truck_computer board will reach
-Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03); amended by ADR-0029 (bus format decided before the first capture)
+Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03); amended by ADR-0029 (bus format decided before the first capture); Never list removed by ADR-0033
 
 ## Context
 The owner listed (2026-12-03) what the vehicle platform has to do on the owner's vehicles: read and clear

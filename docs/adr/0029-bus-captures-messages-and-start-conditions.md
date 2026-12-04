@@ -1,5 +1,5 @@
 # ADR-0029: Bus captures, bus message definitions and start conditions
-Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03: asked to build the next phases)
+Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03: asked to build the next phases); Never list removed by ADR-0033
 
 ## Context
 ADR-0026 puts here the knowledge for what happens beyond diagnostics: the normal traffic on a vehicle's CAN

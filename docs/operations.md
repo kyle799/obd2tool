@@ -125,9 +125,6 @@ For finding out what the normal traffic on a bus means. Recording only receives.
 | Reset a counter | `make run ARGS="service-reset --vehicle NAME oil_life"` (`--value HEX` to write your own value): shows the value now and what will be written, asks for the approval (`coding` for a write, `active-test` for a routine), reads back. Check the dash afterwards the first time |
 | Practise | `make sim ARGS='profile add-module audi-q7-2009 sim-engine "Engine" --tx 7E0 --source practice'`, `make sim ARGS='profile add-service audi-q7-2009 --tx 7E0 0602 oil_life --unit % --reset-write 0064 --source practice'`, then `make sim ARGS="service --vehicle audi-q7-2009"` and `service-reset` |
 
-Only service counters get a row. Chassis mileage, engine mileage and engine hours never do
-(docs/restricted-operations.md, X4).
-
 ## Recording what was found (ADR-0022)
 
 Findings go to a private file per vehicle, `~/.local/share/obd2tool/vehicles/NAME.toml` (printed as

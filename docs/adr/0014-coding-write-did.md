@@ -1,5 +1,5 @@
 # ADR-0014: Coding, first part: writing one UDS data identifier (RO-4)
-Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02: asked to build coding and adaptations)
+Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02: asked to build coding and adaptations); Never list removed by ADR-0033
 
 ## Context
 Coding and adaptation values on UDS modules are data identifiers, written with WriteDataByIdentifier
