@@ -30,7 +30,7 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | Comfort features (windows, lighting, climate) | UDS output tests built (simulator): `io-control`; VW/Audi KWP output tests not built | Format, capture tools and a simulated body controller built (made-up data, ADR-0029); no real message known | Output identifiers per car (F19); captures from each car (F28) |
 | Stationary maintenance (parking brake service, ABS bleeding) | UDS `routine` built (simulator); VW/Audi basic settings not built | - | Routine identifiers and basic-settings requests from the car or a cited source; which cars have an electronic parking brake is unread; roadmap phase 14 |
 | Service intervals, see and reset | `service` and `service-reset` built (simulator, UDS; ADR-0030). No counter's identifier is known for any car | - | Find each car's identifiers (F31); VW/Audi adaptation requests and channels (F17); on the Ram a reset needs the bypass cable |
-| Module configuration backup and restore | UDS: `did`, `sweep` and `write-did` built (simulator); no backup store. VW/Audi coding read and write not built | - | Roadmap phase 7; security access per module (RO-3) |
+| Module configuration backup and restore | Built (simulator, both links; ADR-0034): `backup` (UDS identifiers; VW/Audi KWP identification with the short coding, raw), `backup compare`, `restore` for UDS modules under `coding`. VW/Audi KWP coding restore not built (F17) | - | Which identifiers hold each car's configuration (F32); KWP coding write request; security access per module (RO-3) |
 | Remote engine start | No diagnostic service starts an engine; the readings a start depends on are not identified for any car | Start conditions as data and `bus start-check` built (made-up data, ADR-0029). The start sequence and the start run on the truck_computer board | Each car's conditions from captures; the board's sequence (truck_computer ADR-0016) |
 
 ## Reads, analysis and infrastructure
@@ -51,6 +51,7 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | UDS reads (22, 19, 3E): identification, DTCs, any identifier | Supported (simulator) | None | `uds.py`, `module-dtc`, `did` | First car run |
 | UDS module discovery, 11 and 29-bit | Supported (simulator) | None | `discovery.py`, `modules` | First car run |
 | VW TP2.0 + KWP2000: discovery, identification (1A 9B), DTCs (18), measuring blocks (21, raw) | Supported; on the Q7 27 modules answer, timing being tuned (ADR-0024, F25) | None; the KWP session (10 89) is sent when a module needs it (ADR-0010) | `tp20.py`, `kwp.py`, `modules --tp20` | First run on the Q7 |
+| Module configuration backup (UDS identifiers raw; KWP 1A 9B, 1A 9A, 31 B8 00 00 raw) and comparing two | Supported (simulator); unverified on a car (F32) | None | `backup`, `backup compare` | First backups at the cars |
 | Discovery sweep of one module (KWP 21 nn groups, 1A 9B, 18; UDS 22 range) | Supported (simulator); unverified on a car | None | `sweep`, `compare` | First run on the Q7 |
 | VW/Audi module supported-functions query (31 B8 00 00) | Supported (simulator); layout from an emulator's source, unverified on a car | None | `module-functions` | First run on the Q7 |
 | VW/Audi measuring blocks decoded (KWP 21 nn) | Supported (simulator); formulas from public sources, unverified on a car | None | `blocks` | First run on the Q7 |
@@ -62,7 +63,7 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | Vehicle profiles | Supported: five starter profiles; local findings overlay and record commands (ADR-0022); the Ram has unverified module rows from public sources | None | `profiles.py`, `data/vehicles/` | Fill in from the cars |
 | Rebuild and maintenance counters kept by the tool | Unsupported: not built | None | store | Roadmap phase 5 |
 | Firmware analysis (image structure, checksums, CVN, diff) | Unsupported: not built | None | analysis | Any time: offline |
-| Configuration management (decode, diff, version coding data) | Unsupported: not built | None | config | With coding reads |
+| Configuration management (decode, diff, version coding data) | Partly: backups and their diff (`backup compare`, ADR-0034) keep raw values; decoding is not built | None | config | Named coding definitions per make |
 | Calibration analysis (identify, compare, record source) | Unsupported: calibration IDs and CVNs are read; nothing else | None | analysis | With backups |
 | Simulated adapter and modules (UDS, TP2.0/KWP) | Supported: `sim.py` | None | `sim.py` | J1979 answers beyond 01 00; used by tests today |
 | Bench ECU harness | Not researched | None to build; Auth for writes | hardware | The owner's bench hardware |
@@ -84,7 +85,8 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | Active tests over KWP (VW/Audi output tests), OBD service 08 | Unsupported: not built; requests need a cited source | Auth | RO-2 |
 | Security access, programming sessions | Not researched per module | Auth, per module | RO-3 |
 | Coding: write one UDS identifier | Supported (simulator): `write-did` | Auth | RO-4 |
-| VW/Audi coding and adaptations over KWP; named coding definitions; configuration restore | Unsupported: not built; requests need a cited source | Auth | RO-4 |
+| Configuration restore, UDS: the backup's differing identifiers through `write-did` | Supported (simulator): `restore` (ADR-0034); identification (F180-F19F) skipped, by hand with `send` under `raw` | Auth: `coding` | RO-4 |
+| VW/Audi coding and adaptations over KWP; named coding definitions; KWP configuration restore | Unsupported: not built; requests need a cited source (F17) | Auth | RO-4 |
 | Coding out a removed module | Unsupported: not built; none authorized | Auth, in a project ADR | RO-5 |
 | Replacement-module VIN initialization | Unsupported: not built | Auth | RO-6 |
 | Firmware or calibration backup | Not researched per module | Auth (if it needs RO-3) | RO-7 |

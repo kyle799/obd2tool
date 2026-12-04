@@ -10,11 +10,11 @@ import time
 
 from obd2tool import __version__, approvals, discovery, kwp, obd, plan, profiles, safety, snapshots, uds, writes
 from obd2tool import blocks, buscli, cgen, provenance, sim, telemetry
-from obd2tool import sweep
+from obd2tool import backup, sweep
 from obd2tool.canbus import SimBus, SocketCanBus
 from obd2tool.canlink import CanLink
 from obd2tool.elm327 import Elm327Link
-from obd2tool.errors import LinkError, Obd2ToolError
+from obd2tool.errors import LinkError, Obd2ToolError, WriteBlocked
 from obd2tool.link import Target
 from obd2tool.tp20 import Tp20, UdsOverTp20
 from obd2tool.logfile import JsonlLog, data_dir, set_practice
@@ -833,6 +833,85 @@ def _send_each(payloads, protocol, send, log) -> None:
                        "answers": {(ecu_name(k) if k is not None else "-"): _hex(v) for k, v in answers.items()}})
 
 
+def cmd_restore(s: Session) -> None:
+    """Write a UDS module's backed-up identifiers back where they differ (ADR-0034): each through the
+    `write-did` path (ADR-0014) under the `coding` approval, old value logged, read back, undo printed.
+    Identification (F180-F19F) is listed as skipped. A module whose part or software numbers differ from
+    the backup's is refused unless `--force` (an accident guard, ADR-0031)."""
+    a = s.args
+    try:
+        doc = backup.load(a.file)
+    except ValueError as e:
+        raise Obd2ToolError(str(e)) from None
+    backup.restorable(doc)
+    pause = backup.delay_s(a.delay)
+    target = backup.target_of(doc)
+    vins = backup.read_vins(s.link)
+    last = [time.monotonic()]
+
+    def keepalive() -> None:
+        if a.extended and time.monotonic() - last[0] > sweep.TESTER_PRESENT_S:
+            last[0] = time.monotonic()
+            uds.tester_present(s.link, target)
+
+    if a.extended:
+        uds.extended_session(s.link, target)
+    steps = backup.plan(s.link, target, doc, vins, pause, keepalive)
+    print(f"Restore module {target} from {os.path.basename(a.file)} (taken {doc.get('taken')}).")
+    print("\n".join(backup.describe_plan(steps, target)) or "  (the backup holds no identifier value)")
+    changed = backup.identity_changes(doc, steps)
+    if changed:
+        print("The module does not match the backup:", *[f"  {c}" for c in changed], sep="\n")
+    todo = [st for st in steps if st.action == "write"]
+    if a.dry_run:
+        if changed and not a.force:
+            print("Without --force, a restore to this module would be refused.")
+        print(f"Dry run: {len(todo)} identifier(s) would be written; nothing was sent and no approval was asked.")
+        return
+    if changed and not a.force:
+        raise Obd2ToolError("Not restored: the module's identity differs from the backup's (a different part or "
+                            "software). If this is meant, run it again with --force. Nothing was sent.")
+    if not todo:
+        print("Nothing to write.")
+        return
+    shown = lambda st, b: "(not shown)" if st.hidden else _hex(b)
+
+    def run(grant, log):
+        done, failed = [], []
+        for n, st in enumerate(todo):
+            try:
+                after = writes.write_did(s.link, target, st.did, st.saved, st.now, grant)
+            except (uds.NegativeResponse, WriteBlocked) as e:
+                log.write({"did": f"{st.did:04X}", "before": _hex(st.now), "new": _hex(st.saved), "error": str(e)})
+                print(f"  {st.did:04X}: not written: {e}")
+                failed.append(st)
+                if isinstance(e, WriteBlocked):     # security access: no further request (ADR-0014)
+                    failed += todo[n + 1:]
+                    if todo[n + 1:]:
+                        print(f"  Stopped: {len(todo) - n - 1} more not sent ("
+                              + ", ".join(f"{x.did:04X}" for x in todo[n + 1:]) + ")")
+                    break
+                continue
+            log.write({"did": f"{st.did:04X}", "before": _hex(st.now), "new": _hex(st.saved),
+                       "after": _hex(after), "verified": after == st.saved})
+            print(f"  {st.did:04X}: written; read back {shown(st, after)}  "
+                  f"{'OK' if after == st.saved else 'DOES NOT MATCH the backup'}")
+            done.append(st)
+        if done:
+            print("To undo:")
+            for st in done:
+                print(f"  write-did --tx {target.tx:X} --rx {target.rx:X} {st.did:04X} "
+                      + ("<the old value in the run log>" if st.hidden else st.now.hex().upper()))
+        if failed:
+            raise Obd2ToolError(f"{len(failed)} of {len(todo)} identifier(s) were not restored: "
+                                + ", ".join(f"{x.did:04X}" for x in failed))
+
+    _change(s, "coding", f"Restore {len(todo)} identifier(s) in module {target} from backup {os.path.basename(a.file)}",
+            {"target": str(target), "backup": os.path.basename(a.file), "backup_taken": doc.get("taken"),
+             "force": bool(changed) and a.force, "identity_changes": changed,
+             "plan": [{"did": f"{st.did:04X}", "before": _hex(st.now), "new": _hex(st.saved)} for st in todo]}, run)
+
+
 def cmd_approvals(args: argparse.Namespace) -> int:
     store = approvals.Approvals()
     if args.revoke:
@@ -878,6 +957,8 @@ def cmd_baseline(s: Session) -> None:
 
 
 def cmd_compare(args: argparse.Namespace) -> int:
+    if backup.is_backup(args.old) or backup.is_backup(args.new):
+        return backup.compare_command(args)      # ADR-0034
     try:
         changes = snapshots.compare(snapshots.load(args.old), snapshots.load(args.new))
     except (OSError, ValueError) as e:
@@ -1000,11 +1081,12 @@ def cmd_ports(_args: argparse.Namespace) -> None:
 
 WRITE_COMMANDS = {"clear-codes": cmd_clear_codes, "write-did": cmd_write_did, "approve": cmd_approve,
                   "io-control": cmd_io_control, "routine": cmd_routine, "service-reset": cmd_service_reset,
-                  "send": cmd_send}
+                  "send": cmd_send, "restore": cmd_restore}
 COMMANDS = {**WRITE_COMMANDS, "baseline": cmd_baseline, "module-functions": cmd_module_functions, "modules": cmd_modules, "module-dtc": cmd_module_dtc, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
 COMMANDS["blocks"] = cmd_blocks
 COMMANDS["service"] = cmd_service     # ADR-0030
 COMMANDS["sweep"] = sweep.command   # ADR-0021
+COMMANDS["backup"] = backup.command   # ADR-0034
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1097,7 +1179,8 @@ def build_parser() -> argparse.ArgumentParser:
         w.add_argument("--vehicle", metavar="NAME", required=True, help="the vehicle profile (see `profile list`)")
         w.add_argument("--extended", action="store_true", help="start an extended session (10 03) first")
     sr.add_argument("--value", metavar="HEX", help="write this instead of the row's reset value")
-    for w in (wd, io, rt, sr, snd):
+    backup.add_parser(sub)               # `backup` and `restore` (ADR-0034)
+    for w in (wd, io, rt, sr, snd, sub.choices["restore"]):
         w.add_argument("--idle", action="store_true", help="allow the engine to be idling")
         w.add_argument("--parked", action="store_true", help="no ECU reports speed (bench): the owner says it is parked")
         w.add_argument("--hours", type=float, default=approvals.DEFAULT_HOURS, help="how long a new approval lasts (default 2)")
@@ -1210,6 +1293,8 @@ def _dispatch(args: argparse.Namespace) -> int:
         return 0
     if args.command == "compare":
         return cmd_compare(args)
+    if args.command == "backup" and args.action == "compare":
+        return backup.compare_command(args)
     if args.command == "approvals":
         return cmd_approvals(args)
     if args.command == "plan":

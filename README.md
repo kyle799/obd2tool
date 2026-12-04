@@ -5,10 +5,10 @@
   ([ADR-0002](docs/adr/0002-read-only-by-default.md)); changes need the owner's approval of a capability for the
   session ([ADR-0011](docs/adr/0011-session-approval.md)).
 - **CLI** (`obd2tool`): `baseline` (a first visit in one command), `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`; module reads `modules`,
-  `module-dtc`, `module-functions`, `blocks`, `sweep` ([ADR-0021](docs/adr/0021-discovery-sweeps.md)), `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); changes `clear-codes`
+  `module-dtc`, `module-functions`, `blocks`, `sweep` ([ADR-0021](docs/adr/0021-discovery-sweeps.md)), `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)), `backup`; changes `clear-codes`
   ([ADR-0012](docs/adr/0012-clear-codes.md)) `write-did` ([ADR-0014](docs/adr/0014-coding-write-did.md)), `io-control` and `routine`
   ([ADR-0015](docs/adr/0015-active-tests.md));
-  `send` ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)), `approve`; offline `compare`, `plan`, `approvals`, `provenance`
+  `restore` ([ADR-0034](docs/adr/0034-configuration-backup-and-restore.md)), `send` ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)), `approve`; offline `compare`, `plan`, `approvals`, `provenance`
   ([ADR-0018](docs/adr/0018-provenance-register.md)) and `profile` ([ADR-0019](docs/adr/0019-vehicle-profiles.md)).
 - **Manufacturer reads**: UDS on 11 and 29-bit ids, KWP2000 over VW TP2.0; module discovery and
   identification. A simulated adapter with simulated modules (`sim.py`) runs them in tests.
@@ -54,12 +54,12 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-03): 648 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-03): 665 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
 approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015). ADR-0009 (the plan format for programming) is Proposed; nothing programs.
-Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. See [docs/status.md](docs/status.md).
+Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. See [docs/status.md](docs/status.md).
 
 ## Where to go
 
@@ -81,6 +81,7 @@ Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, th
 | See or check the vehicle profiles | `make profile ARGS=list`, `ARGS="show NAME"`, `ARGS=check`; files in `src/obd2tool/data/vehicles/` |
 | Record what was found at a car (module, block field name, identifier) | `make profile ARGS='name-field NAME --tp20 01 1 1 "TEXT" --verified'`; [docs/operations.md](docs/operations.md) "Recording what was found". Findings stay in `~/.local/share/obd2tool/vehicles/` until moved by hand ([ADR-0022](docs/adr/0022-local-profile-overlay-and-block-field-names.md)) |
 | Dump everything one module answers, to study offline | `make run ARGS="sweep --tp20 01"` or `ARGS="sweep --tx 7E0"` (practice: `make sim ARGS=...`) |
+| Back up a module's configuration, compare two backups, restore one (UDS) | `make run ARGS="backup --tx 7E0 --dids 0600-06FF"` or `ARGS="backup --tp20 01"`; `make compare ARGS="/data/backups/OLD.json /data/backups/NEW.json"`; `make run ARGS="restore /data/backups/FILE.json --dry-run"`, then without `--dry-run` ([ADR-0034](docs/adr/0034-configuration-backup-and-restore.md)) |
 | Run a command over a CAN interface instead of the adapter | `make can CAN=can0 ARGS="info"` ([ADR-0028](docs/adr/0028-raw-can-link.md)); practice: `make sim ARGS="--can sim info"` |
 | Generate the C tables for firmware | `make gen-c` (writes `build/obd2tool_pids.h`; `OUT=` for another path inside the repo folder) ([ADR-0027](docs/adr/0027-c-tables-and-telemetry-lines.md)) |
 | Log OBD readings as truck_computer log lines, and read them back | `make run ARGS="log --format truck"`, then `obd2tool telemetry decode FILE` |
@@ -143,6 +144,7 @@ src/obd2tool/
   blocks.py                 VW/Audi measuring block decoding from data/vag_measuring_blocks.toml (ADR-0020)
   sweep.py                  discovery sweeps of one module, saved as a module-sweep snapshot (ADR-0021)
   snapshots.py              identity snapshots and sweeps; compare two, offline
+  backup.py                 module configuration backups, comparing two, and the restore plan (ADR-0034)
   provenance.py             the local provenance register: modules seen, changes, VIN match, origin, notes (ADR-0018); offline
   profiles.py               vehicle profiles: load, validate, lay the local findings over them, write the local file (ADR-0019, ADR-0022); offline
   data/vehicles/*.toml      one profile per vehicle; every row has source and verified; never a VIN

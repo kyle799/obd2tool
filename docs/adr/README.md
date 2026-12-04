@@ -54,3 +54,4 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0031](0031-guards-prevent-accidents.md) | The guards prevent accidents, they do not limit the owner: `send` and the `raw` approval | Accepted; amended by ADR-0032 (adapter commands) |
 | [0032](0032-owner-adapter-commands.md) | The owner's own ELM327 adapter commands (`send --at`) under the `raw` approval | Accepted |
 | [0033](0033-no-never-list.md) | The project docs carry no "Never" list; accepted ADRs are edited when the owner asks | Accepted |
+| [0034](0034-configuration-backup-and-restore.md) | Module configuration backup and restore: `backup`, `backup compare`, `restore` (UDS) through the `write-did` path | Accepted |

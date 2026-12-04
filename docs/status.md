@@ -85,11 +85,18 @@
 - `send` and the `raw` approval (2026-12-03, ADR-0031): any OBD, UDS or KWP2000 request the owner types, to
   any module, over either link, programming included; shown and decoded first, parked check, logged.
   `service-reset --value`; `send --at` for the owner's own adapter commands (ADR-0032). Simulator only.
+- Configuration backup and restore (2026-12-03, ADR-0034): `backup --tx ID` saves a UDS module's identifiers
+  (F180-F19F, `--dids` ranges, the profile's identifiers) raw, refusals with their code, to `backups/`;
+  `backup --tp20 ADDR` keeps KWP `1A 9B` (short coding), `1A 9A` and `31 B8 00 00` raw, or reads UDS inside
+  TP2.0. `backup compare` (and `compare`) diffs two. `restore FILE` writes a UDS module's differing
+  identifiers back through `write-did` under `coding`, `--dry-run` shows the plan, a module with other part
+  or software numbers needs `--force`; identification and the VIN are skipped (by hand with `send`). KWP
+  restore not built (F17). Simulator only, both links.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 648 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 665 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -125,7 +132,8 @@
 | F31 | Medium | No service counter's identifier or reset is known for any car. Ram: oil life and fuel filter life are expected in the engine computer or the cluster (unverified); the cluster's address is not found; a reset through the tool needs the bypass cable. Whether the dash reset (cluster menu, pedal procedure) exists on this truck: unverified, check the owner's manual | Ram, reads only: `sweep --tx 7E0 --dids 0000-FFFF` (long), reset oil life from the dash, sweep again, `compare`; `profile add-service`; then `service --vehicle ram-2500-2022` |
 | F30 | Low | The bus definitions format (ADR-0029) was decided before any real capture: no multiplexed signals, counters or checksums, no CAN FD, no DBC import, no C tables for bus signals | Amend after the first captures |
 | F28 | Medium | Nothing beyond the OBD-II port is known for any car: no bus capture exists, and whether normal traffic is visible at each car's port is unverified | The truck_computer board's listen-only capture at each car; then the format ADR |
-| F8 | Low | Identity snapshots and future backups hold the VIN and are only under `$OBD2TOOL_DATA_DIR`; there is no redaction for them, so they must never be copied into the repo | Redaction when one is first needed as a fixture |
+| F32 | Medium | Configuration backup and restore (ADR-0034) has only run on the simulator. Unverified on any car: which identifiers hold each car's configuration (no range is known; F180-F19F alone is identity), whether modules accept their old values back one by one (sessions, security access, values checked as a set), and the `1A 9A` answer on VW/Audi modules. KWP coding restore is not built (F17) | At each car, parked: `sweep` a module, then `backup --tx ID --dids RANGES` (VW/Audi: `backup --tp20 ADDR`) before any coding change; first restore on a module whose old value is known, with `--dry-run` first |
+| F8 | Low | Identity snapshots and module backups (`backup`) hold the VIN and are only under `$OBD2TOOL_DATA_DIR`; there is no redaction for them, so they must never be copied into the repo | Redaction when one is first needed as a fixture |
 
 ## VW/Audi KWP2000 research (2026-12-02)
 

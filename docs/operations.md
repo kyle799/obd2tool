@@ -8,7 +8,7 @@ vehicle: what it answers teaches the commands, not any car.
 
 | Practice car | What it has |
 |---|---|
-| Engine ECU, `7E0/7E8` | OBD: 0 km/h, engine off, a VIN (`SIMVIN00000000000`), P0133 stored, P0133 and P0301 pending, 7 readiness monitors (6 complete). UDS: identification (8 identifiers in `F180-F19F`, one more that refuses a read), identifiers `0600` (3 bytes) and `0602` (2 bytes) writable, `0601` refuses (wants security access), output `0100`, routine `0203` |
+| Engine ECU, `7E0/7E8` | OBD: 0 km/h, engine off, a VIN (`SIMVIN00000000000`), P0133 stored, P0133 and P0301 pending, 7 readiness monitors (6 complete). UDS: identification (8 identifiers in `F180-F19F`, one more that refuses a read), identifiers `0600` (3 bytes) and `0602` (2 bytes) writable, `0601` refuses (wants security access), `0620` (2 bytes) refuses a write (conditionsNotCorrect), output `0100`, routine `0203` |
 | Gateway, `710/718` | UDS only, outside the OBD ids (found with `--uds11 700-7FF`): identification, one code, identifier `0600` (2 bytes) |
 | TP2.0 `01` | Identification, two codes, measuring blocks 001, 002, 003 and 125, supported functions |
 | TP2.0 `17` | The same with one code; refuses reads until the `10 89` session, which the tool starts by itself |
@@ -23,6 +23,7 @@ vehicle: what it answers teaches the commands, not any car.
 | 6. A write the module refuses | `make sim ARGS="write-did --tx 7E0 0601 02"` |
 | 7. Drive an output, run a routine | `make sim ARGS="io-control --tx 7E0 0100 FF --seconds 3"`, `make sim ARGS="routine --tx 7E0 start 0203"` |
 | 7a. Everything one module answers, saved to one file; twice, then what changed (nothing) | `make sim ARGS="sweep --tp20 01"`, `make sim ARGS="sweep --tx 7E0 --dids F180-F19F"`, `make compare ARGS="/data/sim/snapshots/OLD-sweep-tp20-01.json /data/sim/snapshots/NEW-sweep-tp20-01.json"` |
+| 7b. Back up a module, compare two backups, restore (ADR-0034). The car is new on every run, so a restore of an unchanged backup finds nothing to write: edit a value in a copy of the file (for example `0600`'s `hex` to `01 02 03`) to see a plan | `make sim ARGS="backup --tx 7E0 --dids 0600-062F"`, `make sim ARGS="backup --tp20 01"`, `make sim ARGS="backup compare /data/sim/backups/OLD.json /data/sim/backups/NEW.json"`, `make sim ARGS="restore /data/sim/backups/FILE.json --dry-run"`, then without `--dry-run` |
 | 8. Approval as an agent records it from a phone (ADR-0013) | `make sim ARGS='approve active-test --owner-said "practice: run the output test"'` |
 | 9. The approvals in force; end them | `make sim ARGS="approvals"`, `make sim ARGS="approvals --revoke"` |
 | 10. What was done | `ls ~/.local/share/obd2tool/sim/runs/`, `make sim ARGS="provenance show"` |
@@ -162,6 +163,10 @@ to do; it records your words with `approve` and runs the change (ADR-0013).
 | Change one UDS identifier (coding) | `make run ARGS="write-did --tx 7E0 0600 0A0BFF"`: shows now and new, reads back, prints the undo command |
 | Drive an output for a few seconds | `make run ARGS="io-control --tx 7E0 0100 FF --seconds 3"`: control is returned afterwards |
 | Run a module routine | `make run ARGS="routine --tx 7E0 start 0203"`, then `results` or `stop` |
+| Back up one module's configuration (reads only, ADR-0034) | `make run ARGS="backup --tx 7E0 --dids 0600-06FF"` (UDS; give the ranges a sweep or the profile found; `--vehicle NAME` adds the profile's identifiers); VW/Audi: `make run ARGS="backup --tp20 01"`. Saved under `backups/`; may hold the VIN, keep it out of the repo |
+| What changed in a module since a backup | Take a new backup, then `make compare ARGS="/data/backups/OLD.json /data/backups/NEW.json"` |
+| Put a UDS module's configuration back | `make run ARGS="restore /data/backups/FILE.json --dry-run"` first: what differs, what is skipped and why. Then without `--dry-run`: the `coding` approval, one write per identifier, read back, undo commands printed. A module with other part or software numbers is refused unless `--force` |
+| Write an identifier `restore` skipped (identification, VIN, another length) | The `send --tx ... 2E...` command it prints, under the `raw` approval (ADR-0031) |
 | See or end the approvals in force | `make run ARGS="approvals"`, `approvals --revoke` |
 | What was done | `~/.local/share/obd2tool/runs/*.jsonl` |
 
@@ -186,6 +191,10 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 | `name-field` / `name-did`: "looks like a VIN" | The text has 17 letters and digits in a row | Reword it; nothing was written |
 | `blocks` shows "SOURCES DISAGREE" | The value uses the formula most sources give | Check it against a known value; the other versions are in `data/vag_measuring_blocks.toml` |
 | `blocks` shows "raw a=.. b=.." | The sources are split, or no formula is known | See the entry's reason in `data/vag_measuring_blocks.toml` (ADR-0020) |
+| `restore`: "the module's identity differs from the backup's" | The backup is of another module, or the module was reflashed or replaced by another part | Check with `backup compare` / `modules`; if the restore is meant, add `--force` |
+| `restore`: "N of M identifier(s) were not restored" | The module refused those writes (session, conditions, security access) | See the reason per identifier; try `--extended`; securityAccessDenied stops the restore (security access is per module, ADR-0011) |
+| `restore`: "Restoring a VW/Audi KWP2000 module is not built" | KWP coding writes are unverified (status F17) | The short coding is in the backup's `1A 9B` answer; `send --tp20 ADDR` under `raw` by hand |
+| `backup`: "The backup stopped early" | Link errors or a module that went quiet, as for `sweep` | What was read is saved; try `--delay 100` or a smaller `--dids` range |
 | `sweep`: "The sweep stopped early: 3 link errors in a row" | The link to the module broke (timing, the module went quiet, ignition off) | What was read is saved. Try `--delay 100`, a smaller range, or `--record` the run for analysis (status F11) |
 | `sweep --tx`: everything refused with `0x7F serviceNotSupportedInActiveSession` | The module answers identifiers only in an extended session | Add `--extended` |
 | `sweep --tx`: "does not answer" | No module at that request id, or it stopped answering | Check the id with `modules`; the file holds what was read |

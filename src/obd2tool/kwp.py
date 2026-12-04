@@ -64,12 +64,22 @@ def supported_functions(ch: Tp20) -> bytes:
     return _answer(ch.request(b"\x31\xb8\x00\x00"), 0x31, b"\xb8")
 
 
-def identify(ch: Tp20) -> dict[str, str]:
-    """readEcuIdentification 1A 9B. VAG Blocks reads the first 16 bytes as the part number and bytes 26
+def read_raw(ch: Tp20, request: bytes) -> bytes:
+    """One read request (`1A xx`, `31 B8 00 00`) and the answer's data after the service byte and the
+    echoed first parameter byte, undecoded. Used by `backup` (ADR-0034) to keep answers as they came."""
+    return _answer(ch.request(request), request[0], request[1:2])
+
+
+def parse_identification(data: bytes) -> dict[str, str]:
+    """The data of a 1A 9B answer. VAG Blocks reads the first 16 bytes as the part number and bytes 26
     onward as a second string (the component); bytes 16-25 are shown raw."""
-    data = _answer(ch.request(b"\x1a\x9b"), 0x1A, b"\x9b")
     return {"part_number": _ascii(data[:16]), "unnamed_16_25": data[16:26].hex(" ").upper(),
             "component": _ascii(data[26:])}
+
+
+def identify(ch: Tp20) -> dict[str, str]:
+    """readEcuIdentification 1A 9B (see `parse_identification`)."""
+    return parse_identification(read_raw(ch, b"\x1a\x9b"))
 
 
 @dataclass(frozen=True)

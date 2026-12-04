@@ -5,7 +5,7 @@
 | Variable | Default | Meaning |
 |---|---|---|
 | `OBD2TOOL_PORT` | first entry in `/dev/serial/by-id/` | Serial device of the adapter (`--port` wins) |
-| `OBD2TOOL_DATA_DIR` | `~/.local/share/obd2tool` | Where `log` writes (`logs/YYYY-MM-DDTHHMMSS.jsonl`) and `ecus --save` writes (`snapshots/YYYY-MM-DDTHHMMSS-ecus.json`), `modules --save` and `sweep` (`snapshots/...-sweep-TARGET.json`, ADR-0021); also `approvals.json` and `runs/` (ADR-0011), and `provenance.json` (ADR-0018); the local findings `vehicles/<slug>.toml` (ADR-0022) |
+| `OBD2TOOL_DATA_DIR` | `~/.local/share/obd2tool` | Where `log` writes (`logs/YYYY-MM-DDTHHMMSS.jsonl`) and `ecus --save` writes (`snapshots/YYYY-MM-DDTHHMMSS-ecus.json`), `modules --save` and `sweep` (`snapshots/...-sweep-TARGET.json`, ADR-0021), `backup` (`backups/YYYY-MM-DDTHHMMSS-backup-TARGET.json`, ADR-0034); also `approvals.json` and `runs/` (ADR-0011), and `provenance.json` (ADR-0018); the local findings `vehicles/<slug>.toml` (ADR-0022) |
 
 ## CLI options
 
@@ -31,6 +31,17 @@
 | `sweep --tx ID [--rx ID] [--dids LO-HI]` | dids `F180-F19F` (hex; the ISO 14229-1 identification range); rx: tx + 8, or the 29-bit pair | UDS: every data identifier of the range (22) of one module, as hex and text, saved to `snapshots/...-sweep-TX-RX.json`; refusals counted per negative response code. Reads only |
 | `sweep --extended` | off | With `--tx`: start an extended session (10 03) first (ADR-0010); TesterPresent (3E 00) is sent when the module has heard nothing for 2 s |
 | `sweep --delay MS` | 20 (0 to 10000) | Pause between two requests, in milliseconds: 255 groups add about 5 s of pauses. Raise it if a module answers with errors or `busyRepeatRequest` |
+| `backup --tx ID [--rx ID]` | rx: tx + 8, or the 29-bit pair | Save one UDS module's configuration (ADR-0034): identifiers F180-F19F always, raw hex per identifier, refusals with their code, to `backups/YYYY-MM-DDTHHMMSS-backup-TX-RX.json` (kind `module-backup`). Reads only. May hold the VIN: it stays outside the repo, the screen never shows it |
+| `backup --dids LO-HI` | none (only F180-F19F) | With `--tx` (or a `--tp20` module that speaks UDS inside TP2.0): also read this range, hex; may be given more than once |
+| `backup --vehicle NAME` | off | Also read every `[[identifier]]` the profile lists for the module, with its name |
+| `backup --extended` | off | With `--tx`: start an extended session (10 03) first and keep it alive with TesterPresent |
+| `backup --delay MS` | 20 (0 to 10000) | Pause between two reads, as for `sweep` |
+| `backup --tp20 ADDR` | - | VW/Audi: KWP2000 `1A 9B` (holds the short coding), `1A 9A`, `31 B8 00 00`, raw, to `backups/...-backup-tp20-ADDR.json`. A module that refuses KWP with serviceNotSupported is read as UDS inside TP2.0 (ADR-0025) |
+| `backup compare OLD NEW` | - | Two backups of the same module: identifiers or KWP answers that changed, appeared or disappeared, over what both tried; needs no adapter. `compare OLD NEW` takes two backups too |
+| `restore FILE` | engine off; approval 2 h | UDS backups: read the module, show what differs, write each differing identifier back under the `coding` approval (old value logged, read back, undo printed). F180-F19F and values of another length are skipped and listed with a `send` command for the `raw` approval. Exit 2 if any write was refused. KWP and UDS-inside-TP2.0 backups: refused, not built |
+| `restore --dry-run` | off | Show the plan only: nothing is sent, no approval is asked |
+| `restore --force` | off | Restore although the module's part, hardware or software numbers (F187, F188, F189, F191) differ from the backup's, or the backup has none |
+| `restore --extended`, `--delay MS`, `--idle`, `--parked`, `--hours H` | off; 20 ms; engine off; 2 h | As for `backup` and `write-did` |
 | `blocks --vehicle NAME` | off | Print `= name` next to each field the profile names (`[[block_field]]`, ADR-0022), with `(UNVERIFIED)` when the row is not verified. The module is the profile's `kwp-tp20` module at ADDR; if it has none, one line says so. What is sent is unchanged; other lines are as without it |
 | `module-functions --tp20 ADDR` | - | What one VW/Audi module says it supports (KWP 31 B8 00 00, ADR-0016) |
 | `did --tx ID [--rx ID] DID...` | - | Read identifiers by name or hex |
@@ -47,7 +58,7 @@
 | `io-control --seconds N` | 3 (at most 30) | How long the output is held |
 | `routine --tx ID [--rx ID] start\|stop\|results RID [--data HEX]` | - | One routine request; needs the `active-test` approval |
 | `io-control/routine --no-session` | off | Don't start an extended session (10 03) first. Also `--idle`, `--parked`, `--hours` |
-| `approve CAPABILITY [--hours N]` | terminal prompt | Approve `clear-codes`, `coding` or `active-test` on the connected vehicle |
+| `approve CAPABILITY [--hours N]` | terminal prompt | Approve `clear-codes`, `coding`, `active-test` or `raw` on the connected vehicle |
 | `approve CAPABILITY --owner-said TEXT` | - | Record an approval the owner gave in conversation, with the owner's words (ADR-0013) |
 | `approvals [--revoke]` | - | List or revoke the approvals in force; needs no adapter |
 | `provenance add SNAPSHOT... [--label NAME]` | - | Take `ecus --save` and `modules --save` snapshots into the register (a `sweep` file is refused, exit 2); needs no adapter. `--label` names the vehicle (needed when the snapshot has no single VIN) |

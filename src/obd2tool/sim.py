@@ -34,6 +34,7 @@ class UdsModule:
     needs_extended: bool = False  # refuse 22 until 10 03
     refuse_read: dict[int, int] = field(default_factory=dict)   # identifier -> the code it refuses a read with
     locked: set[int] = field(default_factory=set)   # identifiers that want security access to be written
+    refuse_write: dict[int, int] = field(default_factory=dict)  # identifier -> the code it refuses a write with
     outputs: dict[int, bytes] = field(default_factory=dict)    # controllable outputs: id -> the module's own state
     driven: dict[int, bytes] = field(default_factory=dict)     # outputs under tester control right now
     routines: dict[int, bytes] = field(default_factory=dict)   # routine id -> its result
@@ -107,6 +108,8 @@ class UdsModule:
                 return b"\x7f\x2e\x31"
             if did in self.locked:
                 return b"\x7f\x2e\x33"
+            if did in self.refuse_write:
+                return bytes([0x7F, 0x2E, self.refuse_write[did]])
             self.dids[did] = req[3:]
             return b"\x6e" + req[1:3]
         if sid == 0x22 and self.needs_extended and not self.extended:
@@ -326,9 +329,11 @@ def practice_car() -> SimElm327:
         dids={0xF187: b"SIM-ENGINE-0001", 0xF189: b"SIM-SW-0001", 0xF18C: b"SIM-SERIAL-0001",
               0xF190: PRACTICE_VIN, 0xF197: b"SIM PRACTICE ENGINE",
               0xF186: b"\x01", 0xF18A: b"SIM SUPPLIER", 0xF191: b"SIM-HW-0001",   # more for `sweep` to find
-              0x0600: bytes.fromhex("0A0B0C"), 0x0601: b"\x01", 0x0602: b"\x00\x10"},
+              0x0600: bytes.fromhex("0A0B0C"), 0x0601: b"\x01", 0x0602: b"\x00\x10",
+              0x0620: b"\x00\x01"},                # for `backup --dids 0600-062F` to find (ADR-0034)
         refuse_read={0xF198: 0x33},            # refuses a read: wants security access
         locked={0x0601},                       # refuses a write: wants security access
+        refuse_write={0x0620: 0x22},           # refuses a write: conditionsNotCorrect
         outputs={0x0100: b"\x00"}, routines={0x0203: b"\x00\x2a"})
     gateway = UdsModule(
         0x710, 0x718, dtcs=[(bytes.fromhex("C10000"), 0x08)],
