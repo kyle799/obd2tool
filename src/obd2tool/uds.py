@@ -138,6 +138,11 @@ class Dtc:
     code: str       # SAE J2012 form plus failure type: P0133-00
     status: int
 
+    def failed(self) -> bool:
+        """Any failure bit: failed now or this cycle, pending, confirmed, failed since the last clear, or
+        the warning lamp. Codes with only "not completed" bits are tests the module can run, not faults."""
+        return bool(self.status & 0xAF)
+
     def flags(self) -> list[str]:
         return [name for bit, name in enumerate(STATUS_BITS) if self.status & (1 << bit)]
 

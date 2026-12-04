@@ -286,9 +286,7 @@ def cmd_module_dtc(s: Session) -> None:
                 codes = None  # no KWP: read the codes as UDS inside the channel (ADR-0025)
                 uds_codes = uds.read_dtcs(UdsOverTp20(ch), None)
         if codes is None:
-            print(f"tp20 {s.args.tp20} (UDS): {len(uds_codes)} code(s)")
-            for c in uds_codes:
-                print(f"  {c.code}  status 0x{c.status:02X}  {', '.join(c.flags())}")
+            _print_uds_codes(f"tp20 {s.args.tp20} (UDS)", uds_codes, s.args.all)
             return
         print(f"tp20 {s.args.tp20}: {len(codes)} code(s)")
         for c in codes:
@@ -299,10 +297,21 @@ def cmd_module_dtc(s: Session) -> None:
     target = _target(s)
     if s.args.extended:
         uds.extended_session(s.link, target)
-    codes = uds.read_dtcs(s.link, target)
-    print(f"{target}: {len(codes)} code(s)")
-    for c in codes:
+    _print_uds_codes(str(target), uds.read_dtcs(s.link, target), s.args.all)
+
+
+def _print_uds_codes(name: str, codes: list, show_all: bool) -> None:
+    """Codes with a failure bit, confirmed ones first. Many modules (the Ram's, 2026-12-03) list every code
+    they can set, most with only "not completed" bits: those are hidden unless --all."""
+    failed = [c for c in codes if c.failed()]
+    confirmed = [c for c in failed if c.status & 0x08]
+    print(f"{name}: {len(codes)} code(s) reported, {len(failed)} with a failure bit, {len(confirmed)} confirmed")
+    shown = codes if show_all else sorted(failed, key=lambda c: not c.status & 0x08)
+    for c in shown:
         print(f"  {c.code}  status 0x{c.status:02X}  {', '.join(c.flags())}")
+    hidden = len(codes) - len(shown)
+    if hidden:
+        print(f"  ({hidden} with only \"not completed\" bits not shown; --all shows them)")
 
 
 def cmd_module_functions(s: Session) -> None:
@@ -764,6 +773,7 @@ def build_parser() -> argparse.ArgumentParser:
     didp.add_argument("--rx")
     didp.add_argument("--extended", action="store_true", help="start an extended session (10 03) first")
     mdtc.add_argument("--extended", action="store_true", help="start an extended session (10 03) first")
+    mdtc.add_argument("--all", action="store_true", help="also list codes with only \"not completed\" bits")
     clr = sub.add_parser("clear-codes", help="clear trouble codes: OBD service 04, or one module (needs approval)")
     clr.add_argument("--tx", help="one UDS module instead, by request id")
     clr.add_argument("--rx")

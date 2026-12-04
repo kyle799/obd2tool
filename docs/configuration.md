@@ -34,6 +34,7 @@
 | `did --tx ID [--rx ID] DID...` | - | Read identifiers by name or hex |
 | `did --tp20 ADDR DID...` | - | Same, from a VW/Audi module that speaks UDS inside TP2.0 (ADR-0025) |
 | `compare OLD NEW` | - | Two snapshot files of one kind (`ecus --save`, `modules --save`, or two `sweep` files of the same module); needs no adapter. For sweeps: groups or identifiers that appeared, disappeared or changed, over the range both tried; a VIN is never printed |
+| `module-dtc --all` | off | Also list codes whose status has only "not completed" bits. By default only codes with a failure bit are listed (failed now or this cycle, pending, confirmed, failed since the last clear, warning lamp), confirmed first, with a count of the rest |
 | `did/module-dtc --extended` | off | Start an extended session (UDS 10 03) before reading (ADR-0010) |
 | `clear-codes [--tx ID [--rx ID] \| --tp20 ADDR]` | OBD service 04 to the emissions ECUs | Clear codes; needs the session approval (ADR-0011, ADR-0012) |
 | `clear-codes --idle` | off | Allow an idling engine |

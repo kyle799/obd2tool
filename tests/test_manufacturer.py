@@ -219,7 +219,8 @@ def test_tp20_repeated_last_frame_is_acked_again():
 
 
 TP_UDS = sim.Tp20Module(0x22, 0x742, uds_dids={0xF187: b"4L0907163B ", 0xF197: b"SIM AWD"},
-                        uds_dtcs=[(bytes.fromhex("C10000"), 0x09)])
+                        uds_dtcs=[(bytes.fromhex("C10000"), 0x09), (bytes.fromhex("C15201"), 0x50),
+                                  (bytes.fromhex("C15301"), 0x20)])
 
 
 def make_uds_tp20():
@@ -250,7 +251,11 @@ def test_module_dtc_and_did_tp20_read_uds(monkeypatch, capsys):
     monkeypatch.setenv("OBD2TOOL_PORT", "/dev/sim")
     assert cli.main(["module-dtc", "--tp20", "22"]) == 0
     out = capsys.readouterr().out
-    assert "tp20 22 (UDS): 1 code(s)" in out and "U0100-00" in out
+    assert "3 code(s) reported, 2 with a failure bit, 1 confirmed" in out and "U0100-00" in out
+    assert "U0153-01" in out and "U0152-01" not in out and "1 with only" in out
+    assert out.index("U0100-00") < out.index("U0153-01")  # confirmed first
+    assert cli.main(["module-dtc", "--tp20", "22", "--all"]) == 0
+    assert "U0152-01" in capsys.readouterr().out
     assert cli.main(["did", "--tp20", "22", "F197", "F190"]) == 0
     out = capsys.readouterr().out
     assert "SIM AWD" in out and "F190" in out and "refused" in out

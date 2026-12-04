@@ -133,6 +133,8 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 | `UNABLE TO CONNECT` | Ignition off, or no OBD-II on this car | Ignition on; check the port has power (pin 16) |
 | `isn't handled yet; only CAN` | Car uses K-line or J1850 | Status F1 |
 | `NO DATA` for a PID | The ECU doesn't support it | Check `pids` |
+| `module-dtc`: "64 code(s) reported, 2 with a failure bit" | The module lists every code it can set; most have only "not completed" bits | Look at the listed ones; `--all` for the rest |
+| `live --pids diesel`: `boost_a_pressure 0.00 kPa` at idle on the Ram | The truck sends zero (raw `41 70 02 00 00 ...`); it may report boost above atmospheric, not absolute | Status F26: compare under load |
 | `modules --tp20`: "refused: 0x80" for 1A 9B | The module wants a diagnostic session (10 89); obd2tool starts it and tries once more (ADR-0010) | Note which modules |
 | `modules --tp20`: module listed as `tp20-uds` | It refused KWP (0x11) and answered UDS identifiers inside the channel (ADR-0025) | Read its codes with `module-dtc --tp20 ADDR`, identifiers with `did --tp20 ADDR F187` |
 | `modules --tp20`: "no UDS identifier answered" | It refused KWP and UDS identification both | Note the address; nothing more to try today |
