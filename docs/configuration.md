@@ -20,6 +20,7 @@
 | `--can-29bit` | off | With `--can`: OBD-II broadcasts on 29-bit ids (18DB33F1) instead of 7DF |
 | `baseline [--label NAME] [--uds11/--uds29/--tp20 RANGE]` | OBD ids only | `info`, `ecus --save`, `pids`, `dtc`, `modules --save` in one run; the snapshots go into the provenance register under NAME. Reads only |
 | `dtc` | - | MIL, stored/pending/permanent codes, freeze frame 0, readiness monitors per ECU (PID 01, ADR-0017) |
+| `obd-tests [--mid HEX,...] [--save]` | every MID the ECU lists | Service 06 on-board monitor test results (ADR-0035): per ECU, per monitor (MID) and test (TID), the value, min and max limits scaled by the data file `sae_j1979_service06.toml`, and PASS (min <= value <= max), FAIL, or `?` when the unit and scaling id is not in the file. A scaling with one source only is shown as raw hex, marked. `--mid 01,21`: only these monitors. `--save`: also write `snapshots/YYYY-MM-DDTHHMMSS-obd-tests.json` (kind `obd-tests`, no VIN; not taken by `compare` or the provenance register). Reads only |
 | `modules --uds11 RANGE` | 7E0-7E7 when no option is given | 11-bit UDS request ids to try, hex, e.g. `700-7FF` |
 | `modules --rx-offset HEX` | off | With `--uds11`: listen on request id + HEX instead of any 7XX id, e.g. `--rx-offset=-280` for Stellantis body modules |
 | `modules --uds29 RANGE` | off | 29-bit target addresses (18 DA tt F1), e.g. `00-FF` |

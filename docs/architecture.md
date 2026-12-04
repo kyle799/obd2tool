@@ -92,6 +92,24 @@ of values. Each value is its own entry with the same `pid` and its own `start`. 
 
 `Catalog.select("78")` gives every entry of a hex PID; `lookup` still gives the first.
 
+### Service 06 test results (ADR-0035)
+
+`data/sae_j1979_service06.toml`, loaded by `monitors.py`; not part of the C tables. An answer on CAN is `46`
+and then 9-byte records, `MID TID UASID VALUE(2) MIN(2) MAX(2)`, the MID repeated in each. A test passes
+when MIN <= VALUE <= MAX, compared as integers (two's complement when the UASID is signed). `06 00`, `06 20`,
+... are the supported-MID bitmaps (`obd.supported`).
+
+| Row | Keys |
+|---|---|
+| `mid` | `id` (not a multiple of 0x20), `name`, `description`, `sources` (at least two) |
+| `tid` | The standardized TIDs 01-0C, same keys. Other TIDs are shown by number |
+| `uasid` | `id`, `kind`, `description`, `sources`; `linear`: `scale` (> 0), `offset`, `unit`, `signed`, `decimals`, needs two sources; `boolean`: 0 false, 1 true; `raw`: one source or sources that disagree, shown as hex with its `note`, `signed` still used for pass/fail |
+| `[source.KEY]` | `what`, `where`, `license`; every row's `sources` names these keys |
+
+A UASID not in the file is shown raw with pass/fail `?`. The loader refuses missing keys, unknown keys,
+kinds or sources, duplicates, bitmap MIDs, a decoded row with one source, a raw row without `note` and
+scaling keys on a row that is not linear.
+
 ## Transcripts (ADR-0006)
 
 `{"description", "source", "exchanges": [{"cmd", "lines"}]}`. The fake replays each command's answers in

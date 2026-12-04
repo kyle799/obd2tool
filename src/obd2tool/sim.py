@@ -40,10 +40,25 @@ class UdsModule:
     running: set[int] = field(default_factory=set)
     history: list[bytes] = field(default_factory=list)         # every 2F and 31 request, in order
     extended: bool = False
+    # Service 06 (ADR-0035): MID -> its records after the 46, each MID TID UASID VALUE MIN MAX (9 bytes).
+    tests06: dict[int, bytes] = field(default_factory=dict)
+
+    def _service06(self, mid: int) -> bytes | None:
+        if mid % 0x20 == 0:           # the support bitmap: listed MIDs, and bit 0 when more follow
+            bits = 0
+            for i in range(1, 0x21):
+                if mid + i in self.tests06 or (i == 0x20 and any(m > mid + 0x20 for m in self.tests06)):
+                    bits |= 1 << (32 - i)
+            return b"\x46" + bytes([mid]) + bits.to_bytes(4, "big")
+        if mid in self.tests06:
+            return b"\x46" + self.tests06[mid]
+        return None
 
     def handle_obd(self, req: bytes) -> bytes | None:
         """SAE J1979 broadcast requests, from the same made-up state."""
         two = lambda bit: b"".join(c[:2] for c, st in self.dtcs if st & bit)
+        if len(req) == 2 and req[0] == 0x06 and self.tests06:
+            return self._service06(req[1])
         if req == b"\x01\x00":      # PIDs 0C and 0D, and 01 when there is readiness
             bits = (0x00180000 | (0x80000000 if self.readiness else 0)) if self.advertise else 0
             return b"\x41\x00" + bits.to_bytes(4, "big")
@@ -329,7 +344,12 @@ def practice_car() -> SimElm327:
               0x0600: bytes.fromhex("0A0B0C"), 0x0601: b"\x01", 0x0602: b"\x00\x10"},
         refuse_read={0xF198: 0x33},            # refuses a read: wants security access
         locked={0x0601},                       # refuses a write: wants security access
-        outputs={0x0100: b"\x00"}, routines={0x0203: b"\x00\x2a"})
+        outputs={0x0100: b"\x00"}, routines={0x0203: b"\x00\x2a"},
+        # Service 06 (ADR-0035): made-up test records, not from any car. One FAIL, one signed value, one
+        # UASID the data file shows raw.
+        tests06={0x01: bytes.fromhex("01 01 0A 0E66 0CCD 1000" "01 05 10 0050 0000 0064"),
+                 0x21: bytes.fromhex("21 90 90 FF38 FE0C 01F4" "21 91 24 001E 0000 0014"),
+                 0xA2: bytes.fromhex("A2 0B 24 0000 0000 00C8" "A2 0C 87 0003 0000 0005")})
     gateway = UdsModule(
         0x710, 0x718, dtcs=[(bytes.fromhex("C10000"), 0x08)],
         dids={0xF187: b"SIM-GATEWAY-0001", 0xF189: b"SIM-SW-0002", 0xF197: b"SIM PRACTICE GATEWAY",

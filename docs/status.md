@@ -85,11 +85,14 @@
 - `send` and the `raw` approval (2026-12-03, ADR-0031): any OBD, UDS or KWP2000 request the owner types, to
   any module, over either link, programming included; shown and decoded first, parked check, logged.
   `service-reset --value`; `send --at` for the owner's own adapter commands (ADR-0032). Simulator only.
+- `obd-tests` (2026-12-03, ADR-0035): service 06 on-board monitor test results per ECU, MID and TID, scaled
+  from `data/sae_j1979_service06.toml`, with PASS/FAIL against the limits; `--mid`, `--save`. The practice
+  car answers three made-up monitors, over the adapter and `--can sim`. Simulator only.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 648 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 678 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -100,7 +103,7 @@
 |---|---|---|---|
 | F1 | Medium | Only CAN protocols (ELM327 6-9) are handled. Fine if every OBD-II car here is CAN, which is unverified | Check each car with `info`; add K-line/J1850 only if one needs it |
 | F2 | Medium | The adapter's USB chip, device node and baud rate are unknown | First plug-in: `dmesg`, `make ports`, `make run ARGS=info`; record here |
-| F3 | Low | Service 06 is allowed but not decoded; PID 1C (obd_standard) is still raw. Bit-field PIDs 01, 41, 03 done 2026-12-02 (ADR-0017), unverified on a car | Read PID 01 on a car and compare with another scan tool; service 06 needs its own format |
+| F3 | Low | PID 1C (obd_standard) is still raw. Bit-field PIDs 01, 41, 03 done 2026-12-02 (ADR-0017), unverified on a car. Service 06 decoded 2026-12-03 (ADR-0035) on the simulator only: names and scalings from python-OBD and scapy (GPL, facts only) checked against GM's published tables; 11 UASIDs with one source are shown raw, MIDs B0-B3 are unnamed (sources disagree), J1979-2 (F6xx identifiers) is not read | Read PID 01 and `obd-tests` on a car and compare with another scan tool |
 | F4 | Low | `make run` device access from the container (group, SELinux) untested on this host | Test with the adapter |
 | F5 | Info | Manufacturer module diagnostics (Audi/VW KWP2000-over-TP2.0, UDS; Ram behind its gateway) not started; needs addressing commands that ADR-0002 doesn't allow yet | Propose an ADR after the generic OBD-II run on the Q7 |
 | F6 | Low | The C table generator exists (ADR-0027, 2026-12-03); the header has not been compiled for the ESP32 or used by the firmware | In truck_computer: take the `make gen-c` header into the firmware build |
