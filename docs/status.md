@@ -104,11 +104,18 @@
   stationary desoot"; Jetta "Regeneration while Standing" and "while Driving", with the engine module (01)
   and the measuring block fields of groups 099 and 108. No start request is known for either (F33). The
   practice car has a made-up regeneration (profile `sim-practice`, `--sim` only). Simulator only, both links.
+- Offline firmware and calibration files (2026-12-03, ADR-0042): `fw info` (size, SHA-256, MD5, format:
+  raw, Intel HEX, S-record, ODX with its flash data blocks, FRF and SGO named and not opened, ZIP, gzip;
+  entropy per block; Bosch hardware and software numbers, Bosch family names, VW/Audi part numbers,
+  versions; CRC-32 over the image and `--range`s matched against CVNs from `--cvn` or an `ecus --save`
+  snapshot, whose calibration IDs are also searched for), `fw compare` (length, differing regions, hex view,
+  changed strings), `fw convert` (Intel HEX, S-record, binary, address ranges; plain ODX blocks out). Our
+  own readers, no new dependency. Synthetic files only; no real firmware file has been read (F34).
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 724 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 747 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -146,6 +153,7 @@
 | F28 | Medium | Nothing beyond the OBD-II port is known for any car: no bus capture exists, and whether normal traffic is visible at each car's port is unverified | The truck_computer board's listen-only capture at each car; then the format ADR |
 | F32 | Medium | Configuration backup and restore (ADR-0034) has only run on the simulator. Unverified on any car: which identifiers hold each car's configuration (no range is known; F180-F19F alone is identity), whether modules accept their old values back one by one (sessions, security access, values checked as a set), and the `1A 9A` answer on VW/Audi modules. KWP coding restore is not built (F17) | At each car, parked: `sweep` a module, then `backup --tx ID --dids RANGES` (VW/Audi: `backup --tp20 ADDR`) before any coding change; first restore on a module whose old value is known, with `--dry-run` first |
 | F33 | Medium | DPF regeneration (ADR-0036): no start request is known for any car. Ram: the dealer tool's "forced stationary desoot" and AlfaOBD's "Particulate filter regeneration" exist (manufacturer bulletin, forum), the bytes are not published, and the gateway drops the start at the OBD port; the conditions on record are from a bulletin for 2010-2012 trucks; no driving regeneration found for a pickup. Jetta: the Ross-Tech procedures (Basic Settings 04, Adaptation 10, Security Access 16) without bytes; KWP or UDS engine computer unconfirmed (F17). Reading OBD PIDs between TP2.0 requests on one open channel has run on the simulator only | Ram, with the bypass cable: a `bus record` capture while AlfaOBD starts a regeneration, then the row's `start`/`stop`. Jetta: `modules --tp20 01-01`, `blocks --tp20 01 99 108`, then the Ross-Tech steps by hand with `send --tp20 01`. Check the Ram's PIDs 8B, 7C, 78 with `regen --vehicle ram-2500-2022 --watch` |
+| F34 | Low | Offline file analysis (ADR-0042) has run on synthetic files only. The CVN algorithm and the ranges it covers are the maker's and not public: `fw info` tries the common CRC-32 (as is, byte-reversed, without the final XOR) over the whole image and the owner's `--range`s, so a match is unverified and no match proves nothing. No pattern found for Cummins calibration IDs (the car's own IDs are searched for instead). ODX handling follows the standard's element names, not a real VW/Audi file; FRF (encrypted) and SGO are named, not opened | With a first file of a car's own module (an RO-7 read, or one the owner has): `fw info --snapshot` against that car's `ecus --save`; record which method and range match, per make, in docs/vehicles.md with the source |
 | F8 | Low | Identity snapshots and module backups (`backup`) hold the VIN and are only under `$OBD2TOOL_DATA_DIR`; there is no redaction for them, so they must never be copied into the repo | Redaction when one is first needed as a fixture |
 
 ## VW/Audi KWP2000 research (2026-12-02)

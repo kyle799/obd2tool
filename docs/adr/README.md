@@ -57,3 +57,4 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0034](0034-configuration-backup-and-restore.md) | Module configuration backup and restore: `backup`, `backup compare`, `restore` (UDS) through the `write-did` path | Accepted |
 | [0035](0035-service-06-test-results.md) | Service 06 test results: names and unit and scaling ids as data, PASS/FAIL against the limits | Accepted |
 | [0036](0036-dpf-regeneration.md) | DPF regeneration: `[[regen]]` rows in the vehicle profile, the `regen` command, and one exception to the moving rule (a driving row) | Accepted; amends ADR-0011 and ADR-0031 |
+| [0042](0042-offline-firmware-analysis.md) | Offline firmware and calibration file analysis: `fw info`, `fw compare`, `fw convert` | Accepted |

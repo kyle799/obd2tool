@@ -7,3 +7,16 @@ dist/
 # Recordings and logs from real cars never go in the repo unredacted.
 *.jsonl
 recordings/
+# Firmware and calibration files never go in the repo (ADR-0042); the tests build synthetic ones.
+*.bin
+*.hex
+*.ihex
+*.s19
+*.s28
+*.s37
+*.srec
+*.mot
+*.frf
+*.odx
+*.pdx
+*.sgo

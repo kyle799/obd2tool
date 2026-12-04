@@ -45,6 +45,7 @@ A connection method never widens what may be sent.
 | Bus captures (`bus record`) | `~/.local/share/obd2tool/captures`, outside the repo; a bus can carry the VIN and anything else the car broadcasts; not redacted. Never committed |
 | Truck-format logs (`log --format truck`) | `~/.local/share/obd2tool/logs/*-obd.csv`; raw PID answers, no VIN, no location |
 | Bus definitions (`data/bus/*.toml`) | In the public repo: message ids, signals and command frames with their sources. Only the made-up practice file so far |
+| Firmware and calibration files (`fw`) | `~/.local/share/obd2tool/firmware/`, outside the repo; may hold the VIN, serials and the maker's code. `.gitignore` lists `*.bin *.hex *.ihex *.s19 *.s28 *.s37 *.srec *.mot *.frf *.odx *.pdx *.sgo`; tests build synthetic files only (ADR-0042). `fw` reads files and writes only `fw convert`'s output; it never opens an adapter |
 | ECU snapshots (`ecus --save`) | `~/.local/share/obd2tool/snapshots`; contain the VIN, calibration IDs and CVNs; not redacted (status F8) |
 
 ## Exposure
@@ -63,6 +64,10 @@ interface.
   the same tests on both links (ADR-0028).
 - Verified `[[command]]` rows in `data/bus/` will be frames that operate things on a real car, in a public
   repo (ADR-0029). None exists yet.
+
+- `fw info` parses ODX files with Python's XML parser (expat); a hostile ODX file is read like any other file
+  the owner gives it. `.gitignore` keeps firmware out of commits by extension only: a firmware file under
+  another name is not caught.
 
 - The VIN check on profiles and findings is by shape; a serial number or plate typed into a note is caught
   only at review.
