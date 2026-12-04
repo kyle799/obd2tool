@@ -10,7 +10,7 @@ import time
 
 from obd2tool import __version__, approvals, discovery, kwp, obd, plan, profiles, safety, snapshots, uds, writes
 from obd2tool import blocks, buscli, cgen, provenance, sim, telemetry
-from obd2tool import backup, sweep
+from obd2tool import backup, monitors, sweep
 from obd2tool.canbus import SimBus, SocketCanBus
 from obd2tool.canlink import CanLink
 from obd2tool.elm327 import Elm327Link
@@ -278,6 +278,57 @@ def cmd_ecus(s: Session) -> None:
         path.write_text(json.dumps(snapshot, indent=1) + "\n")
         s.saved.append(path)
         print(f"Saved to {path} (contains the VIN: keep it out of the repo)", file=sys.stderr)
+
+
+def cmd_obd_tests(s: Session) -> None:
+    """Service 06 test results per ECU, MID and TID, against their limits (ADR-0035)."""
+    tables = monitors.load_tables()
+    only = None
+    if s.args.mid:
+        try:
+            only = {int(m, 16) for m in s.args.mid.split(",") if m.strip()}
+        except ValueError:
+            raise Obd2ToolError(f"--mid takes hex MIDs, e.g. 01,21 (got {s.args.mid!r})") from None
+    results = monitors.read_tests(s.link, tables, only)
+    if not results:
+        print("No ECU answered 06 00 (service 06 test results).")
+    counts = {"PASS": 0, "FAIL": 0, "?": 0}
+    saved = []
+    for ecu, mids in sorted(results.items()):
+        print(f"ECU {ecu_name(ecu)}: {len(mids)} monitor(s) answered")
+        for mid, (tests, extra) in sorted(mids.items()):
+            m = tables.mids.get(mid)
+            print(f"  MID {mid:02X}  {m.description if m else '(no name in the data file)'}")
+            if not tests:
+                print("    (no test records)")
+            for t in tests:
+                tid = tables.tids.get(t.tid)
+                name = tid.description if tid else "(no standard name)"
+                cells = [monitors.format_value(t, tables, w) for w in ("value", "min", "max")]
+                print(f"    TID {t.tid:02X}  {name:46} value {cells[0]:>14}  min {cells[1]:>14}  "
+                      f"max {cells[2]:>14}  {t.verdict()}")
+                u = tables.uasids.get(t.uasid)
+                if u is None:
+                    print(f"            UASID {t.uasid:02X} is not in the data file: shown raw, pass/fail unknown")
+                elif u.kind == "raw":
+                    print(f"            UASID {t.uasid:02X} shown raw: {u.note}")
+                counts[t.verdict()] += 1
+                saved.append({"ecu": ecu_name(ecu), "mid": f"{mid:02X}", "mid_name": m.name if m else None,
+                              "tid": f"{t.tid:02X}", "tid_name": tid.name if tid else None,
+                              "uasid": f"{t.uasid:02X}", "raw": t.raw.hex(), "value": cells[0],
+                              "min": cells[1], "max": cells[2], "result": t.verdict()})
+            if extra:
+                print(f"    ({extra} byte(s) left over: not a whole 9-byte record)")
+    if results:
+        print(f"{sum(counts.values())} test(s): {counts['PASS']} pass, {counts['FAIL']} fail"
+              + (f", {counts['?']} unknown" if counts["?"] else ""))
+    if s.args.save:
+        path = data_dir() / "snapshots" / f"{time.strftime('%Y-%m-%dT%H%M%S')}-obd-tests.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"kind": "obd-tests", "taken": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                                    "adapter": s.link.describe(), "tests": saved}, indent=1) + "\n")
+        s.saved.append(path)
+        print(f"Saved to {path}", file=sys.stderr)
 
 
 def _hex_range(text: str) -> range:
@@ -1085,6 +1136,7 @@ WRITE_COMMANDS = {"clear-codes": cmd_clear_codes, "write-did": cmd_write_did, "a
 COMMANDS = {**WRITE_COMMANDS, "baseline": cmd_baseline, "module-functions": cmd_module_functions, "modules": cmd_modules, "module-dtc": cmd_module_dtc, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
 COMMANDS["blocks"] = cmd_blocks
 COMMANDS["service"] = cmd_service     # ADR-0030
+COMMANDS["obd-tests"] = cmd_obd_tests   # ADR-0035
 COMMANDS["sweep"] = sweep.command   # ADR-0021
 COMMANDS["backup"] = backup.command   # ADR-0034
 
@@ -1250,6 +1302,11 @@ def build_parser() -> argparse.ArgumentParser:
     provenance.add_parser(sub)
     buscli.add_parser(sub)
     sub.add_parser("dtc", help="stored, pending and permanent codes, and the freeze frame")
+    ot = sub.add_parser("obd-tests", help="on-board monitor test results (service 06) against their limits, "
+                        "PASS or FAIL per test")
+    ot.add_argument("--mid", metavar="HEX", help="only these monitor ids, comma-separated, e.g. 01,21 "
+                    "(default: every one the ECU lists)")
+    ot.add_argument("--save", action="store_true", help="also save the results under $OBD2TOOL_DATA_DIR/snapshots")
     for name, help_text in (("live", "chosen PIDs, refreshing"), ("log", "log chosen PIDs to a file")):
         sp = sub.add_parser(name, help=help_text)
         sp.add_argument("--pids", help="comma-separated names or hex PIDs (see `pids`); `diesel`: the diesel and "

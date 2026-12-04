@@ -55,3 +55,4 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0032](0032-owner-adapter-commands.md) | The owner's own ELM327 adapter commands (`send --at`) under the `raw` approval | Accepted |
 | [0033](0033-no-never-list.md) | The project docs carry no "Never" list; accepted ADRs are edited when the owner asks | Accepted |
 | [0034](0034-configuration-backup-and-restore.md) | Module configuration backup and restore: `backup`, `backup compare`, `restore` (UDS) through the `write-did` path | Accepted |
+| [0035](0035-service-06-test-results.md) | Service 06 test results: names and unit and scaling ids as data, PASS/FAIL against the limits | Accepted |

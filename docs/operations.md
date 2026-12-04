@@ -8,7 +8,7 @@ vehicle: what it answers teaches the commands, not any car.
 
 | Practice car | What it has |
 |---|---|
-| Engine ECU, `7E0/7E8` | OBD: 0 km/h, engine off, a VIN (`SIMVIN00000000000`), P0133 stored, P0133 and P0301 pending, 7 readiness monitors (6 complete). UDS: identification (8 identifiers in `F180-F19F`, one more that refuses a read), identifiers `0600` (3 bytes) and `0602` (2 bytes) writable, `0601` refuses (wants security access), `0620` (2 bytes) refuses a write (conditionsNotCorrect), output `0100`, routine `0203` |
+| Engine ECU, `7E0/7E8` | OBD: 0 km/h, engine off, a VIN (`SIMVIN00000000000`), P0133 stored, P0133 and P0301 pending, 7 readiness monitors (6 complete), made-up service 06 results for monitors 01, 21 and A2 (one FAIL, one value with a raw scaling). UDS: identification (8 identifiers in `F180-F19F`, one more that refuses a read), identifiers `0600` (3 bytes) and `0602` (2 bytes) writable, `0601` refuses (wants security access), `0620` (2 bytes) refuses a write (conditionsNotCorrect), output `0100`, routine `0203` |
 | Gateway, `710/718` | UDS only, outside the OBD ids (found with `--uds11 700-7FF`): identification, one code, identifier `0600` (2 bytes) |
 | TP2.0 `01` | Identification, two codes, measuring blocks 001, 002, 003 and 125, supported functions |
 | TP2.0 `17` | The same with one code; refuses reads until the `10 89` session, which the tool starts by itself |
@@ -18,6 +18,7 @@ vehicle: what it answers teaches the commands, not any car.
 | 1. A first visit in one run | `make sim` (the same as `ARGS="baseline --label practice --uds11 700-7FF --tp20 01-7F"`) |
 | 2. Codes, freeze frame, readiness | `make sim ARGS="dtc"` |
 | 3. Clear the codes: answer `y` at the prompt; see the readiness monitors reset | `make sim ARGS="clear-codes"` |
+| 3a. Monitor test results against their limits (service 06) | `make sim ARGS="obd-tests"`; over the simulated bus: `make sim ARGS="--can sim obd-tests"` |
 | 4. One module's codes and what it supports | `make sim ARGS="module-dtc --tp20 17"`, `make sim ARGS="module-functions --tp20 01"` |
 | 5. Read identifiers, then change one; undo it with the command it prints | `make sim ARGS="did --tx 7E0 F187 0600"`, `make sim ARGS="write-did --tx 7E0 0600 0A0BFF"` |
 | 6. A write the module refuses | `make sim ARGS="write-did --tx 7E0 0601 02"` |
@@ -63,6 +64,7 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 5h. Add the new snapshots to the register | `make provenance ARGS="add /data/snapshots/NEW-ecus.json /data/snapshots/NEW-modules.json --label q7"`, then `ARGS="show"` (no adapter needed) |
 | 5i. Say where a module came from | `make provenance ARGS="set-origin --label q7 7E8 original --note 'build sheet'"`. Ids with a space need quotes: `'tp20 01'` |
 | 6. Codes, freeze frame and readiness | `make run ARGS="dtc"` |
+| 6a. Monitor test results (service 06, ADR-0035): what each emissions monitor measured last, against its limits | `make run ARGS="obd-tests --save"`. A FAIL is a test outside its limits on the last run of that monitor, not a code: compare with `dtc`. Results only exist for monitors that have run since the codes were cleared. Values shown `(raw)` have a scaling with one source only; `?` means the unit and scaling id is not in the data file. Manufacturer TIDs (no standard name) mean what the maker's own table says (GM publishes one) |
 | 7. Start the engine, idle; live values | `make run ARGS="live"` |
 | 7a. Diesel: EGR, boost, exhaust temperatures, particulate filter, NOx, DEF (the standard PIDs the car lists; ADR-0023) | `make run ARGS="live --pids diesel"`; to keep them, `log --pids diesel`. `not supported` is the ECU saying it has no such sensor. Not checked on a car yet: compare a few values with something known before trusting them |
 | 8. Log a few minutes | `make run ARGS="log --count 120"` |
@@ -180,6 +182,8 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 | `service-reset`: no answer on the Ram, while `service` reads fine | The gateway drops changes at the OBD port | The bypass cable or an authorized unlock (docs/access-methods.md) |
 | `service-reset`: "The new value is N bytes; the module holds M" | The row's `reset_write` has the wrong length | Fix the row (`profile add-service` again with the right bytes) |
 | `service-reset`: read back OK but the dash still shows the old value | The identifier is a copy; the counter lives elsewhere (the cluster) or needs a routine | Undo with the printed command; keep looking with sweeps |
+| `obd-tests`: "No ECU answered 06 00" | The car does not support service 06 on CAN, or it is a J1979-2 (OBD on UDS) car, where monitor results are UDS identifiers F6xx (ADR-0035) | `did --tx 7E0 F600` reads the J1979-2 form of 06 00 (GM's table header gives MIDs as F6xx; unverified); not decoded yet |
+| `obd-tests`: a monitor listed with "(no test records)" | The monitor has not run since codes were cleared, or the ECU answered with something else | Drive a cycle, read again |
 | `--can`: "Can't open CAN interface" | The interface doesn't exist or is down, or the container isn't on the host's network | `ip link show can0`; use `make can`, not `make run` |
 | `--can`: every request gets no answer | Wrong bit rate, the interface is listen-only, or nothing acknowledges frames (no other node awake) | `ip -details link show can0`; ignition on; try `bus record` to see whether any traffic arrives |
 | `bus record` writes 0 frames at the OBD port | A gateway passes only diagnostic answers to the port | Expected on gateway cars (unverified per car, status F28); normal traffic needs a tap behind the gateway |

@@ -1,0 +1,249 @@
+# SAE J1979 service 06: on-board monitoring test results (ADR-0035).
+#
+# These are the standard's definitions, not facts about any vehicle: which monitors a car has, its test
+# values and its limits are read from the car (`obd2tool obd-tests`). Nothing here was read from a car.
+#
+# Answer layout on CAN (ISO 15765-4), as both open-source decoders below read it: `46`, then one or more
+# 9-byte records, each MID TID UASID VALUE(2) MIN(2) MAX(2), big-endian. The MID is repeated in every
+# record. A test passes when MIN <= VALUE <= MAX, compared as integers (signed when the UASID is signed);
+# scaling is positive, so it does not change the result. `06 00`, `06 20`, ... answer a 4-byte bitmap of
+# the supported MIDs, the same scheme as service 01's supported PIDs.
+#
+# Sources. Facts only: nothing below is copied text or code, and every row names the sources it rests on
+# (the keys of the [source.*] tables at the end). Wikipedia's "OBD-II PIDs" (revision 1374011962) names
+# service 06 and has no table for it; the OBDb SAEJ1979 signal set (commit 1abdef6) has service 01 only.
+#
+# Rows:
+#   mid    id (not a multiple of 0x20: those are the support bitmaps), name (snake_case), description,
+#          sources (at least two)
+#   tid    the standardized test ids 01-0C, same keys. Any other TID is shown by number: the sources give
+#          no standard name for it (GM's tables name its own TIDs 0x80 and up, per vehicle)
+#   uasid  id, kind, sources, and:
+#            kind = "linear"   value = raw * scale + offset; `signed` = the 2 bytes are two's complement;
+#                              unit, decimals (default: from scale). Needs at least two sources that agree.
+#            kind = "boolean"  0 = false, 1 = true; any other number shown as the number
+#            kind = "raw"      the scaling has one source only, or the sources disagree: the value is shown
+#                              as raw hex, marked. `signed` (what the source says) is still used for pass/fail;
+#                              `note` says why it is raw
+#          A UASID not listed here at all is shown raw and its pass/fail as "?".
+#
+# Left out on purpose: MIDs B0-B3. The two libraries name B0/B1 "PM filter monitor bank 1/2", while GM's
+# later table puts "Particulate Matter Filter Monitor Bank 1" at B2 (and bank 2 at B3); the revisions of
+# J1979 seem to differ and no freely readable copy settles it. They are shown by number until one does.
+
+mid = [
+  { id = 0x01, name = "o2_b1s1", description = "Oxygen sensor monitor, bank 1 sensor 1", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x02, name = "o2_b1s2", description = "Oxygen sensor monitor, bank 1 sensor 2", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x03, name = "o2_b1s3", description = "Oxygen sensor monitor, bank 1 sensor 3", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x04, name = "o2_b1s4", description = "Oxygen sensor monitor, bank 1 sensor 4", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x05, name = "o2_b2s1", description = "Oxygen sensor monitor, bank 2 sensor 1", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x06, name = "o2_b2s2", description = "Oxygen sensor monitor, bank 2 sensor 2", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x07, name = "o2_b2s3", description = "Oxygen sensor monitor, bank 2 sensor 3", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x08, name = "o2_b2s4", description = "Oxygen sensor monitor, bank 2 sensor 4", sources = ["python-obd", "scapy"] },
+  { id = 0x09, name = "o2_b3s1", description = "Oxygen sensor monitor, bank 3 sensor 1", sources = ["python-obd", "scapy"] },
+  { id = 0x0A, name = "o2_b3s2", description = "Oxygen sensor monitor, bank 3 sensor 2", sources = ["python-obd", "scapy"] },
+  { id = 0x0B, name = "o2_b3s3", description = "Oxygen sensor monitor, bank 3 sensor 3", sources = ["python-obd", "scapy"] },
+  { id = 0x0C, name = "o2_b3s4", description = "Oxygen sensor monitor, bank 3 sensor 4", sources = ["python-obd", "scapy"] },
+  { id = 0x0D, name = "o2_b4s1", description = "Oxygen sensor monitor, bank 4 sensor 1", sources = ["python-obd", "scapy"] },
+  { id = 0x0E, name = "o2_b4s2", description = "Oxygen sensor monitor, bank 4 sensor 2", sources = ["python-obd", "scapy"] },
+  { id = 0x0F, name = "o2_b4s3", description = "Oxygen sensor monitor, bank 4 sensor 3", sources = ["python-obd", "scapy"] },
+  { id = 0x10, name = "o2_b4s4", description = "Oxygen sensor monitor, bank 4 sensor 4", sources = ["python-obd", "scapy"] },
+  { id = 0x21, name = "catalyst_b1", description = "Catalyst monitor, bank 1", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x22, name = "catalyst_b2", description = "Catalyst monitor, bank 2", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x23, name = "catalyst_b3", description = "Catalyst monitor, bank 3", sources = ["python-obd", "scapy"] },
+  { id = 0x24, name = "catalyst_b4", description = "Catalyst monitor, bank 4", sources = ["python-obd", "scapy"] },
+  # 31 is missing from scapy's list; python-OBD and GM both have it.
+  { id = 0x31, name = "egr_b1", description = "EGR monitor, bank 1", sources = ["python-obd", "gm"] },
+  { id = 0x32, name = "egr_b2", description = "EGR monitor, bank 2", sources = ["python-obd", "scapy"] },
+  { id = 0x33, name = "egr_b3", description = "EGR monitor, bank 3", sources = ["python-obd", "scapy"] },
+  { id = 0x34, name = "egr_b4", description = "EGR monitor, bank 4", sources = ["python-obd", "scapy"] },
+  { id = 0x35, name = "vvt_b1", description = "VVT monitor, bank 1", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x36, name = "vvt_b2", description = "VVT monitor, bank 2", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x37, name = "vvt_b3", description = "VVT monitor, bank 3", sources = ["python-obd", "scapy"] },
+  { id = 0x38, name = "vvt_b4", description = "VVT monitor, bank 4", sources = ["python-obd", "scapy"] },
+  { id = 0x39, name = "evap_cap_off", description = "EVAP monitor (cap off / 0.150 inch)", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x3A, name = "evap_0090", description = "EVAP monitor (0.090 inch; GM: large leak)", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x3B, name = "evap_0040", description = "EVAP monitor (0.040 inch)", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x3C, name = "evap_0020", description = "EVAP monitor (0.020 inch)", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x3D, name = "purge_flow", description = "Purge flow monitor", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x41, name = "o2_heater_b1s1", description = "Oxygen sensor heater monitor, bank 1 sensor 1", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x42, name = "o2_heater_b1s2", description = "Oxygen sensor heater monitor, bank 1 sensor 2", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x43, name = "o2_heater_b1s3", description = "Oxygen sensor heater monitor, bank 1 sensor 3", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x44, name = "o2_heater_b1s4", description = "Oxygen sensor heater monitor, bank 1 sensor 4", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x45, name = "o2_heater_b2s1", description = "Oxygen sensor heater monitor, bank 2 sensor 1", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x46, name = "o2_heater_b2s2", description = "Oxygen sensor heater monitor, bank 2 sensor 2", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x47, name = "o2_heater_b2s3", description = "Oxygen sensor heater monitor, bank 2 sensor 3", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x48, name = "o2_heater_b2s4", description = "Oxygen sensor heater monitor, bank 2 sensor 4", sources = ["python-obd", "scapy"] },
+  { id = 0x49, name = "o2_heater_b3s1", description = "Oxygen sensor heater monitor, bank 3 sensor 1", sources = ["python-obd", "scapy"] },
+  { id = 0x4A, name = "o2_heater_b3s2", description = "Oxygen sensor heater monitor, bank 3 sensor 2", sources = ["python-obd", "scapy"] },
+  { id = 0x4B, name = "o2_heater_b3s3", description = "Oxygen sensor heater monitor, bank 3 sensor 3", sources = ["python-obd", "scapy"] },
+  { id = 0x4C, name = "o2_heater_b3s4", description = "Oxygen sensor heater monitor, bank 3 sensor 4", sources = ["python-obd", "scapy"] },
+  { id = 0x4D, name = "o2_heater_b4s1", description = "Oxygen sensor heater monitor, bank 4 sensor 1", sources = ["python-obd", "scapy"] },
+  { id = 0x4E, name = "o2_heater_b4s2", description = "Oxygen sensor heater monitor, bank 4 sensor 2", sources = ["python-obd", "scapy"] },
+  { id = 0x4F, name = "o2_heater_b4s3", description = "Oxygen sensor heater monitor, bank 4 sensor 3", sources = ["python-obd", "scapy"] },
+  { id = 0x50, name = "o2_heater_b4s4", description = "Oxygen sensor heater monitor, bank 4 sensor 4", sources = ["python-obd", "scapy"] },
+  { id = 0x61, name = "heated_catalyst_b1", description = "Heated catalyst monitor, bank 1", sources = ["python-obd", "scapy"] },
+  { id = 0x62, name = "heated_catalyst_b2", description = "Heated catalyst monitor, bank 2", sources = ["python-obd", "scapy"] },
+  { id = 0x63, name = "heated_catalyst_b3", description = "Heated catalyst monitor, bank 3", sources = ["python-obd", "scapy"] },
+  { id = 0x64, name = "heated_catalyst_b4", description = "Heated catalyst monitor, bank 4", sources = ["python-obd", "scapy"] },
+  { id = 0x71, name = "secondary_air_1", description = "Secondary air monitor 1", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x72, name = "secondary_air_2", description = "Secondary air monitor 2", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x73, name = "secondary_air_3", description = "Secondary air monitor 3", sources = ["python-obd", "scapy"] },
+  { id = 0x74, name = "secondary_air_4", description = "Secondary air monitor 4", sources = ["python-obd", "scapy"] },
+  { id = 0x81, name = "fuel_system_b1", description = "Fuel system monitor, bank 1", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x82, name = "fuel_system_b2", description = "Fuel system monitor, bank 2", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x83, name = "fuel_system_b3", description = "Fuel system monitor, bank 3", sources = ["python-obd", "scapy"] },
+  { id = 0x84, name = "fuel_system_b4", description = "Fuel system monitor, bank 4", sources = ["python-obd", "scapy"] },
+  { id = 0x85, name = "boost_pressure_b1", description = "Boost pressure control monitor, bank 1", sources = ["python-obd", "scapy", "gm"] },
+  # python-OBD's description of 86 says "Bank 1"; its command name (..._B2) and scapy say bank 2.
+  { id = 0x86, name = "boost_pressure_b2", description = "Boost pressure control monitor, bank 2", sources = ["python-obd", "scapy"] },
+  { id = 0x90, name = "nox_adsorber_b1", description = "NOx adsorber monitor, bank 1", sources = ["python-obd", "scapy"] },
+  { id = 0x91, name = "nox_adsorber_b2", description = "NOx adsorber monitor, bank 2", sources = ["python-obd", "scapy"] },
+  { id = 0x98, name = "nox_catalyst_b1", description = "NOx catalyst monitor, bank 1", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x99, name = "nox_catalyst_b2", description = "NOx catalyst monitor, bank 2", sources = ["python-obd", "scapy"] },
+  { id = 0xA1, name = "misfire_general", description = "Misfire monitor, general data", sources = ["python-obd", "scapy"] },
+  { id = 0xA2, name = "misfire_cyl1", description = "Misfire, cylinder 1", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0xA3, name = "misfire_cyl2", description = "Misfire, cylinder 2", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0xA4, name = "misfire_cyl3", description = "Misfire, cylinder 3", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0xA5, name = "misfire_cyl4", description = "Misfire, cylinder 4", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0xA6, name = "misfire_cyl5", description = "Misfire, cylinder 5", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0xA7, name = "misfire_cyl6", description = "Misfire, cylinder 6", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0xA8, name = "misfire_cyl7", description = "Misfire, cylinder 7", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0xA9, name = "misfire_cyl8", description = "Misfire, cylinder 8", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0xAA, name = "misfire_cyl9", description = "Misfire, cylinder 9", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0xAB, name = "misfire_cyl10", description = "Misfire, cylinder 10", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0xAC, name = "misfire_cyl11", description = "Misfire, cylinder 11", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0xAD, name = "misfire_cyl12", description = "Misfire, cylinder 12", sources = ["python-obd", "scapy", "gm"] },
+]
+
+tid = [
+  { id = 0x01, name = "rich_to_lean_threshold", description = "Rich to lean sensor threshold voltage", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x02, name = "lean_to_rich_threshold", description = "Lean to rich sensor threshold voltage", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x03, name = "low_voltage_switch_time", description = "Low sensor voltage for switch time calculation", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x04, name = "high_voltage_switch_time", description = "High sensor voltage for switch time calculation", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x05, name = "rich_to_lean_switch_time", description = "Rich to lean sensor switch time", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x06, name = "lean_to_rich_switch_time", description = "Lean to rich sensor switch time", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x07, name = "min_voltage", description = "Minimum sensor voltage for the test cycle", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x08, name = "max_voltage", description = "Maximum sensor voltage for the test cycle", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x09, name = "transition_time", description = "Time between sensor transitions", sources = ["python-obd", "scapy"] },
+  { id = 0x0A, name = "sensor_period", description = "Sensor period", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x0B, name = "misfire_average", description = "Misfire count, average of the last 10 cycles", sources = ["python-obd", "gm"] },
+  { id = 0x0C, name = "misfire_count", description = "Misfire count, last or current driving cycle", sources = ["python-obd", "gm"] },
+]
+
+# Unit and scaling ids. "gm" means GM's tables use the id with this range and resolution.
+uasid = [
+  # unsigned
+  { id = 0x01, kind = "linear", scale = 1, description = "raw value", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x02, kind = "linear", scale = 0.1, description = "raw value", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x03, kind = "linear", scale = 0.01, description = "raw value", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x04, kind = "linear", scale = 0.001, description = "raw value", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x05, kind = "linear", scale = 0.0000305, description = "raw value", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x06, kind = "linear", scale = 0.000305, description = "raw value", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x07, kind = "linear", scale = 0.25, unit = "rpm", description = "rotational frequency", sources = ["python-obd", "scapy"] },
+  { id = 0x08, kind = "linear", scale = 0.01, unit = "km/h", description = "speed", sources = ["python-obd", "scapy"] },
+  { id = 0x09, kind = "linear", scale = 1, unit = "km/h", description = "speed", sources = ["python-obd", "scapy"] },
+  { id = 0x0A, kind = "linear", scale = 0.122, unit = "mV", decimals = 1, description = "voltage", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x0B, kind = "linear", scale = 0.001, unit = "V", description = "voltage", sources = ["python-obd", "scapy"] },
+  { id = 0x0C, kind = "linear", scale = 0.01, unit = "V", description = "voltage", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x0D, kind = "linear", scale = 0.00390625, unit = "mA", description = "current", sources = ["python-obd", "scapy"] },
+  { id = 0x0E, kind = "linear", scale = 0.001, unit = "A", description = "current", sources = ["python-obd", "scapy"] },
+  { id = 0x0F, kind = "linear", scale = 0.01, unit = "A", description = "current", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x10, kind = "linear", scale = 1, unit = "ms", description = "time", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x11, kind = "linear", scale = 100, unit = "ms", description = "time", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x12, kind = "linear", scale = 1, unit = "s", description = "time", sources = ["python-obd", "scapy"] },
+  { id = 0x13, kind = "linear", scale = 1, unit = "mOhm", description = "resistance", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x14, kind = "linear", scale = 1, unit = "Ohm", description = "resistance", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x15, kind = "linear", scale = 1, unit = "kOhm", description = "resistance", sources = ["python-obd", "scapy"] },
+  { id = 0x16, kind = "linear", scale = 0.1, offset = -40, unit = "°C", description = "temperature", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x17, kind = "linear", scale = 0.01, unit = "kPa", description = "pressure (gauge)", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x18, kind = "linear", scale = 0.0117, unit = "kPa", description = "pressure (air pressure)", sources = ["python-obd", "scapy"] },
+  { id = 0x19, kind = "linear", scale = 0.079, unit = "kPa", description = "pressure (fuel pressure)", sources = ["python-obd", "scapy"] },
+  { id = 0x1A, kind = "linear", scale = 1, unit = "kPa", description = "pressure (gauge)", sources = ["python-obd", "scapy"] },
+  { id = 0x1B, kind = "linear", scale = 10, unit = "kPa", description = "pressure (diesel pressure)", sources = ["python-obd", "scapy"] },
+  { id = 0x1C, kind = "linear", scale = 0.01, unit = "°", description = "angle", sources = ["python-obd", "scapy"] },
+  { id = 0x1D, kind = "linear", scale = 0.5, unit = "°", description = "angle", sources = ["python-obd", "scapy"] },
+  { id = 0x1E, kind = "linear", scale = 0.0000305, description = "equivalence ratio (lambda)", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x1F, kind = "linear", scale = 0.05, description = "air/fuel ratio", sources = ["python-obd", "scapy"] },
+  { id = 0x20, kind = "linear", scale = 0.00390625, description = "ratio", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x21, kind = "linear", scale = 1, unit = "mHz", description = "frequency", sources = ["python-obd", "scapy"] },
+  { id = 0x22, kind = "linear", scale = 1, unit = "Hz", description = "frequency", sources = ["python-obd", "scapy"] },
+  { id = 0x23, kind = "linear", scale = 1, unit = "kHz", description = "frequency", sources = ["python-obd", "scapy"] },
+  { id = 0x24, kind = "linear", scale = 1, unit = "counts", description = "counts", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x25, kind = "linear", scale = 1, unit = "km", description = "distance", sources = ["python-obd", "scapy"] },
+  { id = 0x26, kind = "linear", scale = 0.1, unit = "mV/ms", description = "voltage per time", sources = ["python-obd", "scapy"] },
+  { id = 0x27, kind = "linear", scale = 0.01, unit = "g/s", description = "mass per time", sources = ["python-obd", "scapy"] },
+  { id = 0x28, kind = "linear", scale = 1, unit = "g/s", description = "mass per time", sources = ["python-obd", "scapy"] },
+  { id = 0x29, kind = "linear", scale = 0.25, unit = "Pa/s", description = "pressure per time", sources = ["python-obd", "scapy"] },
+  { id = 0x2A, kind = "linear", scale = 0.001, unit = "kg/h", description = "mass per time", sources = ["python-obd", "scapy"] },
+  { id = 0x2B, kind = "linear", scale = 1, unit = "switches", description = "switches", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x2C, kind = "linear", scale = 0.01, unit = "g/cyl", description = "mass per cylinder", sources = ["python-obd", "scapy"] },
+  { id = 0x2D, kind = "linear", scale = 0.01, unit = "mg/stroke", description = "mass per stroke", sources = ["python-obd", "scapy"] },
+  # python-OBD reads any non-zero value as true; scapy and GM list 0 false, 1 true. Others: shown as the number.
+  { id = 0x2E, kind = "boolean", description = "true/false", sources = ["scapy", "gm"] },
+  { id = 0x2F, kind = "linear", scale = 0.01, unit = "%", description = "percent", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x30, kind = "linear", scale = 0.001526, unit = "%", description = "percent", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x31, kind = "linear", scale = 0.001, unit = "L", description = "volume", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x32, kind = "linear", scale = 0.0000305, unit = "inch", description = "length", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x33, kind = "linear", scale = 0.00024414, description = "equivalence ratio (lambda)", sources = ["python-obd", "scapy"] },
+  { id = 0x34, kind = "linear", scale = 1, unit = "min", description = "time", sources = ["python-obd", "scapy"] },
+  { id = 0x35, kind = "linear", scale = 10, unit = "ms", description = "time", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x36, kind = "linear", scale = 0.01, unit = "g", description = "weight", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x37, kind = "linear", scale = 0.1, unit = "g", description = "weight", sources = ["python-obd", "scapy"] },
+  { id = 0x38, kind = "linear", scale = 1, unit = "g", description = "weight", sources = ["python-obd", "scapy"] },
+  { id = 0x39, kind = "linear", scale = 0.01, offset = -327.68, unit = "%", description = "percent", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x3A, kind = "raw", note = "python-OBD only (0.001 g)", description = "weight", sources = ["python-obd"] },
+  { id = 0x3B, kind = "raw", note = "python-OBD only (0.0001 g)", description = "weight", sources = ["python-obd"] },
+  { id = 0x3C, kind = "linear", scale = 0.1, unit = "µs", description = "time", sources = ["python-obd", "gm"] },
+  { id = 0x3D, kind = "raw", note = "python-OBD only (0.01 mA)", description = "current", sources = ["python-obd"] },
+  { id = 0x3E, kind = "raw", note = "python-OBD only (area, mm²)", description = "area", sources = ["python-obd"] },
+  { id = 0x3F, kind = "linear", scale = 0.01, unit = "L", description = "volume", sources = ["python-obd", "gm"] },
+  { id = 0x40, kind = "raw", note = "python-OBD only (1 ppm)", description = "concentration", sources = ["python-obd"] },
+  { id = 0x41, kind = "linear", scale = 0.01, unit = "µA", description = "current", sources = ["python-obd", "gm"] },
+  # signed
+  { id = 0x81, kind = "linear", signed = true, scale = 1, description = "raw value", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x82, kind = "linear", signed = true, scale = 0.1, description = "raw value", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x83, kind = "linear", signed = true, scale = 0.01, description = "raw value", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x84, kind = "linear", signed = true, scale = 0.001, description = "raw value", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x85, kind = "linear", signed = true, scale = 0.0000305, description = "raw value", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x86, kind = "linear", signed = true, scale = 0.000305, description = "raw value", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x87, kind = "raw", signed = true, note = "python-OBD only (1 ppm)", description = "concentration", sources = ["python-obd"] },
+  { id = 0x8A, kind = "linear", signed = true, scale = 0.122, unit = "mV", decimals = 1, description = "voltage", sources = ["python-obd", "scapy"] },
+  { id = 0x8B, kind = "linear", signed = true, scale = 0.001, unit = "V", description = "voltage", sources = ["python-obd", "scapy"] },
+  { id = 0x8C, kind = "linear", signed = true, scale = 0.01, unit = "V", description = "voltage", sources = ["python-obd", "scapy"] },
+  { id = 0x8D, kind = "linear", signed = true, scale = 0.00390625, unit = "mA", description = "current", sources = ["python-obd", "scapy"] },
+  { id = 0x8E, kind = "linear", signed = true, scale = 0.001, unit = "A", description = "current", sources = ["python-obd", "scapy"] },
+  { id = 0x8F, kind = "raw", signed = true, note = "GM only (1 µs)", description = "time", sources = ["gm"] },
+  { id = 0x90, kind = "linear", signed = true, scale = 1, unit = "ms", description = "time", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x96, kind = "linear", signed = true, scale = 0.1, unit = "°C", description = "temperature", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x99, kind = "raw", signed = true, note = "python-OBD only (0.1 kPa)", description = "pressure", sources = ["python-obd"] },
+  { id = 0x9C, kind = "linear", signed = true, scale = 0.01, unit = "°", description = "angle", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0x9D, kind = "linear", signed = true, scale = 0.5, unit = "°", description = "angle", sources = ["python-obd", "scapy"] },
+  { id = 0xA8, kind = "linear", signed = true, scale = 1, unit = "g/s", description = "mass per time", sources = ["python-obd", "scapy"] },
+  { id = 0xA9, kind = "linear", signed = true, scale = 0.25, unit = "Pa/s", description = "pressure per time", sources = ["python-obd", "scapy"] },
+  { id = 0xAD, kind = "raw", signed = true, note = "python-OBD only (0.01 mg/stroke)", description = "mass per stroke", sources = ["python-obd"] },
+  { id = 0xAE, kind = "raw", signed = true, note = "python-OBD only (0.1 mg/stroke)", description = "mass per stroke", sources = ["python-obd"] },
+  # GM's own rows for AF disagree with each other (0.01 %, 0.003052 % and 1 per bit); the two libraries agree.
+  { id = 0xAF, kind = "linear", signed = true, scale = 0.01, unit = "%", description = "percent", sources = ["python-obd", "scapy"] },
+  { id = 0xB0, kind = "linear", signed = true, scale = 0.003052, unit = "%", description = "percent", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0xB1, kind = "linear", signed = true, scale = 2, unit = "mV/s", description = "voltage per time", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0xFB, kind = "raw", signed = true, note = "GM only (10 kPa)", description = "pressure", sources = ["gm"] },
+  { id = 0xFC, kind = "linear", signed = true, scale = 0.01, unit = "kPa", description = "pressure", sources = ["python-obd", "gm"] },
+  { id = 0xFD, kind = "linear", signed = true, scale = 0.001, unit = "kPa", description = "pressure", sources = ["python-obd", "scapy", "gm"] },
+  { id = 0xFE, kind = "linear", signed = true, scale = 0.25, unit = "Pa", description = "pressure", sources = ["python-obd", "scapy", "gm"] },
+]
+
+[source.python-obd]
+what = "python-OBD, obd/UnitsAndScaling.py (UAS_IDS), obd/commands.py (mode 6), obd/codes.py (TEST_IDS), obd/decoders.py (record layout)"
+where = "https://github.com/brendan-w/python-OBD, commit a378bdd81d58c67d08050e4244173a9a7dbda73d"
+license = "GPL-2.0: read for facts only (ADR-0003), nothing copied"
+
+[source.scapy]
+what = "Scapy, scapy/contrib/automotive/obd/mid/mids.py (unit and scaling fields, MID and TID names, record layout)"
+where = "https://github.com/secdev/scapy, commit 9192d1460fdf2770526394e3f26d2ea1e26f7409"
+license = "GPL-2.0-only: read for facts only, nothing copied"
+
+[source.gm]
+what = "GM, \"GM mode $06 data definitions for GM vehicles using GMLAN diagnostic data link\" (GMLAN rev1 and rev4 tables): the UASID, range and resolution of each GM test, stated as from ISO 15031-5 / SAE J1979"
+where = "https://gsi.ext.gm.com/gmspo/mode6/ (read 2026-12-03)"
+license = "Published by GM, freely readable, no license stated: facts only"

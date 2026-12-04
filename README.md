@@ -5,7 +5,7 @@
   ([ADR-0002](docs/adr/0002-read-only-by-default.md)); changes need the owner's approval of a capability for the
   session ([ADR-0011](docs/adr/0011-session-approval.md)).
 - **CLI** (`obd2tool`): `baseline` (a first visit in one command), `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`; module reads `modules`,
-  `module-dtc`, `module-functions`, `blocks`, `sweep` ([ADR-0021](docs/adr/0021-discovery-sweeps.md)), `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)), `backup`; changes `clear-codes`
+  `module-dtc`, `module-functions`, `blocks`, `sweep` ([ADR-0021](docs/adr/0021-discovery-sweeps.md)), `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)), `obd-tests` ([ADR-0035](docs/adr/0035-service-06-test-results.md)), `backup`; changes `clear-codes`
   ([ADR-0012](docs/adr/0012-clear-codes.md)) `write-did` ([ADR-0014](docs/adr/0014-coding-write-did.md)), `io-control` and `routine`
   ([ADR-0015](docs/adr/0015-active-tests.md));
   `restore` ([ADR-0034](docs/adr/0034-configuration-backup-and-restore.md)), `send` ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)), `approve`; offline `compare`, `plan`, `approvals`, `provenance`
@@ -54,7 +54,7 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-03): 665 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-03): 695 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
@@ -74,6 +74,7 @@ Configuration `backup`, `backup compare` and UDS `restore` built on the simulato
 | Identify a car's ECUs | `make run ARGS="ecus --save"` |
 | Find and identify modules (UDS, VW TP2.0) | `make run ARGS="modules"`; options in [docs/operations.md](docs/operations.md) |
 | Watch a diesel's boost, exhaust temperatures, DPF, NOx and DEF | `make run ARGS="live --pids diesel"` (the standard PIDs the car lists; [ADR-0023](docs/adr/0023-supported-field-flags-for-multi-field-pids.md)) |
+| See each emissions monitor's test results against its limits (service 06, PASS/FAIL) | `make run ARGS="obd-tests"` (practice: `make sim ARGS="obd-tests"`); tables in `src/obd2tool/data/sae_j1979_service06.toml` ([ADR-0035](docs/adr/0035-service-06-test-results.md)) |
 | Clear trouble codes | `make run ARGS="clear-codes"` ([docs/operations.md](docs/operations.md)); asks for approval once per session |
 | Change a coding value (UDS) | `make run ARGS="write-did --tx 7E0 DID VALUE"` |
 | Drive an output or run a routine (UDS) | `make run ARGS="io-control --tx 7E0 DID STATE"`, `routine --tx 7E0 start RID` |
@@ -121,6 +122,8 @@ src/obd2tool/
   obd.py                    SAE J1979 services: supported PIDs, values, DTCs, freeze frame, VIN, ECU identity
   pids.py                   loads data/*.toml, decodes values
   data/sae_j1979_service01.toml   standard PID scaling
+  monitors.py               service 06 test results: loads data/sae_j1979_service06.toml, decodes, PASS/FAIL (ADR-0035)
+  data/sae_j1979_service06.toml   service 06 monitor and test names, unit and scaling ids, each row with its sources
   safety.py                 the guard: read allowlists (ADR-0002) and write capabilities under a grant (ADR-0011)
   approvals.py              the owner's session approvals, per capability and vehicle
   writes.py                 changes: parked check, save, send, read back, run log; holding an output
@@ -163,7 +166,12 @@ Thank you to the projects this tool uses or learns from:
 
 - [pyserial](https://github.com/pyserial/pyserial): the serial port this tool talks through.
 - [pytest](https://github.com/pytest-dev/pytest): the tests.
-- [python-OBD](https://github.com/brendan-w/python-OBD): the reference for how an ELM327 library behaves.
+- [python-OBD](https://github.com/brendan-w/python-OBD): the reference for how an ELM327 library behaves, and
+  (GPL-2.0, facts only) one of the two sources of the service 06 monitor names and unit and scaling ids.
+- [Scapy](https://github.com/secdev/scapy) (`contrib/automotive/obd`, GPL-2.0, facts only): the second source of
+  the service 06 names, unit and scaling ids and record layout.
+- General Motors, for publishing its [mode $06 data definitions](https://gsi.ext.gm.com/gmspo/mode6/): the
+  cross-check for the service 06 scalings.
 - [VAG Blocks](https://github.com/jazdw/vag-blocks) and Jared Wiltshire's
   [TP 2.0 article](https://jazdw.net/tp20): the reference for VW TP2.0 and KWP2000 over an ELM327.
 - [python-udsoncan](https://github.com/pylessard/python-udsoncan): the reference for UDS identifier names,
