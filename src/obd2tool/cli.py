@@ -2,6 +2,7 @@
 of their capability for the session (ADR-0011)."""
 
 import argparse
+import dataclasses
 import json
 import os
 import sys
@@ -663,9 +664,14 @@ def cmd_service_reset(s: Session) -> None:
     if row is None:
         raise Obd2ToolError(f"Profile {profile.slug} has no service interval {a.interval!r} (has: "
                             f"{', '.join(r.name for r in profile.service_intervals)}).")
+    if a.value is not None:
+        try:
+            row = dataclasses.replace(row, reset_write=bytes.fromhex(a.value).hex(), reset_routine=None)
+        except ValueError:
+            raise Obd2ToolError("--value is hex, e.g. 0064.") from None
     if not row.reset_write and row.reset_routine is None:
         raise Obd2ToolError(f"How {row.name} is reset is not known yet (the profile row has no reset_write or "
-                            "reset_routine). Nothing was sent.")
+                            "reset_routine). Give --value HEX to write a value of your own. Nothing was sent.")
     target = _service_target(profile, row)
     mark = "verified" if row.verified else "UNVERIFIED"
     print(f"Service counter {row.name} ({row.module} {row.did:04X}; {mark}; source: {row.source}).")
@@ -708,6 +714,90 @@ def cmd_service_reset(s: Session) -> None:
     _change(s, "active-test", f"Reset {row.name}: start routine {row.reset_routine:04X} in module {target}",
             {"service_interval": row.name, "target": str(target), "routine": f"{row.reset_routine:04X}",
              "before": _hex(old)}, run)
+
+
+def _negative_text(protocol: str, answer: bytes) -> str:
+    if len(answer) >= 3 and answer[0] == 0x7F:
+        names = kwp.KWP_NRC if protocol == "kwp" else uds.NRC_NAMES
+        return f"  refused: 0x{answer[2]:02X} {names.get(answer[2], 'unknown')}"
+    return ""
+
+
+def cmd_send(s: Session) -> None:
+    """Send requests the owner types, in order, to one module or as an OBD broadcast (ADR-0031). Reads go
+    straight out; anything else needs the `raw` approval once per session, never while the vehicle moves,
+    and is logged with what came back. Each request is shown and decoded first."""
+    a = s.args
+    if sum(bool(x) for x in (a.tx, a.tp20, a.obd)) != 1:
+        raise Obd2ToolError("Give one of --tx ID (UDS to one module), --tp20 ADDR (VW/Audi) or --obd (broadcast).")
+    try:
+        payloads = [bytes.fromhex(h) for h in a.requests]
+    except ValueError:
+        raise Obd2ToolError("Requests are hex, e.g. 2E060001 or \"2E 06 00 01\" (one argument each).") from None
+    if any(not p for p in payloads):
+        raise Obd2ToolError("An empty request; nothing was sent.")
+    protocol = "obd" if a.obd else "kwp" if a.tp20 and not a.uds else "uds"
+    where = ("OBD broadcast" if a.obd else f"TP2.0 module {a.tp20.upper()}" + (" (UDS inside)" if a.uds else "")
+             if a.tp20 else f"module {_target(s)}")
+    print(f"To {where}:")
+    for p in payloads:
+        print(f"  {p.hex(' ').upper():24} {safety.describe(protocol, p)}")
+    changes = [p for p in payloads if safety.describe(protocol, p).startswith("CHANGE")]
+    grant = log = None
+    if changes:
+        parked = writes.check_parked(s.link, allow_idle=a.idle, assume_parked=a.parked)
+        print(f"Vehicle: {parked}.")
+        grant = approvals.Approvals().require("raw", _vehicle(s), hours=a.hours)
+        log = writes.run_log("raw")
+        log.write({"capability": "raw", "approval": grant.source, "to": where, "parked": parked,
+                   "requests": [p.hex(" ").upper() for p in payloads]})
+    try:
+        if a.tp20:
+            with Tp20(s.link, int(a.tp20, 16)) as ch:
+                send = (lambda p: ch.request_uds(p, grant)) if a.uds else (lambda p: ch.request(p, grant))
+                _send_each(payloads, protocol, lambda p: {None: send(p)}, log)
+        elif a.obd:
+            _send_each(payloads, protocol, lambda p: s.link.query(p[0], p[1:], grant), log)
+        else:
+            target = _target(s)
+
+            def one(p):
+                if p[0] == 0x2E and len(p) > 3 and grant is not None:   # save what a write replaces
+                    try:
+                        old = s.link.uds(target, b"\x22" + p[1:3], a.timeout_ms)
+                    except Obd2ToolError:
+                        old = None
+                    if old and old[:1] == b"\x62":
+                        print(f"  before {p[1:3].hex().upper()}: {_hex(old[3:])}   (to undo: send --tx {a.tx} "
+                              f"2E{p[1:3].hex().upper()}{old[3:].hex().upper()})")
+                        log.write({"before": {p[1:3].hex().upper(): _hex(old[3:])}})
+                return {target.rx: s.link.uds(target, p, a.timeout_ms, grant)}
+
+            _send_each(payloads, protocol, one, log)
+    except BaseException as e:
+        if log:
+            log.write({"error": str(e) or type(e).__name__})
+        raise
+    finally:
+        if log:
+            log.close()
+            print(f"Run log: {log.path}", file=sys.stderr)
+
+
+def _send_each(payloads, protocol, send, log) -> None:
+    for p in payloads:
+        answers = send(p)
+        print(f"> {p.hex(' ').upper()}")
+        if not answers or all(v is None for v in answers.values()):
+            print("< (no answer)")
+        for ecu, answer in sorted(answers.items(), key=lambda kv: kv[0] or 0):
+            if answer is None:
+                continue
+            who = f"{ecu_name(ecu)} " if protocol == "obd" else ""
+            print(f"< {who}{_hex(answer)}{_negative_text(protocol, answer)}")
+        if log:
+            log.write({"sent": p.hex(" ").upper(),
+                       "answers": {(ecu_name(k) if k is not None else "-"): _hex(v) for k, v in answers.items()}})
 
 
 def cmd_approvals(args: argparse.Namespace) -> int:
@@ -876,7 +966,8 @@ def cmd_ports(_args: argparse.Namespace) -> None:
 
 
 WRITE_COMMANDS = {"clear-codes": cmd_clear_codes, "write-did": cmd_write_did, "approve": cmd_approve,
-                  "io-control": cmd_io_control, "routine": cmd_routine, "service-reset": cmd_service_reset}
+                  "io-control": cmd_io_control, "routine": cmd_routine, "service-reset": cmd_service_reset,
+                  "send": cmd_send}
 COMMANDS = {**WRITE_COMMANDS, "baseline": cmd_baseline, "module-functions": cmd_module_functions, "modules": cmd_modules, "module-dtc": cmd_module_dtc, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
 COMMANDS["blocks"] = cmd_blocks
 COMMANDS["service"] = cmd_service     # ADR-0030
@@ -956,13 +1047,23 @@ def build_parser() -> argparse.ArgumentParser:
         w.add_argument("--tx", required=True)
         w.add_argument("--rx")
         w.add_argument("--no-session", action="store_true", help="don't start an extended session (10 03) first")
+    snd = sub.add_parser("send", help="send requests you type, in order (reads at once; anything else needs the "
+                         "`raw` approval)")
+    snd.add_argument("requests", nargs="+", metavar="HEX", help="one request per argument, e.g. 1003 2E060001")
+    snd.add_argument("--tx", help="UDS: the module's request id, hex")
+    snd.add_argument("--rx", help="UDS: its answer id (default tx + 8, or the 29-bit pair)")
+    snd.add_argument("--tp20", metavar="ADDR", help="VW/Audi: KWP2000 to this TP2.0 address")
+    snd.add_argument("--uds", action="store_true", help="with --tp20: UDS inside the TP2.0 channel")
+    snd.add_argument("--obd", action="store_true", help="an OBD-II broadcast: the first byte is the service")
+    snd.add_argument("--timeout-ms", type=int, help="how long to wait for an answer (UDS)")
     sv = sub.add_parser("service", help="read the service counters the vehicle's profile lists (oil life, ...)")
     sr = sub.add_parser("service-reset", help="reset one service counter as its profile row says (needs approval)")
     sr.add_argument("interval", metavar="NAME", help="the counter's name, as `service` prints it")
     for w in (sv, sr):
         w.add_argument("--vehicle", metavar="NAME", required=True, help="the vehicle profile (see `profile list`)")
         w.add_argument("--extended", action="store_true", help="start an extended session (10 03) first")
-    for w in (wd, io, rt, sr):
+    sr.add_argument("--value", metavar="HEX", help="write this instead of the row's reset value")
+    for w in (wd, io, rt, sr, snd):
         w.add_argument("--idle", action="store_true", help="allow the engine to be idling")
         w.add_argument("--parked", action="store_true", help="no ECU reports speed (bench): the owner says it is parked")
         w.add_argument("--hours", type=float, default=approvals.DEFAULT_HOURS, help="how long a new approval lasts (default 2)")

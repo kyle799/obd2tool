@@ -1,5 +1,5 @@
 # ADR-0025: UDS reads inside a VW TP2.0 channel
-Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03: "Allow reads only")
+Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03: "Allow reads only"); amended by ADR-0031 (raw sends)
 
 ## Context
 On the 2009 Audi Q7 (first car run, 2026-12-03) about ten modules open a TP2.0 channel and then answer

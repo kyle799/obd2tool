@@ -8,7 +8,7 @@
   `module-dtc`, `module-functions`, `blocks`, `sweep` ([ADR-0021](docs/adr/0021-discovery-sweeps.md)), `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)); changes `clear-codes`
   ([ADR-0012](docs/adr/0012-clear-codes.md)) `write-did` ([ADR-0014](docs/adr/0014-coding-write-did.md)), `io-control` and `routine`
   ([ADR-0015](docs/adr/0015-active-tests.md));
-  `approve`; offline `compare`, `plan`, `approvals`, `provenance`
+  `send` ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)), `approve`; offline `compare`, `plan`, `approvals`, `provenance`
   ([ADR-0018](docs/adr/0018-provenance-register.md)) and `profile` ([ADR-0019](docs/adr/0019-vehicle-profiles.md)).
 - **Manufacturer reads**: UDS on 11 and 29-bit ids, KWP2000 over VW TP2.0; module discovery and
   identification. A simulated adapter with simulated modules (`sim.py`) runs them in tests.
@@ -34,6 +34,9 @@
 - **Service intervals** ([ADR-0030](docs/adr/0030-service-intervals.md)): `service` reads the counters a vehicle's
   profile lists; `service-reset` resets one the way its row says, under the owner's approval. No counter is
   known for any car yet.
+- **Guards for accidents, not limits** ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)): `send` sends any
+  request you type to any module, programming included, under a `raw` approval once per session; never
+  while moving, shown first, logged.
 - **Tests without a car**: a fake ELM327 replays recorded or synthetic sessions; VINs are redacted
   ([ADR-0006](docs/adr/0006-tests-replay-redacted-transcripts.md)).
 - Runs in a container; nothing is installed on the host ([ADR-0001](docs/adr/0001-python-library-and-cli.md)).
@@ -51,7 +54,7 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-03): 617 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-03): 647 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
@@ -84,6 +87,7 @@ Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, th
 | Record bus traffic and find what a message means | `make can CAN=can0 ARGS="bus record --seconds 30"`, then `make bus ARGS="summary FILE"`, `ARGS="diff BEFORE AFTER"`; [docs/operations.md](docs/operations.md) "Bus traffic" |
 | Check a remote start's conditions against a capture | `make bus ARGS="start-check FILE --defs NAME"` ([ADR-0029](docs/adr/0029-bus-captures-messages-and-start-conditions.md)) |
 | See and reset service counters (oil life, filters) | `make run ARGS="service --vehicle NAME"`, `ARGS="service-reset --vehicle NAME COUNTER"`; finding and recording them: [docs/operations.md](docs/operations.md) "Service intervals" ([ADR-0030](docs/adr/0030-service-intervals.md)) |
+| Send any request by hand (reads, writes, security access, flashing) | `make run ARGS="send --tx 7E0 1003 2E060001"`; changes ask for the `raw` approval once per session ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)) |
 | Check a plan file | `obd2tool plan FILE` ([ADR-0009](docs/adr/0009-plan-format.md)); offline |
 | See what changed between two snapshots | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` |
 | Know what may never be built, and why | [docs/restricted-operations.md](docs/restricted-operations.md) |

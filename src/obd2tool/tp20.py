@@ -148,10 +148,12 @@ class Tp20:
         safety.check_kwp_request(payload, grant)
         return self._exchange(payload)
 
-    def request_uds(self, payload: bytes) -> bytes:
-        """Send one UDS read through the channel, for modules that speak UDS inside TP2.0 (ADR-0025).
-        Reads only: the UDS read list, never a grant."""
-        safety.check_uds_request(payload, None)
+    def request_uds(self, payload: bytes, grant: safety.Grant | None = None) -> bytes:
+        """Send one UDS request through the channel, for modules that speak UDS inside TP2.0 (ADR-0025).
+        Reads, or the owner's own `send` under the `raw` approval (ADR-0031)."""
+        if grant is not None and grant.capability != "raw":
+            raise WriteBlocked("Refused: inside TP2.0, UDS changes go only through `send` (ADR-0031).")
+        safety.check_uds_request(payload, grant)
         return self._exchange(payload)
 
     def _exchange(self, payload: bytes) -> bytes:

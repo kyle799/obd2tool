@@ -133,6 +133,7 @@ class WriteCapability:
     lasting: str
     requests: dict[str, frozenset[bytes]]
     patterns: dict[str, tuple[re.Pattern, ...]] = field(default_factory=dict)  # over the request as hex
+    any_request: bool = False   # ADR-0031: every request on every protocol, the owner's own `send`
 
 
 WRITE_CAPABILITIES = {
@@ -162,6 +163,14 @@ WRITE_CAPABILITIES = {
         "when the test ends. A routine may change learned values; what it does depends on the module.",
         {}, {"uds": (re.compile(r"2F[0-9A-F]{4}0[0-3](?:[0-9A-F]{2})*"),
                      re.compile(r"310[123](?!E2|FF)[0-9A-F]{4}(?:[0-9A-F]{2})*"))}),
+    # ADR-0031. The guard prevents accidents; it does not limit the owner. Under this approval `send`
+    # sends whatever request the owner types, on any protocol, to any module, programming included.
+    # Still: shown and decoded before it goes, never while the vehicle moves, logged with what came back.
+    "raw": WriteCapability(
+        "raw", "any", "Sends any request the owner types (send)",
+        "Whatever the request does. Writes, routines, security access, resets and programming are all "
+        "possible; a failed programming request can leave a module that will not start.",
+        {}, any_request=True),
 }
 
 
@@ -181,6 +190,8 @@ def _granted(grant: Grant | None, protocol: str, payload: bytes) -> bool:
     cap = WRITE_CAPABILITIES.get(grant.capability)
     if cap is None:
         return False
+    if cap.any_request:
+        return bool(payload)
     text = payload.hex().upper()
     return payload in cap.requests.get(protocol, ()) or any(p.fullmatch(text) for p in cap.patterns.get(protocol, ()))
 
@@ -234,3 +245,32 @@ def check_at_command(cmd: str) -> None:
     if body in READ_ONLY_AT or any(p.fullmatch(body) for p in READ_ONLY_AT_PATTERNS):
         return
     raise WriteBlocked(f"Refused adapter command AT{body}: not on the read-only list (ADR-0002).")
+
+
+# ADR-0031: names for requests `send` shows before sending. Information only; nothing here allows or refuses.
+OBD_NAMES = {**READ_ONLY_SERVICES, **KNOWN_WRITES}
+UDS_NAMES = {**{k: v.split(":")[0] for k, v in UDS_READ_SERVICES.items()}, **UDS_KNOWN_WRITES,
+             0x37: "ends a transfer: programming (RO-8)", 0x23: "ReadMemoryByAddress",
+             0x24: "ReadScalingDataByIdentifier", 0x2C: "defines a dynamic identifier", 0x87: "link control"}
+KWP_NAMES = {**KWP_READ_SERVICES, **KWP_KNOWN_WRITES, 0x37: "requestTransferExit (RO-8)", 0x11: "resets the ECU"}
+PROGRAMMING = {"uds": {0x34, 0x36, 0x37, 0x3D}, "kwp": {0x34, 0x36, 0x37, 0x3D}}
+
+
+def describe(protocol: str, payload: bytes) -> str:
+    """What a request is, for the screen: the service's name, whether it is a read, and a warning for
+    programming requests and memory erase."""
+    if not payload:
+        return "empty"
+    names = {"obd": OBD_NAMES, "uds": UDS_NAMES, "kwp": KWP_NAMES}[protocol]
+    name = names.get(payload[0], "service not known to this tool")
+    try:
+        {"obd": lambda: check_obd_request(payload[0], payload[1:]), "uds": lambda: check_uds_request(payload),
+         "kwp": lambda: check_kwp_request(payload)}[protocol]()
+        kind = "read"
+    except Exception:
+        kind = "CHANGE"
+    text = f"{kind}: {name}"
+    erase = protocol == "uds" and payload[:4] == b"\x31\x01\xff\x00"
+    if payload[0] in PROGRAMMING.get(protocol, ()) or erase:
+        text += ". PROGRAMMING: if it fails part way, the module may not start"
+    return text

@@ -7,6 +7,9 @@ The owner's eight platform capabilities (ADR-0026) are the first table; the deta
 **Unsupported**: not built, or known not to work; the reason is given. **Not researched**: whether it can
 work here isn't known yet.
 
+Anything a module accepts can also be sent by hand with `send` under the `raw` approval (ADR-0031); the
+rows below are what the tool's own commands do.
+
 **Gate:** **None**: a read, or offline work on files. **Auth**: the capability's ADR plus the owner's session
 approval (W1, ADR-0011), or a hashed plan and a confirmed run (W2, ADR-0007 section 3). **Auth + review**: also a regulatory review (docs/restricted-operations.md). **Prohibited**:
 on the X list; no authorization exists.
@@ -92,6 +95,7 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | Replacement-module mileage or hours initialization | Unsupported: not built | Auth (+ review if not established) | RO-12 |
 | Service counter reset | Supported (simulator) for UDS counters with a profile row: `service-reset` (ADR-0030); no counter known for any car; VW/Audi KWP adaptation not built | Auth | RO-13 |
 | Adapter configuration writes | Unsupported: refused by `safety.py` | Auth | RO-11 |
+| Any request by hand, programming included (`send`) | Supported (simulator; both links) | Auth: the `raw` approval (ADR-0031) | any |
 
 ## Prohibited
 

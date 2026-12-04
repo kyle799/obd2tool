@@ -82,11 +82,14 @@
 - Service intervals (2026-12-03, ADR-0030): `[[service_interval]]` rows in the vehicle profile,
   `profile add-service`, `service` (reads every counter) and `service-reset` (writes the row's value under
   `coding`, or starts the row's routine under `active-test`). Simulator only; no row exists for any car.
+- `send` and the `raw` approval (2026-12-03, ADR-0031): any OBD, UDS or KWP2000 request the owner types, to
+  any module, over either link, programming included; shown and decoded first, parked check, logged.
+  `service-reset --value`. Simulator only.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 617 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 647 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -101,7 +104,7 @@
 | F4 | Low | `make run` device access from the container (group, SELinux) untested on this host | Test with the adapter |
 | F5 | Info | Manufacturer module diagnostics (Audi/VW KWP2000-over-TP2.0, UDS; Ram behind its gateway) not started; needs addressing commands that ADR-0002 doesn't allow yet | Propose an ADR after the generic OBD-II run on the Q7 |
 | F6 | Low | The C table generator exists (ADR-0027, 2026-12-03); the header has not been compiled for the ESP32 or used by the firmware | In truck_computer: take the `make gen-c` header into the firmware build |
-| F13 | Info | ADR-0009 (plan format, now W2 only) is Proposed; `plan.py` is built and tested offline | Owner accepts or changes it before the W2 runner is designed |
+| F13 | Info | ADR-0009 (plan format, for a programming runner only since ADR-0031: flashing by hand goes through `send`) is Proposed; `plan.py` is built and tested offline | Owner accepts or changes it before the W2 runner is designed |
 | F15 | Medium | `clear-codes` has only run on the simulator. The KWP2000 form (`14 FF 00`, answer `54 FF 00`) agrees with a TP2.0 module emulator built against real diagnostic software (domnulvlad/KWP1281-VWTP2.0_converter_ESP32, `responses.h`), but has not been sent to a car | First use on the Q7: one module with `--tp20`, then check with `module-dtc` |
 | F17 | Info | Still to build of the owner's list (2026-12-02): service resets, and the VW/Audi KWP side of coding, adaptations and output tests. Each needs an ADR, and requests from the car or a cited source | Researched 2026-12-02, see "VW/Audi KWP2000 research" below: not enough to build from. Needs a capture from the Q7 or a better source |
 | F19 | Medium | `io-control` and `routine` have only run on the simulator; no output or routine identifier is known for any car, and whether a module releases an output by itself when the link drops is unverified | Identifiers from the car or a cited source into docs/vehicles.md; first test on something harmless (a lamp, a fan) |

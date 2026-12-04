@@ -4,7 +4,12 @@ Each operation that is not a plain read, on its own: its class and gate (ADR-000
 restricted and what applies. A restriction covers only the operation named; it does not stop work on the
 general-purpose code under it. Changing an entry needs the owner's OK. Built so far: RO-1 (clear codes,
 ADR-0012), the UDS part of RO-4 (`write-did`, ADR-0014) and the UDS part of RO-2 (`io-control`, `routine`,
-ADR-0015) and the UDS part of RO-13 (`service-reset`, ADR-0030). Updated 2026-12-02.
+ADR-0015) and the UDS part of RO-13 (`service-reset`, ADR-0030). Updated 2026-12-03.
+
+The table says what the tool's own commands do and the constraints they keep. The owner can also send any
+of these operations by hand with `send` under the `raw` approval (ADR-0031): stopped vehicle, shown and
+logged, no other gate, programming included. The Never list below is the owner's policy for this project,
+by hand or not.
 
 "Can be authorized" means: for W1, once its capability ADR is accepted and the owner has approved that
 capability on that vehicle for the session (ADR-0011); for W2, once its capability ADR, a hashed plan and a

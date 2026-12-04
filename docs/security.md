@@ -13,8 +13,10 @@ capability on one vehicle for a session, and only if the request is on that capa
 is typed at a terminal, or told to an agent, which records it with the owner's words (ADR-0013). Capabilities:
 `clear-codes` (OBD 04, UDS 14 FF FF FF, KWP 14 FF 00; ADR-0012) `coding` (UDS 2E to identifiers outside
 F180-F19F; ADR-0014) and `active-test` (UDS 2F, and 31 outside E200-E2FF and FF00-FFFF; ADR-0015).
-Programming (W2) needs a hashed plan (`plan.py`, ADR-0009, proposed); no W2 capability is registered and no
-runner exists, so nothing can be programmed. Each
+`raw` (ADR-0031): any non-empty OBD, UDS or KWP2000 request the owner types with `send`, programming
+included; each request is printed with its name and "read"/"CHANGE"/"PROGRAMMING" first, the vehicle must be
+stopped, and every request and answer is logged. The guards are there to prevent accidents, not to limit
+the owner. A hashed plan (`plan.py`, ADR-0009, proposed) is for a programming runner, which is not built. Each
 restricted or prohibited operation, with its reason: [restricted-operations.md](restricted-operations.md).
 How modules are reached, including the Ram gateway bypass cable: [access-methods.md](access-methods.md).
 A connection method never widens what may be sent.
@@ -50,6 +52,9 @@ with the host's network, because a SocketCAN interface belongs to it; the tool o
 interface.
 
 ## Known weaknesses
+
+- Under `raw` a mistyped request is sent as typed (ADR-0031); the printout before sending and the run log
+  are the only protection, and a failed flash may leave a module that will not start.
 
 - On a raw CAN interface (`--can`) nothing but this tool's guard stands between a command and the bus; an
   ELM327 at least limits what can be said to what the adapter implements. The guard is the same code and

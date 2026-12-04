@@ -1,5 +1,5 @@
 # ADR-0030: Service intervals: counters named in the vehicle profile, read with `service`, reset the way the row says
-Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03)
+Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03); amended by ADR-0031 (raw sends)
 
 ## Context
 Servicing the vehicles is a goal of the project (ADR-0026), and resetting a service counter is RO-13 in

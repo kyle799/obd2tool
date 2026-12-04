@@ -102,6 +102,17 @@ For finding out what the normal traffic on a bus means. Recording only receives.
 | Log readings in the truck_computer log's format | `make run ARGS="log --format truck --pids diesel"` → `logs/<time>-obd.csv` |
 | Read the OBD lines of a log the board uploaded | `obd2tool telemetry decode FILE` (in `make shell`, or with the file under the data directory) |
 
+## Sending your own requests (`send`, ADR-0031)
+
+| Want to | Do |
+|---|---|
+| Read something no command reads | `make run ARGS="send --tx 7E0 22F190"` (reads go at once, no approval) |
+| Change something by hand | `make run ARGS="send --tx 7E0 1003 2E060001"`: the requests in order, here an extended session then a write. Asks for `raw` once per session; the old value of a written identifier is printed with an undo |
+| VW/Audi KWP2000, or UDS inside TP2.0 | `send --tp20 01 HEX...`, `send --tp20 01 --uds HEX...` |
+| An OBD-II broadcast | `send --obd 04` (the first byte is the service) |
+| Approve `raw` through an agent | Tell the agent; it runs `approve raw --owner-said "..."` (ADR-0013) |
+| Flash a module | `send` takes 34/36/37 like anything else (the owner, 2026-12-03). Stable supply, a full backup, and the manufacturer's sequence; a failure part way can leave the module unable to start |
+
 ## Service intervals (ADR-0030)
 
 | Want to | Do |
@@ -110,7 +121,7 @@ For finding out what the normal traffic on a bus means. Recording only receives.
 | Find where a counter is kept (no published identifier) | 1. `make run ARGS="sweep --tx 7E0 --dids 0000-FFFF"` (every identifier of the module; long: tens of thousands of reads. Narrow the range once you know where things are). 2. Reset the counter the way the owner's manual says (dash menu). 3. The same sweep again. 4. `make compare ARGS="/data/snapshots/FIRST.json /data/snapshots/SECOND.json"`: the identifier that jumped is the counter. Repeat on the instrument cluster if the engine has none |
 | Record it | `make profile ARGS='add-service NAME --tx 7E0 DID oil_life --unit % --verified'`; add `--scale`/`--offset` if the raw number is not the value |
 | Record how it resets, once known | the same command with `--reset-write HEX` (the bytes the identifier holds after a reset) or `--reset-routine RID`; say where that comes from with `--source` |
-| Reset a counter | `make run ARGS="service-reset --vehicle NAME oil_life"`: shows the value now and what will be written, asks for the approval (`coding` for a write, `active-test` for a routine), reads back. Check the dash afterwards the first time |
+| Reset a counter | `make run ARGS="service-reset --vehicle NAME oil_life"` (`--value HEX` to write your own value): shows the value now and what will be written, asks for the approval (`coding` for a write, `active-test` for a routine), reads back. Check the dash afterwards the first time |
 | Practise | `make sim ARGS='profile add-module audi-q7-2009 sim-engine "Engine" --tx 7E0 --source practice'`, `make sim ARGS='profile add-service audi-q7-2009 --tx 7E0 0602 oil_life --unit % --reset-write 0064 --source practice'`, then `make sim ARGS="service --vehicle audi-q7-2009"` and `service-reset` |
 
 Only service counters get a row. Chassis mileage, engine mileage and engine hours never do
