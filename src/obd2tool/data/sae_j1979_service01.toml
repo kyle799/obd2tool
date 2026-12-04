@@ -377,6 +377,12 @@ scale = 0.39215686274509803
 unit = "%"
 
 [[pid]]
+pid = 0x30
+name = "warmups_since_clear"
+description = "Warm-ups since codes cleared"
+bytes = 1
+
+[[pid]]
 pid = 0x31
 name = "distance_since_clear"
 description = "Distance traveled since codes cleared"

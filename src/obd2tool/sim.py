@@ -9,6 +9,7 @@ import hashlib
 from dataclasses import dataclass, field
 
 from obd2tool import keys
+from obd2tool.obd import SINCE_CLEAR_PIDS
 
 
 def _frames(can_id: int, payload: bytes) -> list[bytes]:
@@ -151,6 +152,9 @@ class UdsModule:
         if req == b"\x04":
             self.dtcs.clear()
             self.freeze.clear()
+            for pid in SINCE_CLEAR_PIDS:     # the counters a clear restarts
+                if pid in self.pids:
+                    self.pids[pid] = bytes(len(self.pids[pid]))
             if self.readiness:   # every supported monitor back to "not complete"
                 b, c, _ = self.readiness
                 self.readiness = bytes([(b & 0x0F) | ((b & 0x07) << 4), c, c])

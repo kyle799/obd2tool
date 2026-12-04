@@ -66,6 +66,21 @@ def read_pid(link: ObdLink, catalog: Catalog, pid: int) -> dict[int, list[Readin
     return {ecu: [Reading(d, d.decode(data), data) for d in defs] for ecu, data in answers.items()}
 
 
+# Service 01 counters a clear restarts: distance and time with the MIL on, warm-ups, distance and time since
+# the last clear (SAE J1979). Read before a clear, they say how long the codes had been there.
+SINCE_CLEAR_PIDS = (0x21, 0x30, 0x31, 0x4D, 0x4E)
+
+
+def since_clear(link: ObdLink, catalog: Catalog) -> dict[int, dict[str, str]]:
+    """The SINCE_CLEAR_PIDS each ECU answers, as text by name. An ECU that answers none is left out."""
+    result: dict[int, dict[str, str]] = {}
+    for pid in SINCE_CLEAR_PIDS:
+        for ecu, readings in read_pid(link, catalog, pid).items():
+            for r in readings:
+                result.setdefault(ecu, {})[r.definition.name] = r.text()
+    return dict(sorted(result.items()))
+
+
 def decode_dtc(two: bytes) -> str:
     letter = "PCBU"[two[0] >> 6]
     return f"{letter}{(two[0] >> 4) & 0x3}{two[0] & 0xF:X}{two[1]:02X}"

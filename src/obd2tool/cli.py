@@ -173,6 +173,14 @@ def print_readiness(status: dict[int, obd.Readiness]) -> None:
                 print(f"    {description:28} {'complete' if complete else 'not complete'}")
 
 
+def print_since_clear(counters: dict[int, dict[str, str]]) -> None:
+    print("Since codes were last cleared:")
+    if not counters:
+        print("  (no answer)")
+    for ecu, values in counters.items():
+        print(f"  ECU {ecu_name(ecu)}: " + ", ".join(f"{k} {v}" for k, v in values.items()))
+
+
 def cmd_dtc(s: Session) -> None:
     status = obd.readiness(s.link, s.catalog)
     for ecu, st in sorted(status.items()):
@@ -184,6 +192,7 @@ def cmd_dtc(s: Session) -> None:
             print("  (no answer)")
         for ecu, codes in sorted(result.items()):
             print(f"  ECU {ecu_name(ecu)}: {', '.join(codes) if codes else 'none'}")
+    print_since_clear(obd.since_clear(s.link, s.catalog))
     print("Freeze frame 0:")
     frames = obd.freeze_frame(s.link, s.catalog)
     if not frames:
@@ -534,14 +543,18 @@ def cmd_clear_codes(s: Session) -> None:
             where, read = "every emissions ECU (OBD service 04)", lambda: writes.obd_codes(s.link)
         before = read()
         freeze = None if (ch or a.tx) else writes.obd_freeze_frame(s.link, s.catalog)
+        counters = None if (ch or a.tx) else obd.since_clear(s.link, s.catalog)
         print(f"Clear codes on {where}. Vehicle: {parked}.")
         print(f"Codes now (saved to the run log first): {json.dumps(before)}")
+        if counters is not None:
+            print_since_clear(counters)
         print(f"Lasting effect: {cap.lasting}")
         grant = approvals.Approvals().require("clear-codes", vehicle, hours=a.hours)
         log = writes.run_log("clear-codes")
         try:
             log.write({"capability": "clear-codes", "vehicle": vehicle, "approval": grant.source, "target": where,
-                       "parked": parked, "before": before, **({"freeze_frame": freeze} if freeze else {})})
+                       "parked": parked, "before": before, **({"freeze_frame": freeze} if freeze else {}),
+                       **({"since_clear": {ecu_name(e): v for e, v in counters.items()}} if counters else {})})
             if ch:
                 writes.clear_kwp(ch, grant)
                 confirmed = True

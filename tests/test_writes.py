@@ -437,3 +437,21 @@ def test_baseline_reads_saves_and_registers_without_sending_a_change(car, capsys
     assert "REDACTED000000000" not in json.dumps(register) and "testcar" in json.dumps(register)
     assert len(car.uds[0].dtcs) == 2 and not any(c.startswith(("04", "14", "2E", "2F", "31")) for c in car.sent)
     assert cli.main(["provenance", "show", "--label", "testcar"]) == 0 and "7E8" in capsys.readouterr().out
+
+
+def test_clear_codes_logs_the_since_clear_counters_and_dtc_shows_them(car, monkeypatch, capsys, tmp_path):
+    answer(monkeypatch, "y")
+    # made up: 1234 km and 40 warm-ups since the last clear, 300 km with the MIL on
+    car.uds[0].pids.update({0x21: bytes.fromhex("012C"), 0x30: bytes([40]), 0x31: bytes.fromhex("04D2")})
+    assert cli.main(["dtc"]) == 0
+    out = capsys.readouterr().out
+    assert "Since codes were last cleared:" in out
+    assert "ECU 7E8: distance_with_mil 300 km, warmups_since_clear 40, distance_since_clear 1234 km" in out
+    assert cli.main(["clear-codes"]) == 0
+    out = capsys.readouterr().out
+    assert out.index("distance_since_clear 1234 km") < out.index("Confirmed by")
+    records = [json.loads(ln) for ln in next((tmp_path / "runs").glob("*-clear-codes.jsonl")).read_text().splitlines()]
+    assert records[0]["since_clear"] == {"7E8": {"distance_with_mil": "300 km", "warmups_since_clear": "40",
+                                                 "distance_since_clear": "1234 km"}}
+    assert cli.main(["dtc"]) == 0
+    assert "warmups_since_clear 0, distance_since_clear 0 km" in capsys.readouterr().out
