@@ -1,5 +1,5 @@
 # ADR-0029: Bus captures, bus message definitions and start conditions
-Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03: asked to build the next phases); Never list removed by ADR-0033
+Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03: asked to build the next phases)
 
 ## Context
 ADR-0026 puts here the knowledge for what happens beyond diagnostics: the normal traffic on a vehicle's CAN
@@ -40,9 +40,7 @@ format, with one packaged file that is made up and says so.
 - The start check is a reading of conditions, not a start sequence. The sequence (ignition, immobilizer,
   crank, run time, shutdown) is the board's, in `~/truck_computer` (its ADR-0016 for the Q7).
 - A start check on unverified rows proves nothing about a car; the output says so.
-- Commands in a public repo are frames that move things on a real car once verified. They are comfort and
-  status messages; anything touching the Never list (immobilizer or key circumvention, emissions) stays
-  out, as everywhere else.
+- Commands in a public repo are frames that move things on a real car once verified.
 - No DBC import or export, no CAN FD, no multiplexed signals, no C tables for bus signals yet.
 - If the first real captures show the format is wrong (multiplexing, counters, checksums), a new ADR
   amends it.

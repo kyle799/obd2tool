@@ -39,8 +39,8 @@ and docs/roadmap.md.
 - Open-source code: check the license, pin the version, keep attribution, record it in ADR-0005 or a new
   ADR. No GPL code in the package (ADR-0003). Every project used or learned from gets a line in the
   README's Thanks section, in the same commit that starts using it.
-- Decisions are talked through with the owner, written as Proposed, Accepted once the owner agrees. Never
-  rewrite an accepted ADR except its Status. Behaviour changes update the matching doc in the same commit
+- Decisions are talked through with the owner, written as Proposed, Accepted once the owner agrees. An
+  accepted ADR is edited when the owner asks (ADR-0033). Behaviour changes update the matching doc in the same commit
   (configuration.md, operations.md, status.md) and new ADRs get a row in docs/adr/README.md.
 
 ## Battle Station

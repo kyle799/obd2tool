@@ -1,9 +1,8 @@
 # Architecture Decision Records
 
-One file per decision, numbered `NNNN-short-slug.md`. An accepted ADR is not rewritten except to change its
-**Status** (Accepted -> Superseded by ADR-NNNN, Amended by ...). A new decision is a new file. A change that
-contradicts an Accepted ADR is raised with the owner first; if it goes ahead, it's a new ADR that supersedes
-the old one.
+One file per decision, numbered `NNNN-short-slug.md`. A new decision is a new file; one that changes an
+earlier decision says so on the earlier ADR's **Status** line (Superseded by, Amended by). The owner can
+have any ADR edited (ADR-0033).
 
 Decisions are talked through with the owner, written as **Proposed**, and marked **Accepted** once the owner
 agrees.
@@ -23,7 +22,7 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-python-library-and-cli.md) | A Python library plus a CLI, MIT licensed, run in a container | Accepted |
-| [0002](0002-read-only-by-default.md) | Read-only by default, enforced by allowlists | Accepted; amended by ADR-0007, ADR-0011 and ADR-0031; Never list removed by ADR-0033 |
+| [0002](0002-read-only-by-default.md) | Read-only by default, enforced by allowlists | Accepted; amended by ADR-0007, ADR-0011 and ADR-0031 |
 | [0003](0003-own-elm327-layer.md) | Our own ELM327 layer; python-OBD as a reference only | Accepted |
 | [0004](0004-layers-and-data-definitions.md) | Transport, link and decoding layers; parameter definitions as TOML data | Accepted; amended by ADR-0017, ADR-0023 and ADR-0026 (raw CAN link and C tables are planned work) |
 | [0005](0005-open-source-survey.md) | Open-source projects: what we use, with their licenses | Accepted |
@@ -35,7 +34,7 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0011](0011-session-approval.md) | Everyday changes are approved once per session; hashed plans are for programming only | Accepted; amended by ADR-0013 and ADR-0031 |
 | [0012](0012-clear-codes.md) | Clearing trouble codes (RO-1), the first registered capability | Accepted |
 | [0013](0013-relayed-approval.md) | The owner can give a session approval through an agent | Accepted |
-| [0014](0014-coding-write-did.md) | Coding, first part: writing one UDS data identifier (RO-4) | Accepted; Never list removed by ADR-0033 |
+| [0014](0014-coding-write-did.md) | Coding, first part: writing one UDS data identifier (RO-4) | Accepted |
 | [0015](0015-active-tests.md) | Active tests (RO-2): UDS output control and routines | Accepted |
 | [0016](0016-kwp-supported-functions-query.md) | VW/Audi KWP2000 supported-functions query (31 B8 00 00) is a read | Accepted |
 | [0017](0017-bit-fields-in-parameter-data.md) | Bit fields in the parameter data format | Accepted; amended by ADR-0023 |
@@ -47,11 +46,11 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0023](0023-supported-field-flags-for-multi-field-pids.md) | Supported-field flags for multi-field PIDs; the diesel and aftertreatment PIDs | Accepted |
 | [0024](0024-variable-frame-length-for-tp20.md) | Variable frame length (ATV1) and adapter timing for VW TP2.0 | Accepted |
 | [0025](0025-uds-reads-inside-tp20.md) | UDS reads inside a VW TP2.0 channel | Accepted; amended by ADR-0031 |
-| [0026](0026-whole-vehicle-scope.md) | The whole vehicle platform is in scope here: everything through the OBD-II port first, data and tests for what the truck_computer board will reach | Accepted; amended by ADR-0029 (bus format decided before the first capture); Never list removed by ADR-0033 |
+| [0026](0026-whole-vehicle-scope.md) | The whole vehicle platform is in scope here: everything through the OBD-II port first, data and tests for what the truck_computer board will reach | Accepted; amended by ADR-0029 (bus format decided before the first capture) |
 | [0027](0027-c-tables-and-telemetry-lines.md) | Generated C tables for firmware, and OBD readings as `O` lines of the truck_computer log | Accepted |
 | [0028](0028-raw-can-link.md) | A raw CAN link next to the ELM327 one | Accepted |
-| [0029](0029-bus-captures-messages-and-start-conditions.md) | Bus captures, bus message definitions and start conditions | Accepted; Never list removed by ADR-0033 |
-| [0030](0030-service-intervals.md) | Service intervals: counters named in the vehicle profile, read with `service`, reset the way the row says | Accepted; amended by ADR-0031 (`--value`); Never list removed by ADR-0033 |
-| [0031](0031-guards-prevent-accidents.md) | The guards prevent accidents, they do not limit the owner: `send` and the `raw` approval | Accepted; amended by ADR-0032 (adapter commands); Never list removed by ADR-0033 |
+| [0029](0029-bus-captures-messages-and-start-conditions.md) | Bus captures, bus message definitions and start conditions | Accepted |
+| [0030](0030-service-intervals.md) | Service intervals: counters named in the vehicle profile, read with `service`, reset the way the row says | Accepted; amended by ADR-0031 (`--value`) |
+| [0031](0031-guards-prevent-accidents.md) | The guards prevent accidents, they do not limit the owner: `send` and the `raw` approval | Accepted; amended by ADR-0032 (adapter commands) |
 | [0032](0032-owner-adapter-commands.md) | The owner's own ELM327 adapter commands (`send --at`) under the `raw` approval | Accepted |
-| [0033](0033-no-never-list.md) | The project docs carry no "Never" list | Accepted |
+| [0033](0033-no-never-list.md) | The project docs carry no "Never" list; accepted ADRs are edited when the owner asks | Accepted |

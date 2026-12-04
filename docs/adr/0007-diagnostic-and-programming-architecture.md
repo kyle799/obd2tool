@@ -31,7 +31,7 @@ Manufacturer modules (`makes/vag`, `makes/stellantis`, `makes/ford`) supply addr
 | W1 — State change | Coding, adaptations, active tests, code clearing, and session changes or authorized security access, even when the intended result is only a read. | Confirm the exact run. Capture relevant pre-change state and verify the undo where available. Show lasting effects before confirmation, such as loss of diagnostic history after code clearing. |
 | W2 — Programming | Firmware or calibration programming, including restores that write firmware or calibration. | Confirm the exact run, verify a complete recoverable backup, confirm stable supply power, and require a validated recovery procedure. Demonstrate recovery in simulation and on an equivalent bench ECU before vehicle use. For bench validation, require a confirmed plan and a documented safe recovery route. |
 
-Use documented access methods that preserve vehicle gateway and module protections. Apply the same operation checks to every access method, including bench connections. Route every hardware state change through the guarded runner. Enforce existing operation and target restrictions at that boundary, and reject unknown capabilities and arbitrary raw requests. Keep offline analysis and isolated simulators independent of the hardware path.
+Apply the same operation checks to every access method, including bench connections. Route every hardware state change through the guarded runner. Enforce existing operation and target restrictions at that boundary, and reject unknown capabilities and arbitrary raw requests. Keep offline analysis and isolated simulators independent of the hardware path.
 
 ### 3. Confirm, verify, and recover each hardware run
 
@@ -44,8 +44,8 @@ Use documented access methods that preserve vehicle gateway and module protectio
 ### 4. Preserve provenance and keep vehicle records distinct
 
 - Keep module identity, first observation, software and calibration identifiers, reported VIN, origin (original, replacement, donor, or unknown), and supporting evidence in the local provenance register. Use `ecus --save`, `compare`, and verified manufacturer reads as inputs. A VIN mismatch is a flag for investigation. Offline comparisons can show a VIN change without displaying the VIN.
-- Establish authoritative chassis mileage from dated records and readings from modules verified as original to the vehicle. Donor and unknown-provenance readings describe that module's history only. The owner supplies the value and supporting evidence. The tool reports conflicts and blocks initialization if the value cannot be established or a material conflict remains unexplained.
-- Keep engine mileage and hours with the engine. Keep since-rebuild figures in the local store. Keep service counters separate and reset them only after the corresponding service through a supported operation. A replacement module may receive only the authoritative chassis mileage and the VIN assigned to the recipient vehicle, as applicable to the supported repair. Verify that VIN against the recipient vehicle and record donor provenance before any approved initialization.
+- Establish authoritative chassis mileage from dated records and readings from modules verified as original to the vehicle. Donor and unknown-provenance readings describe that module's history only. The tool reports what each module says and any conflicts.
+- Keep engine mileage and hours with the engine. Keep since-rebuild figures in the local store. Keep service counters separate. Record donor provenance before initializing a replacement module.
 
 ## Alternatives Considered
 

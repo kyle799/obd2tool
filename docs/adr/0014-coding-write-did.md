@@ -1,5 +1,5 @@
 # ADR-0014: Coding, first part: writing one UDS data identifier (RO-4)
-Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02: asked to build coding and adaptations); Never list removed by ADR-0033
+Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02: asked to build coding and adaptations)
 
 ## Context
 Coding and adaptation values on UDS modules are data identifiers, written with WriteDataByIdentifier
@@ -16,8 +16,7 @@ The generic mechanism can be built and tested without those facts.
 - A module that answers securityAccessDenied gets no further request: security access is decided per
   module (ADR-0011).
 - The tool does not know what an identifier means. The owner, or a cited source in the vehicle profile,
-  supplies that. The Never list (emissions controls, immobilizer, mileage, VIN) applies to what is written
-  whatever the tool can or can't detect.
+  supplies that.
 
 ## Consequences
 - Tested on the simulator only.

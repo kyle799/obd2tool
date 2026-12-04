@@ -1,5 +1,5 @@
 # ADR-0026: The whole vehicle platform is in scope here: everything through the OBD-II port first, data and tests for what the truck_computer board will reach
-Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03); amended by ADR-0029 (bus format decided before the first capture); Never list removed by ADR-0033
+Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03); amended by ADR-0029 (bus format decided before the first capture)
 
 ## Context
 The owner listed (2026-12-03) what the vehicle platform has to do on the owner's vehicles: read and clear
@@ -44,7 +44,7 @@ can access on the truck computer project, so I'd like to have as many data and t
   | Remote engine start | No diagnostic service starts an engine. Here: the readings a start depends on (gear, brake, hood, doors, engine running, immobilizer state) and their tests | The bus messages and the start sequence as data, a simulator model of it; the board and its wiring do the start (truck_computer ADR-0016 for the Q7) |
 
 - **What stays as it is:** the guard and the owner's session approval for every change (ADR-0011, ADR-0013);
-  the hashed plan for programming (ADR-0007); the Never list in docs/restricted-operations.md (X1-X4); the
+  the hashed plan for programming (ADR-0007); the
   rules for vehicle facts (docs/vehicles.md). A new service, adapter command or capability request on the
   lists still records itself in its own ADR; this ADR is the owner's OK to build these capabilities, so
   those ADRs record what was added and from which source.

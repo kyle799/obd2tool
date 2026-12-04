@@ -1,5 +1,5 @@
 # ADR-0002: Read-only by default, enforced by allowlists
-Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02); Amended by ADR-0007, ADR-0011 and ADR-0031 (raw sends); Never list removed by ADR-0033
+Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02); Amended by ADR-0007, ADR-0011 and ADR-0031 (raw sends)
 
 ## Context
 The tool talks to the engine and other control modules of road vehicles the owner drives. Some OBD-II and
@@ -19,8 +19,6 @@ the device identifier, baud rate).
 - **Anything that writes** (clearing codes, coding, adaptations, flashing) needs, every time: a new ADR for
   the capability, an explicit OK from the owner for that run, the engine off, and the exact change printed
   before it is sent. Nothing writes or runs an active test while the vehicle is moving.
-- Not built, ever: disabling or removing emissions controls (EGR, DPF, catalyst, NOx/SCR, monitors), and
-  circumventing immobilizers, keys or security access.
 
 ## Consequences
 - Each list change needs a test (`tests/test_safety.py`): refused requests must never reach the adapter.

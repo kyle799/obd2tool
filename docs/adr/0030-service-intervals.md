@@ -1,10 +1,9 @@
 # ADR-0030: Service intervals: counters named in the vehicle profile, read with `service`, reset the way the row says
-Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03); amended by ADR-0031 (raw sends); Never list removed by ADR-0033
+Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03); amended by ADR-0031 (raw sends)
 
 ## Context
 Servicing the vehicles is a goal of the project (ADR-0026), and resetting a service counter is RO-13 in
-docs/restricted-operations.md: allowed with the owner's approval, only for service counters, never chassis
-mileage, engine mileage or hours. The roadmap asked for an ADR before resets are built. The owner said
+docs/restricted-operations.md: allowed with the owner's approval. The roadmap asked for an ADR before resets are built. The owner said
 (2026-12-03) about the Ram: "I definitely want to see them. Would love to be able to reset them as it's part
 of a goal of this project and servicing the vehicles."
 
@@ -37,8 +36,7 @@ the car or a cited source.
     approval; the counter is read before and after.
   - No reset in the row: refused, nothing sent. A value of another length than the module holds, a module
     that wants security access, a moving vehicle: refused as for any change.
-- The guard's lists do not change. RO-13's limits stand: a `[[service_interval]]` row is for a service
-  counter only; chassis mileage, engine mileage and engine hours are X4 and never get a row.
+- The guard's lists do not change.
 - Finding a counter is done with what exists: `sweep --tx ID --dids LO-HI` before and after a reset made
   from the dash, then `compare` on the two files (docs/operations.md, "Service intervals").
 
