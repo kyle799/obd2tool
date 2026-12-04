@@ -30,7 +30,8 @@
   as `O` lines of the truck_computer log.
 - **Bus traffic** ([ADR-0029](docs/adr/0029-bus-captures-messages-and-start-conditions.md)): `bus record` (receive
   only), `summary`, `diff`, `decode` and `start-check`; message, command and start-condition definitions as
-  data in `src/obd2tool/data/bus/`. Only a made-up practice file so far.
+  data in `src/obd2tool/data/bus/`: a made-up practice file, and the Ram's, Jetta's and Q5's messages
+  imported from opendbc with `bus import-dbc`, unverified ([ADR-0037](docs/adr/0037-bus-definitions-from-opendbc.md)).
 - **Service intervals** ([ADR-0030](docs/adr/0030-service-intervals.md)): `service` reads the counters a vehicle's
   profile lists; `service-reset` resets one the way its row says, under the owner's approval. No counter is
   known for any car yet.
@@ -59,12 +60,12 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-03): 742 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-03): 755 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
 approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015). ADR-0009 (the plan format for programming) is Proposed; nothing programs.
-Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. See [docs/status.md](docs/status.md).
+Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. Bus definitions for the Ram, the Jetta and the Q5 imported from opendbc 2026-12-03, unverified (ADR-0037). See [docs/status.md](docs/status.md).
 
 ## Where to go
 
@@ -93,6 +94,7 @@ Configuration `backup`, `backup compare` and UDS `restore` built on the simulato
 | Generate the C tables for firmware | `make gen-c` (writes `build/obd2tool_pids.h`; `OUT=` for another path inside the repo folder) ([ADR-0027](docs/adr/0027-c-tables-and-telemetry-lines.md)) |
 | Log OBD readings as truck_computer log lines, and read them back | `make run ARGS="log --format truck"`, then `obd2tool telemetry decode FILE` |
 | Record bus traffic and find what a message means | `make can CAN=can0 ARGS="bus record --seconds 30"`, then `make bus ARGS="summary FILE"`, `ARGS="diff BEFORE AFTER"`; [docs/operations.md](docs/operations.md) "Bus traffic" |
+| Decode a capture with opendbc's published definitions (Ram, Jetta, Q5; unverified), or import another DBC file | `make bus ARGS="decode FILE --defs ram-2500-2022-opendbc"`; `make bus ARGS="import-dbc /data/FILE.dbc --source TEXT --out /data/bus/NAME.toml"` ([ADR-0037](docs/adr/0037-bus-definitions-from-opendbc.md)) |
 | Check a remote start's conditions against a capture | `make bus ARGS="start-check FILE --defs NAME"` ([ADR-0029](docs/adr/0029-bus-captures-messages-and-start-conditions.md)) |
 | See and reset service counters (oil life, filters) | `make run ARGS="service --vehicle NAME"`, `ARGS="service-reset --vehicle NAME COUNTER"`; finding and recording them: [docs/operations.md](docs/operations.md) "Service intervals" ([ADR-0030](docs/adr/0030-service-intervals.md)) |
 | Watch a diesel's soot and DPF temperatures, check the regeneration conditions, start a regeneration (parked or while driving) | `make run ARGS="regen --vehicle ram-2500-2022 --watch"`; practice: `make sim ARGS="regen --vehicle sim-practice practice-parked --dry-run"`; outdoors only: [docs/operations.md](docs/operations.md) "DPF regeneration" ([ADR-0036](docs/adr/0036-dpf-regeneration.md)) |
@@ -146,7 +148,8 @@ src/obd2tool/
   buscap.py                 bus captures: candump log files, record (receive only), summary, diff (ADR-0029)
   busmsg.py                 bus message, command and start-condition definitions; a simulated body controller (ADR-0029)
   buscli.py                 the `bus` command
-  data/bus/*.toml           bus definitions per vehicle; only the made-up sim-practice.toml so far
+  dbc.py                    DBC import: messages and signals into the bus definitions format, every row unverified (ADR-0037)
+  data/bus/*.toml           bus definitions per vehicle: sim-practice.toml (made up); *-opendbc.toml imported from opendbc, unverified
   uds.py                    UDS reads on one module: identifiers, DTCs, negative responses
   tp20.py                   VW TP2.0 channel over the ELM327 in raw mode, with its frame guard
   kwp.py                    KWP2000 reads over TP2.0: identification, DTCs, measuring blocks
@@ -192,8 +195,9 @@ Thank you to the projects this tool uses or learns from:
   NefMoto forum's [measuring block formula list](https://gist.github.com/mnaberez/453fb349a9a46283ac4f789181b792ac)
   (mirrored by mnaberez): the cross-check for those formulas.
 - [KLineKWP1281Lib](https://github.com/domnulvlad/KLineKWP1281Lib): a second cross-check for the measuring block formulas.
-- [opendbc](https://github.com/commaai/opendbc): the reference for Ram HD module addresses and the Chrysler
-  answer-id offset.
+- [opendbc](https://github.com/commaai/opendbc) (MIT, Copyright (c) 2020 Comma.ai, Inc.): the reference for Ram
+  HD module addresses and the Chrysler answer-id offset, and the source of the bus message definitions in
+  `data/bus/*-opendbc.toml` (commit 8bbfd0aa, ADR-0037); the DBC start-bit convention from its dbc/README.md.
 - [OBDb SAEJ1979 signal set](https://github.com/OBDb/SAEJ1979) (CC BY-SA 4.0): the cross-check for the byte and
   bit layouts of the diesel and aftertreatment PIDs.
 - The Jeep JL community's UDS module spreadsheet and rstellhorn/jeep-jl-powernet-scripts (no license; facts

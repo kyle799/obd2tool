@@ -1,0 +1,7634 @@
+# Bus messages of the VW PQ platform, imported from opendbc (github.com/commaai/opendbc, MIT, Copyright (c) 2020 Comma.ai, Inc.)
+# at commit 8bbfd0aadb05de414e01632c0378d71f822ae69f, file opendbc/dbc/vw_pq.dbc.
+#
+# What opendbc says it covers: its PQ platform config (PQ35/PQ46/NMS, opendbc/car/volkswagen/interface.py); the
+# Jetta it lists on vw_pq is "Volkswagen Jetta 2015-18" (VOLKSWAGEN_JETTA_MK6, chassis codes 5K and AJ), with
+# other PQ cars in opendbc/car/volkswagen/values.py. The owner's car is a 2013 Jetta TDI on PQ35 (owner):
+# opendbc does not list the 2013 model year. That these messages are on this car, on which of its buses, and
+# whether any reach the OBD-II port through the gateway: unverified.
+# Imported with `obd2tool bus import-dbc` (ADR-0037): 86 messages, 1244 signals.
+# Every row is unverified: a published definition, not read from this vehicle. Re-import rather
+# than edit; findings from the car go in a local file first (ADR-0022).
+# Skipped (87):
+#   Bremse_1.BR1_ASRMo_fa: multiplexed (m0)
+#   Bremse_1.BR1_MSR_Mo_inv: multiplexed (m1)
+#   Motor_2.MO2_Getr_Code: multiplexed (m2)
+#   Motor_2.MO2_max_Mo: multiplexed (m3)
+#   Motor_2.MO2_CAN_Vers: multiplexed (m0)
+#   Motor_2.MO2_Motor_Code: multiplexed (m1)
+#   Motor_3.MO3_Sign_FPG: multiplexed (m1)
+#   Motor_3.MO3_DKW: multiplexed (m0)
+#   Motor_3.MO3_FPGradient: multiplexed (m1)
+#   Gate_Komf_1.GK1_CharismaModus: multiplexed (m1)
+#   Lenkhilfe_1.LH1_EPS_Diagmode: does not fit the 2-byte message
+#   Lenkhilfe_1.LH1_gue_ECU_Temp: does not fit the 2-byte message
+#   Lenkhilfe_1.LH1_Kuehlung: does not fit the 2-byte message
+#   Lenkhilfe_1.LH1_Mode_Hybrid: does not fit the 2-byte message
+#   Lenkhilfe_1.LH1_NL_Untersp: does not fit the 2-byte message
+#   Lenkhilfe_1.LH1_NL_Uebersp: does not fit the 2-byte message
+#   Lenkhilfe_1.LH1_NL_Uebertemp: does not fit the 2-byte message
+#   Lenkhilfe_1.LH1_NL_Sensor: does not fit the 2-byte message
+#   Lenkhilfe_1.LH1_NL_CAN_SS: does not fit the 2-byte message
+#   Lenkhilfe_1.LH1_NL_ECU: does not fit the 2-byte message
+#   Lenkhilfe_1.LH1_NL_Motor: does not fit the 2-byte message
+#   Lenkhilfe_1.LH1_NL_LeistDichte: does not fit the 2-byte message
+#   Lenkhilfe_1.LH1_ULeistung: does not fit the 2-byte message
+#   Lenkhilfe_1.LH1_ECU_Temp: does not fit the 2-byte message
+#   Motor_5.MO5_max_Moment: multiplexed (m0)
+#   Motor_5.MO5_Drehzahl: multiplexed (m1)
+#   Motor_5.MO5_Motortyp: multiplexed (m2)
+#   Motor_5.MO5_Abgastyp: multiplexed (m3)
+#   Motor_5.MO5_Abgastyp2: multiplexed (m3)
+#   Motor_5.MO5_Abgastyp3: multiplexed (m3)
+#   Motor_5.OBD_Kaltstart_Denominator: multiplexed (m3)
+#   Motor_5.OBD_Minimum_Trip: multiplexed (m3)
+#   Motor_5.MO5_DPF_reg: multiplexed (m3)
+#   Kombi_3.Kombi_Verbauliste_Niveauregulie: multiplexed (m3)
+#   Kombi_3.Kombi_Multiplex_Marke: multiplexed (m1)
+#   Kombi_3.Kombi_Verbauliste_Lenkhilfe: multiplexed (m3)
+#   Kombi_3.Kombi_Verbauliste_Dieselpumpe: multiplexed (m3)
+#   Kombi_3.Kombi_Verbauliste_Lenkwinkel: multiplexed (m3)
+#   Kombi_3.Kombi_Multiplex_Baureihe: multiplexed (m1)
+#   Kombi_3.Kombi_Multiplex_Laendervariante: multiplexed (m0)
+#   Kombi_3.Kombi_Verbauliste_Allrad: multiplexed (m3)
+#   Kombi_3.Kombi_Verbauliste_Bordnetz: multiplexed (m3)
+#   Kombi_3.Kombi_Verbauliste_ACC: multiplexed (m3)
+#   Kombi_3.Kombi_Verbauliste_Airbag: multiplexed (m3)
+#   Kombi_3.Kombi_Multiplex_Generation: multiplexed (m1)
+#   Kombi_3.Kombi_Verbauliste_Klima: multiplexed (m3)
+#   Kombi_3.Kombi_Verbauliste_ABS: multiplexed (m3)
+#   Kombi_3.Kombi_Verbauliste_Motor: multiplexed (m3)
+#   Kombi_3.Kombi_Multiplex_Derivat: multiplexed (m1)
+#   Kombi_3.Kombi_Multiplex_Sprachvariante: multiplexed (m0)
+#   Kombi_3.Kombi_Multiplex_Reifenumfang: multiplexed (m2)
+#   Motor_Flexia.Ansaugsystem: multiplexed (m0)
+#   Motor_Flexia.Hubraum: multiplexed (m0)
+#   Motor_Flexia.Steigung_der_Befuellungskennlin: multiplexed (m1)
+#   Motor_Flexia.Anzahl_Zylinder: multiplexed (m0)
+#   Motor_Flexia.Bewertungsfaktor_Russindex_Turb: multiplexed (m1)
+#   Motor_Flexia.Anzahl_Ventile: multiplexed (m0)
+#   Motor_Flexia.Bewertungsfaktor_Verschleissind: multiplexed (m1)
+#   Motor_Flexia.Hersteller_Code: multiplexed (m1)
+#   Motor_Flexia.Motorleistung: multiplexed (m0)
+#   Motor_Flexia.Max_Drehmoment: multiplexed (m0)
+#   Motor_Flexia.Normierter_Verbrauch: multiplexed (m1)
+#   Motor_Flexia.Oelniveauschwelle: multiplexed (m1)
+#   Motor_Flexia.Drehzahl_MaxNorm: multiplexed (m0)
+#   Bremse_2.Timer: multiplexed (m1)
+#   Bremse_2.Querbeschleunigung: multiplexed (m0)
+#   Ident.IDT_Geheimnis_1: multiplexed (m0)
+#   Ident.IDT_VIN_4: multiplexed (m1)
+#   Ident.IDT_VIN_11: multiplexed (m2)
+#   Ident.IDT_Geheimnis_2: multiplexed (m0)
+#   Ident.IDT_VIN_5: multiplexed (m1)
+#   Ident.IDT_VIN_12: multiplexed (m2)
+#   Ident.IDT_Geheimnis_3: multiplexed (m0)
+#   Ident.IDT_VIN_6: multiplexed (m1)
+#   Ident.IDT_VIN_13: multiplexed (m2)
+#   Ident.IDT_Geheimnis_4: multiplexed (m0)
+#   Ident.IDT_VIN_7: multiplexed (m1)
+#   Ident.IDT_VIN_14: multiplexed (m2)
+#   Ident.IDT_VIN_1: multiplexed (m0)
+#   Ident.IDT_VIN_8: multiplexed (m1)
+#   Ident.IDT_VIN_15: multiplexed (m2)
+#   Ident.IDT_VIN_2: multiplexed (m0)
+#   Ident.IDT_VIN_9: multiplexed (m1)
+#   Ident.IDT_VIN_16: multiplexed (m2)
+#   Ident.IDT_VIN_3: multiplexed (m0)
+#   Ident.IDT_VIN_10: multiplexed (m1)
+#   Ident.IDT_VIN_17: multiplexed (m2)
+
+vehicle = "vw-jetta-tdi-2013"
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+
+[[message]]
+id = 0x50
+name = "Airbag_1"
+bus = "opendbc pt"
+length = 4
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Airbag_1.CHECKSUM"
+  start = 24
+  width = 8
+
+  [[message.signal]]
+  name = "Airbag_1.COUNTER"
+  start = 20
+  width = 4
+
+  [[message.signal]]
+  name = "Airbag_1.Fehlerspeichereintrag"
+  start = 19
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_1.Frei_Airbag_1_2"
+  start = 18
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_1.Airbag_im_Stellgliedtest"
+  start = 17
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_1.Airbag_in_Diagnose"
+  start = 16
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_1.Gurtwarnung_Beifahrer"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_1.Gurtschalter_Beifahrer"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_1.Gurtwarnung_Fahrer"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_1.Gurtschalter_Fahrer"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_1.Airbag_Systemfehler"
+  start = 11
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_1.Kindersitzerkennung"
+  start = 10
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_1.Airbag_deaktiviert"
+  start = 9
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_1.Airbag_Lampe"
+  start = 8
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_1.Crash_Intensitaet"
+  start = 5
+  width = 3
+  unit = "B"
+
+  [[message.signal]]
+  name = "Airbag_1.Rollover"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_1.Seiten_Crash_Beifahrer"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_1.Seiten_Crash_Fahrer"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_1.Heck_Crash"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_1.Front_Crash"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0xC0
+name = "Lenkwinkel_1__RB_"
+bus = "opendbc pt"
+length = 2
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Lenkwinkel_1__RB_.Vorzeichen__RB_"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkwinkel_1__RB_.Lenkwinkel__RB_"
+  start = 5
+  width = 10
+  scale = 2.5
+  offset = -720.0
+
+  [[message.signal]]
+  name = "Lenkwinkel_1__RB_.LWS_OK__RB_"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkwinkel_1__RB_.LWS_Abgleich__RB_"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkwinkel_1__RB_.Frei_Lenkwinkel_1_1__RB_"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkwinkel_1__RB_.FINE_CHECK__RB_"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkwinkel_1__RB_.COARSE_CHECK__RB_"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0xC2
+name = "Lenkwinkel_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Lenkwinkel_1.LW1_LRW"
+  description = "Steering wheel angle (0 = straight ahead, 7FFFh = stop)"
+  start = 0
+  width = 15
+  scale = 0.04375
+  unit = "°Grad"
+
+  [[message.signal]]
+  name = "Lenkwinkel_1.LW1_LRW_Sign"
+  description = "Steering angle sign: 0=positive (left), 1=negative (right)"
+  start = 15
+  width = 1
+  values = { 0 = "positives_Vorzeichen", 1 = "negatives_Vorzeichen" }
+
+  [[message.signal]]
+  name = "Lenkwinkel_1.LW1_Lenk_Gesch"
+  description = "Steering wheel angular velocity (0 = no movement, 7FFFh = max speed)"
+  start = 16
+  width = 15
+  scale = 0.04375
+  unit = "°Grad/s"
+
+  [[message.signal]]
+  name = "Lenkwinkel_1.LW1_Gesch_Sign"
+  description = "Angular velocity sign: 0=positive, 1=negative"
+  start = 31
+  width = 1
+  values = { 0 = "positives_Vorzeichen", 1 = "negatives_Vorzeichen" }
+
+  [[message.signal]]
+  name = "Lenkwinkel_1.LW1_ID"
+  description = "Calibration ID - 0=not calibrated, 128=calibrated (PQ35/46/VW32x/VW411)"
+  start = 32
+  width = 8
+  values = { 0 = "noch_not_kalibriert", 128 = "kalibriert_nur_bei_PQ35_46_VW32x_VW411" }
+
+  [[message.signal]]
+  name = "Lenkwinkel_1.LW1_Initquelle"
+  description = "Initialization source"
+  start = 40
+  width = 1
+  values = { 0 = "Bremse_3", 1 = "EPS_Bit" }
+
+  [[message.signal]]
+  name = "Lenkwinkel_1.LW1_Status"
+  description = "Sensor status"
+  start = 41
+  width = 2
+  values = { 0 = "OK", 1 = "no_initial", 2 = "sporadic_failure", 3 = "permanent_failure" }
+
+  [[message.signal]]
+  name = "Lenkwinkel_1.LW1_Sta_KL30"
+  description = "Terminal 30 status (Kostal sensor)"
+  start = 43
+  width = 1
+  values = { 0 = "ok", 1 = "no_init_s" }
+
+  [[message.signal]]
+  name = "Lenkwinkel_1.LW1_Zaehler"
+  description = "Free running message counter"
+  start = 44
+  width = 4
+
+  [[message.signal]]
+  name = "Lenkwinkel_1.LW1_Kodier"
+  description = "Coding data (multiplex output depends on counter)"
+  start = 48
+  width = 8
+
+  [[message.signal]]
+  name = "Lenkwinkel_1.LW1_CRC"
+  description = "Checksum - One's complement of 8-bit sum of bytes 1,2,3,4,6"
+  start = 56
+  width = 8
+
+[[message]]
+id = 0xC4
+name = "Lenkwinkel_1__ITT_"
+bus = "opendbc pt"
+length = 2
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Lenkwinkel_1__ITT_.Vorzeichen__ITT_"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkwinkel_1__ITT_.Lenkwinkel__ITT_"
+  start = 5
+  width = 10
+  scale = 1.5
+  offset = -768.0
+
+  [[message.signal]]
+  name = "Lenkwinkel_1__ITT_.LWS_OK"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkwinkel_1__ITT_.LWS_Abgleich__ITT_"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkwinkel_1__ITT_.LWS_Initialisierung__ITT_"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkwinkel_1__ITT_.FINE_CHECK__ITT_"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkwinkel_1__ITT_.COARSE_CHECK__ITT_"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0xD0
+name = "Lenkhilfe_3"
+bus = "opendbc pt"
+length = 6
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Lenkhilfe_3.CHECKSUM"
+  start = 0
+  width = 8
+
+  [[message.signal]]
+  name = "Lenkhilfe_3.LH3_BS_Spiegel"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "Lenkhilfe_3.COUNTER"
+  start = 12
+  width = 4
+
+  [[message.signal]]
+  name = "Lenkhilfe_3.LH3_LM"
+  start = 16
+  width = 10
+
+  [[message.signal]]
+  name = "Lenkhilfe_3.LH3_LMSign"
+  start = 26
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_3.LH3_LMValid"
+  start = 27
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_3.LH3_Sta_DSR"
+  start = 28
+  width = 4
+
+  [[message.signal]]
+  name = "Lenkhilfe_3.LH3_BLW"
+  start = 32
+  width = 12
+  scale = 0.15
+
+  [[message.signal]]
+  name = "Lenkhilfe_3.LH3_BLWSign"
+  start = 44
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_3.LH3_BLWValid"
+  start = 45
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_3.LH3_Lenkungstyp"
+  start = 46
+  width = 2
+
+[[message]]
+id = 0xD2
+name = "HCA_1"
+bus = "opendbc pt"
+length = 5
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "HCA_1.CHECKSUM"
+  start = 0
+  width = 8
+
+  [[message.signal]]
+  name = "HCA_1.COUNTER"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "HCA_1.HCA_Status"
+  start = 12
+  width = 4
+
+  [[message.signal]]
+  name = "HCA_1.LM_Offset"
+  description = "centiNewton-meters for ease of calculation without FP math in Panda"
+  start = 16
+  width = 15
+  scale = 0.03125
+  unit = "cNm"
+
+  [[message.signal]]
+  name = "HCA_1.LM_OffSign"
+  start = 31
+  width = 1
+
+  [[message.signal]]
+  name = "HCA_1.Vib_Freq"
+  description = "Steering wheel haptic, frequency"
+  start = 32
+  width = 4
+  scale = 4.0
+  unit = "Hz"
+
+  [[message.signal]]
+  name = "HCA_1.Vib_Amp"
+  description = "Steering wheel haptic, amplitude"
+  start = 36
+  width = 4
+  scale = 0.5
+  unit = "Nm"
+
+[[message]]
+id = 0x100
+name = "MSG_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "MSG_1.Kurbelwellendrehzahl__3_2_2_"
+  start = 56
+  width = 8
+
+  [[message.signal]]
+  name = "MSG_1.Soll_Foerderbeginn_KW__3_2_2_"
+  start = 40
+  width = 16
+  scale = 0.01172
+  offset = -384.0
+  unit = "KW"
+
+  [[message.signal]]
+  name = "MSG_1.Soll_Foerderbeginn_NW__3_2_2_"
+  start = 28
+  width = 12
+  scale = 0.01172
+  unit = "degNW"
+
+  [[message.signal]]
+  name = "MSG_1.Soll_Voreinspritzung"
+  start = 16
+  width = 12
+
+  [[message.signal]]
+  name = "MSG_1.Soll_Einspritzmenge"
+  start = 0
+  width = 16
+  scale = 0.03125
+  unit = "mg/H"
+
+[[message]]
+id = 0x102
+name = "Master_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Master_1.Stationaere_Solldrehzahl"
+  start = 56
+  width = 8
+  scale = 10.0
+  unit = "Umin"
+
+  [[message.signal]]
+  name = "Master_1.Drehmoment_LLR__I_Anteil_"
+  start = 40
+  width = 16
+  scale = 0.003052
+  offset = -100.0
+  unit = "%"
+
+  [[message.signal]]
+  name = "Master_1.Drehmoment_LLR__PD_Anteil_"
+  start = 24
+  width = 16
+  scale = 0.003052
+  offset = -100.0
+  unit = "%"
+
+  [[message.signal]]
+  name = "Master_1.Drehmoment_LLR__Luftpfad_"
+  start = 8
+  width = 16
+  scale = 0.003052
+  offset = -100.0
+  unit = "%"
+
+  [[message.signal]]
+  name = "Master_1.Frei_Master_1_1"
+  start = 4
+  width = 4
+
+  [[message.signal]]
+  name = "Master_1.LLR_ist_aktiv"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Master_1.I_Anteil_der_LLR_aktiv"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Master_1.PD_Anteil_der_LLR_aktiv"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Master_1.LLR_Freigabe_nach_Start"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x104
+name = "Master_2"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Master_2.Ubat_Freigabe_DVE"
+  start = 45
+  width = 1
+
+  [[message.signal]]
+  name = "Master_2.DK_Sollwertbegrenzung"
+  start = 44
+  width = 1
+
+  [[message.signal]]
+  name = "Master_2.Einspritzverbot_DV_E_lernen"
+  start = 43
+  width = 1
+
+  [[message.signal]]
+  name = "Master_2.Master_erkannt"
+  start = 42
+  width = 1
+
+  [[message.signal]]
+  name = "Master_2.Vmax_Begrenzung_aktiv"
+  start = 41
+  width = 1
+
+  [[message.signal]]
+  name = "Master_2.SA_Verbot_von_FGR"
+  start = 40
+  width = 1
+
+  [[message.signal]]
+  name = "Master_2.Pedalwert_Komplement"
+  start = 24
+  width = 16
+
+  [[message.signal]]
+  name = "Master_2.Zaehler__Master_2_"
+  start = 16
+  width = 8
+
+  [[message.signal]]
+  name = "Master_2.Normierter_Fahrpedalwinkel"
+  start = 0
+  width = 16
+  scale = 0.001526
+  unit = "%"
+
+[[message]]
+id = 0x106
+name = "Master_3"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Master_3.Frei_Master_3_1"
+  start = 56
+  width = 8
+
+  [[message.signal]]
+  name = "Master_3.Motortemperatur_linearisiert"
+  start = 48
+  width = 8
+  scale = 0.75
+  offset = -48.0
+
+  [[message.signal]]
+  name = "Master_3.Indiziertes_Sollmoment_f_r_Vmax"
+  start = 32
+  width = 16
+  scale = 0.0015259
+  unit = "%"
+
+  [[message.signal]]
+  name = "Master_3.Relative_Momentenanforderung_de"
+  start = 16
+  width = 16
+  scale = 0.003052
+  unit = "%"
+
+  [[message.signal]]
+  name = "Master_3.Delta_Motormoment_aus_Verlustmo"
+  start = 0
+  width = 16
+  scale = 0.003052
+  offset = -100.0
+  unit = "%"
+
+[[message]]
+id = 0x10C
+name = "Slave_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Slave_1.Delta_reduziertes_Sollmoment"
+  start = 48
+  width = 1
+
+  [[message.signal]]
+  name = "Slave_1.Delta_Drosselklappenwinkel"
+  start = 32
+  width = 16
+
+  [[message.signal]]
+  name = "Slave_1.Frei_Slave_1_1"
+  start = 25
+  width = 7
+
+  [[message.signal]]
+  name = "Slave_1.Delta_Zuendwinkelausgabe"
+  start = 24
+  width = 1
+
+  [[message.signal]]
+  name = "Slave_1.Ubat_Freigabe_DVE__Slave_"
+  start = 23
+  width = 1
+
+  [[message.signal]]
+  name = "Slave_1.Drosselklappe_Sollwertbegrenzun"
+  start = 22
+  width = 1
+
+  [[message.signal]]
+  name = "Slave_1.Einspritzverbot_lernen__Slave_"
+  start = 21
+  width = 1
+
+  [[message.signal]]
+  name = "Slave_1.Master_erkannt__Slave_"
+  start = 20
+  width = 1
+
+  [[message.signal]]
+  name = "Slave_1.Fehler_Momentenausgabe"
+  start = 19
+  width = 1
+
+  [[message.signal]]
+  name = "Slave_1.Fehler_Getriebe_Moment"
+  start = 18
+  width = 1
+
+  [[message.signal]]
+  name = "Slave_1.Fehler_Bremsenbotschaft"
+  start = 17
+  width = 1
+
+  [[message.signal]]
+  name = "Slave_1.Indiziertes_Istmoment__Slave_"
+  start = 0
+  width = 16
+  scale = 0.0015259
+  unit = "%"
+
+  [[message.signal]]
+  name = "Slave_1.Timeout_Bremsenbotschaft"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x112
+name = "PSG_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "PSG_1.Pumpentemperatur__2_1_"
+  start = 48
+  width = 16
+  scale = 0.0625
+  unit = "K"
+
+  [[message.signal]]
+  name = "PSG_1.Pumpentemperatur__3_2_2_"
+  start = 44
+  width = 12
+
+  [[message.signal]]
+  name = "PSG_1.Zylinderzaehler__3_2_2_"
+  start = 43
+  width = 3
+  unit = "Zaehler"
+
+  [[message.signal]]
+  name = "PSG_1.Ansteuerdauer__3_2_2_"
+  start = 32
+  width = 11
+  scale = 0.0469
+  unit = "NW"
+
+  [[message.signal]]
+  name = "PSG_1.Nockenwellendrehzahl__3_2_2_"
+  start = 20
+  width = 12
+  scale = 4.0
+  unit = "upm"
+
+  [[message.signal]]
+  name = "PSG_1.Pumpen_Statuswort__3_2_2_"
+  start = 0
+  width = 20
+
+[[message]]
+id = 0x1A0
+name = "Bremse_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_ASR_Anf"
+  description = "ASR request to engine - requests in bytes 5 and 6 to be executed"
+  start = 0
+  width = 1
+  values = { 0 = "no_requirement", 1 = "ASR_requirement" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_MSR_Anf"
+  description = "MSR request - when set, byte 6 contains inverse MSR torque (multiplexor: selects the skipped multiplexed signals)"
+  start = 1
+  width = 1
+  values = { 0 = "no_requirement", 1 = "MSR_requirement" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_ABS_Brems"
+  description = "ABS control active (including pressure reduction)"
+  start = 2
+  width = 1
+  values = { 0 = "no_ABS_control", 1 = "ABS_control" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_EDS_Ongr"
+  description = "Electronic differential lock intervention"
+  start = 3
+  width = 1
+  values = { 0 = "no_EDS_intervention", 1 = "EDS_intervention" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_ESP_Ongr"
+  description = "ESP driving dynamics control intervention"
+  start = 4
+  width = 1
+  values = { 0 = "no_ESP_intervention", 1 = "ESP_intervention" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_ASR_Ongr"
+  description = "ASR transmission switching influence"
+  start = 5
+  width = 2
+  values = { 0 = "no_requirement", 1 = "ASR_shift_map", 2 = "Downshift", 3 = "Switching_ban" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_EBV_Ongr"
+  description = "Electronic brake force distribution intervention"
+  start = 7
+  width = 1
+  values = { 0 = "no_EBV_intervention", 1 = "EBV_intervention" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_Lampe_ABS"
+  description = "ABS safety warning lamp"
+  start = 8
+  width = 1
+  values = { 0 = "Lamp_off", 1 = "Lamp_on" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_Lampe_ASR"
+  description = "ASR/ESP lamp (including flashing info)"
+  start = 9
+  width = 1
+  values = { 0 = "Lamp_off", 1 = "Lamp_on" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_Lampe_BK"
+  description = "Brake control lamp (red)"
+  start = 10
+  width = 1
+  values = { 0 = "Lamp_off", 1 = "Lamp_on" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_Lichtschalt"
+  description = "Brake light switch / brake pressure threshold exceeded"
+  start = 11
+  width = 1
+  values = { 0 = "no_Bremsen_Schw_unterschr", 1 = "Bremse_betaetigt_Schw_ueberschr" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_StaDruckschw"
+  description = "Brake test switch / pressure threshold status"
+  start = 12
+  width = 1
+  values = { 0 = "Sta_guel_BKV_n_angest_k_Br", 1 = "Sta_n_verf_BKV_angest_Br" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_MAD"
+  description = "OBD rough road suppression"
+  start = 13
+  width = 1
+  values = { 0 = "no_Offblendung", 1 = "Offblendung" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_Sta_MAD"
+  description = "Rough road suppression status"
+  start = 14
+  width = 1
+  values = { 0 = "valid", 1 = "invalid" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_Diagnose"
+  description = "ABS diagnosis mode active"
+  start = 15
+  width = 1
+  values = { 0 = "no", 1 = "in_Diagnose" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_BKV_active"
+  description = "Active brake booster installed and not faulty"
+  start = 16
+  width = 1
+  values = { 0 = "BKV_not_installed_or_fault", 1 = "BKV_installed_and_not_fault" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_Rad_kmh"
+  description = "Vehicle speed (mean of driven wheels or ABS reference)"
+  start = 17
+  width = 15
+  scale = 0.01
+  unit = "km/h"
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_ASRMo_sl"
+  description = "ASR engagement torque slow (0-99.06%)"
+  start = 32
+  width = 8
+  scale = 0.39
+  unit = "%"
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_MSR_Mo"
+  description = "MSR engagement torque (0-99.06%)"
+  start = 48
+  width = 8
+  scale = 0.39
+  unit = "%"
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_Zaehler"
+  description = "Message counter to mark intervention moment"
+  start = 56
+  width = 4
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_ASR_ESP"
+  description = "Control unit type: 0=ABS/EDS, 1=ASR/ESP/MABS"
+  start = 60
+  width = 1
+  values = { 0 = "ABS_ABS_EDS", 1 = "ASR_ESP_MABS" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_ESPASR_passive"
+  description = "ESP/ASR passive or deactivated by driver"
+  start = 61
+  width = 1
+  values = { 0 = "ESP_ASR_activated", 1 = "ESP_oder_ASR_passive_get_oder_Fktumsch_oder_Rollenmodus" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_Sta_ESP"
+  description = "ESP error status (fault memory entry)"
+  start = 62
+  width = 1
+  values = { 0 = "ok", 1 = "Failure" }
+
+  [[message.signal]]
+  name = "Bremse_1.BR1_Ersatz_Kmh"
+  description = "Speed is substitute value (sensor defect)"
+  start = 63
+  width = 1
+  values = { 0 = "OK", 1 = "Substitute_value" }
+
+[[message]]
+id = 0x1A8
+name = "Bremse_6"
+bus = "opendbc pt"
+length = 3
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Bremse_6.Checksumme_Bremse_6"
+  start = 16
+  width = 8
+
+  [[message.signal]]
+  name = "Bremse_6.Zaehler_Bremse_6"
+  start = 12
+  width = 4
+
+  [[message.signal]]
+  name = "Bremse_6.Status_Bremsdruck__Bremse_6__du"
+  start = 11
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_6.Frei_Bremse_6_1"
+  start = 10
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_6.Bremsdruck__Bremse_6_"
+  start = 0
+  width = 10
+  scale = 0.3255
+  offset = -40.0
+  unit = "bar"
+
+[[message]]
+id = 0x1AC
+name = "Bremse_8"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_Checksumme"
+  start = 0
+  width = 8
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_Zaehler"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_Sta_ACC_Anf"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_Verz_EPB_akt"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_Sta_Br_temp"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_Sta_Br_Druck"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_TolAbgl_HL"
+  start = 16
+  width = 8
+  scale = 0.048828125
+  offset = -6.201171875
+  unit = "Unit_PerCent"
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_TolAbgl_HR"
+  start = 24
+  width = 8
+  scale = 0.048828125
+  offset = -6.201171875
+  unit = "Unit_PerCent"
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_Istbeschl"
+  start = 32
+  width = 9
+  scale = 0.02
+  offset = -7.22
+  unit = "Unit_MeterPerSeconSquar"
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_Sta_HW_BLS"
+  start = 41
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_QB_LBeschl"
+  start = 42
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_ESC_Mode"
+  start = 43
+  width = 2
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_aktBrSyst"
+  start = 45
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_Fa_bremst"
+  start = 46
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_StaBrSyst"
+  start = 47
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_Laengsbeschl"
+  start = 48
+  width = 10
+  scale = 0.03125
+  offset = -16.0
+  unit = "Unit_MeterPerSeconSquar"
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_Sta_ADR_BR"
+  start = 58
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_Quattro"
+  start = 59
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_Sta_VerzReg"
+  start = 60
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_Sta_BLS"
+  start = 61
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_Verz_EPB"
+  start = 62
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_8.BR8_Check_EPB"
+  start = 63
+  width = 1
+
+[[message]]
+id = 0x260
+name = "ADR_2"
+bus = "opendbc pt"
+length = 4
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "ADR_2.Frei_ADR_2_2"
+  start = 27
+  width = 5
+
+  [[message.signal]]
+  name = "ADR_2.Anforderung_Bremsdruck"
+  start = 16
+  width = 11
+  scale = 0.0625
+  unit = "bar"
+
+  [[message.signal]]
+  name = "ADR_2.Frei_ADR_2_1"
+  start = 14
+  width = 2
+
+  [[message.signal]]
+  name = "ADR_2.Relais_Test_Fehler"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_2.Standby"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_2.Zaehler_ADR_2"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "ADR_2.Checksumme_ADR_2"
+  start = 0
+  width = 8
+
+[[message]]
+id = 0x280
+name = "Motor_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Motor_1.Fahrerwunschmoment"
+  description = "Driver Requested Torque"
+  start = 56
+  width = 8
+  scale = 0.39
+  unit = "MDI"
+
+  [[message.signal]]
+  name = "Motor_1.mechanisches_Motor_Verlustmomen"
+  description = "Mechanical Torque Loss"
+  start = 48
+  width = 8
+  scale = 0.39
+  unit = "MDI"
+
+  [[message.signal]]
+  name = "Motor_1.Fahrpedalwert_oder_Drosselklapp"
+  description = "Accelerator Pedal or Throttle Position"
+  start = 40
+  width = 8
+  scale = 0.4
+  unit = "%"
+
+  [[message.signal]]
+  name = "Motor_1.inneres_Motor_Moment_ohne_exter"
+  description = "Inner torque without external"
+  start = 32
+  width = 8
+  scale = 0.39
+  unit = "MDI"
+
+  [[message.signal]]
+  name = "Motor_1.Motordrehzahl"
+  description = "Engine Speed"
+  start = 16
+  width = 16
+  scale = 0.25
+  unit = "U/min"
+
+  [[message.signal]]
+  name = "Motor_1.inneres_Motor_Moment"
+  description = "Engine Indicated Torque"
+  start = 8
+  width = 8
+  scale = 0.39
+  unit = "MDI"
+
+  [[message.signal]]
+  name = "Motor_1.Momentenangaben_ungenau"
+  description = "Approximate Torque Values"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_1.Fehlerstatus_Getriebe_Momentene"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_1.Fehlerstatus_Brems_Momenteneing"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_1.Time_Out_Bremsen_Botschaft"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_1.Kupplungsschalter"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_1.Kickdownschalter"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_1.Fahrpedalwert_ungenau__Motor_1_"
+  description = "(multiplexor: selects the skipped multiplexed signals)"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_1.Leergasinformation"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x284
+name = "Motor_Bremse"
+bus = "opendbc pt"
+length = 6
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Motor_Bremse.MOB_Standby"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_Bremse.MOB_Freigabe"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_Bremse.MOB_Anhaltewunsch"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_Bremse.MOB_CHECKSUM"
+  description = "Checksum MOB"
+  start = 0
+  width = 8
+
+  [[message.signal]]
+  name = "Motor_Bremse.MOB_COUNTER"
+  description = "Counter MOB"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "Motor_Bremse.TSK_v_Begrenzung_aktiv"
+  start = 8
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "Motor_Bremse.TSK_ax_Getriebe_01"
+  start = 40
+  width = 8
+  scale = 0.048
+  unit = "m/s2"
+
+  [[message.signal]]
+  name = "Motor_Bremse.MOB_Bremsstgr"
+  start = 16
+  width = 11
+  scale = 0.048852
+  unit = "Unit_PerCent"
+
+  [[message.signal]]
+  name = "Motor_Bremse.MOB_Bremsmom"
+  start = 27
+  width = 13
+  scale = 4.0
+  unit = "Unit_NewtoMeter"
+
+[[message]]
+id = 0x288
+name = "Motor_2"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Motor_2.MO2_Mp_Code"
+  description = "Multiplex code - switches after 4 transmissions (multiplexor: selects the skipped multiplexed signals)"
+  start = 6
+  width = 2
+  values = { 0 = "CAN_Stand", 1 = "Motor_Kod", 2 = "Getriebe_Kod", 3 = "MDI_Max" }
+
+  [[message.signal]]
+  name = "Motor_2.MO2_Kuehlm_T"
+  description = "Engine coolant temperature or substitute value"
+  start = 8
+  width = 8
+  scale = 0.75
+  offset = -48.0
+  unit = "°C"
+
+  [[message.signal]]
+  name = "Motor_2.MO2_BLS"
+  description = "Brake light switch - unfiltered raw signal"
+  start = 16
+  width = 1
+  values = { 0 = "no_Bremsen", 1 = "Bremse_betaetigt" }
+
+  [[message.signal]]
+  name = "Motor_2.MO2_BTS"
+  description = "Brake test switch"
+  start = 17
+  width = 1
+  values = { 0 = "no_braking", 1 = "Brake_activated" }
+
+  [[message.signal]]
+  name = "Motor_2.MO2_Sta_Kuehlm"
+  description = "Coolant temperature status - 0=OK, 1=Not OK"
+  start = 18
+  width = 1
+  values = { 0 = "Temperature_ok", 1 = "Temperature_not_ok" }
+
+  [[message.signal]]
+  name = "Motor_2.MO2_Sta_Klima"
+  description = "Air conditioning compressor status"
+  start = 19
+  width = 1
+  values = { 0 = "Climate_off", 1 = "Climate_on" }
+
+  [[message.signal]]
+  name = "Motor_2.MO2_Sta_No_Bet"
+  description = "Normal operation status (Terminal 15 on, init complete)"
+  start = 20
+  width = 1
+  values = { 0 = "no_Normalbetrieb", 1 = "Normalbetrieb" }
+
+  [[message.signal]]
+  name = "Motor_2.MO2_Status_TSK"
+  description = "Drive train coordinator status"
+  start = 21
+  width = 1
+  values = { 0 = "TSK_not_available", 1 = "TSK_available" }
+
+  [[message.signal]]
+  name = "Motor_2.MO2_Sta_GRA"
+  description = "GRA/ACC status"
+  start = 22
+  width = 2
+  values = { 0 = "ADR_GRA_off", 1 = "gra_activated_lamp_on", 2 = "gra_overdriven_lamp_on", 3 = "ADR_gra_faulted" }
+
+  [[message.signal]]
+  name = "Motor_2.TSK_Limiter_ausgewaehlt"
+  description = "Speed limiter selected"
+  start = 25
+  width = 1
+  values = { 0 = "no_limiter_selected", 1 = "Limiter_Selected" }
+
+  [[message.signal]]
+  name = "Motor_2.MO2_GRAregelt"
+  description = "GRA regulating to displayed speed"
+  start = 26
+  width = 1
+  values = { 0 = "no", 1 = "yes" }
+
+  [[message.signal]]
+  name = "Motor_2.MO2_Sport_Error"
+  description = "Sport mode error (Porsche Cayenne)"
+  start = 27
+  width = 1
+  values = { 0 = "no_Failure", 1 = "Failure" }
+
+  [[message.signal]]
+  name = "Motor_2.MO2_OffRoad"
+  description = "OffRoad mode active"
+  start = 28
+  width = 1
+  values = { 0 = "not_active", 1 = "active" }
+
+  [[message.signal]]
+  name = "Motor_2.MO2_RME_Gehalt"
+  description = "Rapeseed oil methyl ester content (diesel)"
+  start = 29
+  width = 3
+  scale = 12.5
+  unit = "%"
+
+  [[message.signal]]
+  name = "Motor_2.MO2_GRA_Soll"
+  description = "GRA target speed setpoint"
+  start = 32
+  width = 8
+  scale = 1.28
+  unit = "km/h"
+
+  [[message.signal]]
+  name = "Motor_2.MO2_LL_Solldz"
+  description = "Idle target speed"
+  start = 40
+  width = 8
+  scale = 10.0
+  unit = "1/min"
+
+  [[message.signal]]
+  name = "Motor_2.MO2_Begr_Mo"
+  description = "Limiting torque - max possible at speed"
+  start = 48
+  width = 8
+  scale = 0.39
+  unit = "%"
+
+  [[message.signal]]
+  name = "Motor_2.MO2_Mo_ZWR"
+  description = "Minimum engine torque with ignition angle retardation"
+  start = 56
+  width = 8
+  scale = 0.39
+  unit = "%"
+
+[[message]]
+id = 0x2A0
+name = "Bremse_4"
+bus = "opendbc pt"
+length = 3
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Bremse_4.Frei_Bremse_4_1"
+  start = 17
+  width = 7
+
+  [[message.signal]]
+  name = "Bremse_4.Einheit_Kupplungssteifigkeit"
+  start = 16
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_4.ABS_Vorgabewert_hinten_Kupplung"
+  start = 8
+  width = 8
+  scale = 0.7874
+  unit = "%"
+
+  [[message.signal]]
+  name = "Bremse_4.ABS_Vorgabewert_mitte_Kupplungs"
+  start = 0
+  width = 8
+  scale = 3.0
+  offset = -381.0
+  unit = "Nm/min"
+
+[[message]]
+id = 0x2A8
+name = "Bremsbooster_1"
+bus = "opendbc pt"
+length = 3
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Bremsbooster_1.Fehlerspeichereintrag_Booster"
+  start = 23
+  width = 1
+
+  [[message.signal]]
+  name = "Bremsbooster_1.Loseschalter_unplausibel_Boost"
+  start = 22
+  width = 1
+
+  [[message.signal]]
+  name = "Bremsbooster_1.Position_Standby"
+  start = 21
+  width = 1
+
+  [[message.signal]]
+  name = "Bremsbooster_1.ADR_Relais_ge_ffnet"
+  start = 20
+  width = 1
+
+  [[message.signal]]
+  name = "Bremsbooster_1.Status_Bremsbooster_Steuerung"
+  start = 19
+  width = 1
+
+  [[message.signal]]
+  name = "Bremsbooster_1.Bremsbooster_verf_gbar"
+  start = 18
+  width = 1
+
+  [[message.signal]]
+  name = "Bremsbooster_1.Eingriff_Bremsbooster"
+  start = 17
+  width = 1
+
+  [[message.signal]]
+  name = "Bremsbooster_1.Bremseingriff_Fahrer"
+  start = 16
+  width = 1
+
+  [[message.signal]]
+  name = "Bremsbooster_1.Frei_Bremsbooster_1_1"
+  start = 12
+  width = 4
+
+  [[message.signal]]
+  name = "Bremsbooster_1.Zaehler_Booster_1"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "Bremsbooster_1.Checksumme_Booster_1"
+  start = 0
+  width = 8
+
+[[message]]
+id = 0x2C0
+name = "Allrad_1"
+bus = "opendbc pt"
+length = 5
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Allrad_1.Kupplungssteifigkeit_Hinten__Is"
+  start = 32
+  width = 8
+  scale = 0.7874
+  unit = "%"
+
+  [[message.signal]]
+  name = "Allrad_1.Fehlerspeichereintrag_Allrad_1"
+  start = 31
+  width = 1
+
+  [[message.signal]]
+  name = "Allrad_1.Frei_Allrad_1_1"
+  start = 26
+  width = 5
+
+  [[message.signal]]
+  name = "Allrad_1.Schaltung_Vorwarnung"
+  start = 25
+  width = 1
+
+  [[message.signal]]
+  name = "Allrad_1.Schaltung_aktiv__Allrad_1_"
+  start = 24
+  width = 1
+
+  [[message.signal]]
+  name = "Allrad_1.Ganginfo__PNG_"
+  start = 20
+  width = 4
+
+  [[message.signal]]
+  name = "Allrad_1.PNG_Anzeige_blinkend"
+  start = 19
+  width = 1
+
+  [[message.signal]]
+  name = "Allrad_1.PNG_Status_4_1"
+  start = 16
+  width = 3
+
+  [[message.signal]]
+  name = "Allrad_1.Kupplungssteifigkeit_Mitte__Ist"
+  start = 8
+  width = 8
+  scale = 3.0
+  offset = -381.0
+  unit = "Nm/min"
+
+  [[message.signal]]
+  name = "Allrad_1.Einheit_der_Kupplungssteifigkei"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "Allrad_1.Geschwindigkeitsbegrenzung"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "Allrad_1.Allrad_Warnlampe"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "Allrad_1.Notlauf"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "Allrad_1.Kupplung_komplett_offen"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Allrad_1.Fehlerstatus_Kupplungssteifigke"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Allrad_1.Ubertemperaturschutz__Allrad_1_"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Allrad_1.Fehler_Allrad_Kupplung"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x320
+name = "Kombi_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Kombi_1.Frei_Kombi_1_3"
+  start = 56
+  width = 8
+
+  [[message.signal]]
+  name = "Kombi_1.Angezeigte_Geschwindigkeit"
+  start = 46
+  width = 10
+  scale = 0.32
+  unit = "km/h"
+
+  [[message.signal]]
+  name = "Kombi_1.Blinker_rechts_4_1"
+  start = 45
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_1.Blinker_links_4_1"
+  start = 44
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_1.Gesetzte_Zeitluecke__Kombi_1_"
+  start = 43
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_1.ADR_Summer_abgeschaltet"
+  start = 42
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_1.Frei_Kombi_1_2"
+  start = 40
+  width = 2
+
+  [[message.signal]]
+  name = "Kombi_1.Geschwindigkeit__Kombi_1_"
+  start = 25
+  width = 15
+  scale = 0.01
+  unit = "km/h"
+
+  [[message.signal]]
+  name = "Kombi_1.Signalquelle_Geschwindigkeit_4_"
+  start = 24
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_1.Tankwarnung"
+  start = 23
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_1.Tankinhalt"
+  start = 16
+  width = 7
+  unit = "l"
+
+  [[message.signal]]
+  name = "Kombi_1.Tankstop"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_1.Frei_Kombi_1_7"
+  start = 12
+  width = 3
+
+  [[message.signal]]
+  name = "Kombi_1.Kombi_im_Stellgliedtest"
+  start = 11
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_1.Ladekontroll_Lampe__Kombi_"
+  start = 10
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_1.Bremsinfo"
+  start = 8
+  width = 2
+
+  [[message.signal]]
+  name = "Kombi_1.Vorgluehlampe__Kombi_1_"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_1.Tankwarnlampe"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_1.Heissleuchten_Vorwarnung"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_1.Kuehlmittelmangel"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_1.Dynamische_Oeldruckwarnung"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_1.Oeldruck"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_1.Fehlerstatus_Tank"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_1.Fahrertuer_4_1"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x343
+name = "RDK_Status"
+bus = "opendbc pt"
+length = 3
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Reifen_VL"
+  start = 0
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Reifen_VR"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Reifen_HL"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Reifen_HR"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Reifen_RR"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Warnung_2"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Warnung_1"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Systemfehler"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Kalibrier_abgew"
+  start = 8
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Druckdiff_Vorn"
+  start = 9
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Druckdiff_Hinten"
+  start = 10
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Befuellung_RR_low"
+  start = 11
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Funkstoerung"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_System_Aus"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_KD_Fehler"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Lampe"
+  start = 16
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Ton"
+  start = 17
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Gong"
+  start = 18
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_RDK_Blinkbit"
+  start = 19
+  width = 1
+
+  [[message.signal]]
+  name = "RDK_Status.RKS_Teillast"
+  start = 20
+  width = 1
+
+[[message]]
+id = 0x360
+name = "ADR_System"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "ADR_System.S_Checksumme_ADR_1"
+  start = 56
+  width = 8
+
+  [[message.signal]]
+  name = "ADR_System.S_Frei_ADR_1_1"
+  start = 52
+  width = 4
+
+  [[message.signal]]
+  name = "ADR_System.S_Zeitluecke_gemessen"
+  start = 48
+  width = 4
+
+  [[message.signal]]
+  name = "ADR_System.S_Fehlerspeichereintrag_ADR"
+  start = 47
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_System.S_Fehlerspeichereintrag_Bremsbo"
+  start = 46
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_System.S_ADR_Relais_geoeffnet"
+  start = 45
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_System.S_Bremsbooster_Status"
+  start = 43
+  width = 2
+
+  [[message.signal]]
+  name = "ADR_System.S_Eingriff_Bremsbooster"
+  start = 42
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_System.S_Loeseschalter_unplausibel"
+  start = 41
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_System.S_Bremseingriff_Fahrer"
+  start = 40
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_System.S_Anzeige_Sensor_blind"
+  start = 39
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_System.S_Ansteuerung_optischer_Fahrerh"
+  start = 38
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_System.S_Ansteuerung_Gong_2"
+  start = 37
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_System.S_Ansteuerung_Gong_1"
+  start = 36
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_System.S_Schaltaufforderung"
+  start = 34
+  width = 2
+
+  [[message.signal]]
+  name = "ADR_System.S_Anzeige_Prioritaet"
+  start = 33
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_System.S_Anzeige_Zeitluecke"
+  start = 32
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_System.S_Wunschgeschwindigkeit"
+  start = 24
+  width = 8
+  unit = "km/h"
+
+  [[message.signal]]
+  name = "ADR_System.S_Objekt_erfasst"
+  start = 22
+  width = 2
+
+  [[message.signal]]
+  name = "ADR_System.S_Gesetzte_Zeitluecke__ADR_1_"
+  start = 18
+  width = 4
+
+  [[message.signal]]
+  name = "ADR_System.S_Synchronisation_Bremsbooster"
+  start = 17
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_System.S_Momentenanforderung_Freigabe"
+  start = 16
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_System.S_Verhinderung_Schubabschaltung"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_System.S_Status_ADR_1__S_"
+  start = 13
+  width = 2
+
+  [[message.signal]]
+  name = "ADR_System.S_Fehler_ADR_1__S_"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_System.S_Zaehler_ADR_1"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "ADR_System.S_Momentenanforderung_ADR"
+  start = 0
+  width = 8
+  scale = 0.39
+  unit = "MDI"
+
+[[message]]
+id = 0x366
+name = "AWV"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "AWV.CHECKSUM"
+  start = 0
+  width = 8
+
+  [[message.signal]]
+  name = "AWV.COUNTER"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "AWV.AWV_Text"
+  start = 12
+  width = 4
+  values = { 0 = "kein_Text", 1 = "FrontAssist_aus", 2 = "FrontAssist_startet", 3 = "FrontAssist_Warnung", 4 = "FrontAssist_Sens_reinig", 5 = "FrontAssist_Failure", 6 = "FrontAssist_Demo", 7 = "Vorhalt", 8 = "Bremsung_wird_gerade_durchgefuehrt", 9 = "Sensor_not_verfuegbar", 10 = "Sensor_reinigen", 11 = "Service_notwendig_Failure", 12 = "Funktion_vom_Fahrer_deactivated", 13 = "Funktion_vom_Fahrer_activated", 14 = "FrontAssist_zur_Zeit_not_verfuegbar__rev_Failure" }
+
+  [[message.signal]]
+  name = "AWV.AWV_1_Freigabe"
+  start = 16
+  width = 1
+  values = { 0 = "nicht_freigegeben", 1 = "freigegeben" }
+
+  [[message.signal]]
+  name = "AWV.AWV_1_Prefill"
+  start = 17
+  width = 1
+  values = { 0 = "keine_Prefill_Anf", 1 = "Prefill_Anf" }
+
+  [[message.signal]]
+  name = "AWV.AWV_1_Parameter"
+  start = 18
+  width = 2
+  values = { 0 = "Defaultparametersatz", 1 = "Par_leicht_erh_Empf", 2 = "Par_erh_Empf", 3 = "Par_hoechster_Empf" }
+
+  [[message.signal]]
+  name = "AWV.AWV_only"
+  start = 20
+  width = 1
+  values = { 0 = "ACC_und_AWV_verbaut", 1 = "AWV_ohne_ACC_verbaut" }
+
+  [[message.signal]]
+  name = "AWV.AWV_CityANB_Auspraegung"
+  start = 21
+  width = 1
+  values = { 0 = "autom_Bremsung_im_ges_vBereich", 1 = "autom_Bremsung_im_def_vBereich" }
+
+  [[message.signal]]
+  name = "AWV.AWV_Halten"
+  start = 22
+  width = 1
+  values = { 0 = "keine_Anforderung", 1 = "Anforderung_das_Fzg_im_Stillstand_zu_halten" }
+
+  [[message.signal]]
+  name = "AWV.ANB_Teilbremsung_Freigabe"
+  start = 23
+  width = 1
+  values = { 0 = "Teilbremsung_nicht_freigegeben", 1 = "Teilbremsung_freigegeben" }
+
+  [[message.signal]]
+  name = "AWV.AWV_2_Status"
+  start = 24
+  width = 1
+  values = { 0 = "Lampe_aus", 1 = "Lampe_ein" }
+
+  [[message.signal]]
+  name = "AWV.AWV_2_Fehler"
+  start = 25
+  width = 1
+  values = { 0 = "Lampe_aus", 1 = "Lampe_ein" }
+
+  [[message.signal]]
+  name = "AWV.AWV_2_SU_Warnzeit"
+  start = 26
+  width = 2
+  values = { 0 = "frueh", 1 = "normal", 2 = "spaet", 3 = "adaptiv" }
+
+  [[message.signal]]
+  name = "AWV.AWV_2_SU_Bremsruck"
+  start = 28
+  width = 1
+  values = { 0 = "Bremsruck_deaktiviert", 1 = "Bremsruck_aktiviert" }
+
+  [[message.signal]]
+  name = "AWV.AWV_2_SU_Gong"
+  start = 29
+  width = 1
+  values = { 0 = "Gong_deaktiviert", 1 = "Gong_aktiviert" }
+
+  [[message.signal]]
+  name = "AWV.AWV_2_SU_Lampe"
+  start = 30
+  width = 1
+  values = { 0 = "Lampe_deaktiviert", 1 = "Lampe_aktiviert" }
+
+  [[message.signal]]
+  name = "AWV.AWV_2_Umfeldwarn"
+  start = 31
+  width = 1
+  values = { 0 = "keine_Warnung", 1 = "Warnung" }
+
+  [[message.signal]]
+  name = "AWV.AWV_2_Freigabe"
+  start = 32
+  width = 1
+  values = { 0 = "keine_Ruckfreigabe", 1 = "Ruckfreigabe" }
+
+  [[message.signal]]
+  name = "AWV.AWV_2_Ruckprofil"
+  start = 33
+  width = 3
+  values = { 0 = "kein_Ruck", 1 = "Ruckprofil_1", 2 = "Ruckprofil_2", 3 = "Ruckprofil_3", 4 = "Ruckprofil_4", 5 = "Ruckprofil_5", 6 = "not_erlaubt", 7 = "not_erlaubt" }
+
+  [[message.signal]]
+  name = "AWV.AWV_2_Warnton"
+  start = 36
+  width = 1
+  values = { 0 = "Aus", 1 = "Ein" }
+
+  [[message.signal]]
+  name = "AWV.AWV_2_Warnsymbol"
+  start = 37
+  width = 1
+  values = { 0 = "Aus", 1 = "Ein" }
+
+  [[message.signal]]
+  name = "AWV.AWV_Infoton"
+  start = 38
+  width = 1
+  values = { 0 = "Aus", 1 = "Ein" }
+
+  [[message.signal]]
+  name = "AWV.AWV_2_Gurtstraffer"
+  start = 39
+  width = 1
+  values = { 0 = "Gurt_not_straffen", 1 = "Gurt_straffen" }
+
+  [[message.signal]]
+  name = "AWV.AWV_Konfiguration_Menueanf"
+  start = 40
+  width = 1
+  values = { 0 = "Menue_deaktivieren", 1 = "Menue_aktivieren" }
+
+  [[message.signal]]
+  name = "AWV.AWV_Konfiguration_Vorw_Menueanf"
+  start = 41
+  width = 1
+  values = { 0 = "Menue_deaktivieren", 1 = "Menue_aktivieren" }
+
+  [[message.signal]]
+  name = "AWV.AWV_Konfiguration_Status"
+  start = 42
+  width = 1
+  values = { 0 = "AWV_inaktiv", 1 = "AWV_aktiv" }
+
+  [[message.signal]]
+  name = "AWV.AWV_Konfiguration_Vorw_Status"
+  start = 43
+  width = 1
+  values = { 0 = "AWV_Vorwarnung_inaktiv", 1 = "AWV_Vorwarnung_aktiv" }
+
+  [[message.signal]]
+  name = "AWV.AWV_2_Abstandswarnung"
+  start = 51
+  width = 1
+  values = { 0 = "kein_Warnhinweis", 1 = "Warnhinweis" }
+
+  [[message.signal]]
+  name = "AWV.ANB_Zielbremsung_Freigabe"
+  start = 52
+  width = 1
+  values = { 0 = "Zielbremsung_nicht_freigegeben", 1 = "Zielbremsung_freigegeben" }
+
+  [[message.signal]]
+  name = "AWV.ANB_CM_Anforderung"
+  start = 53
+  width = 1
+  values = { 0 = "keine_Anforderung", 1 = "Anforderung_aktiv" }
+
+  [[message.signal]]
+  name = "AWV.ANB_Ziel_Teilbrems_Verz_Anf"
+  start = 54
+  width = 10
+  scale = 0.024
+  offset = -20.016
+  unit = "Unit_MeterPerSeconSquar"
+
+[[message]]
+id = 0x368
+name = "ACC_System"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "ACC_System.CHECKSUM"
+  start = 0
+  width = 8
+
+  [[message.signal]]
+  name = "ACC_System.COUNTER"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "ACC_System.ACS_Sta_ADR"
+  start = 12
+  width = 2
+  values = { 0 = "ADR_nicht_aktiv", 1 = "ADR_aktiv", 2 = "ADR_passiv", 3 = "irrev_Fehler" }
+
+  [[message.signal]]
+  name = "ACC_System.ACS_ADR_Schub"
+  start = 14
+  width = 1
+  values = { 0 = "Verz_nicht_begr_auf_Schub", 1 = "Verz_begr_auf_Schub" }
+
+  [[message.signal]]
+  name = "ACC_System.ACS_Schubabsch"
+  start = 15
+  width = 1
+  values = { 0 = "SA_zulaessig", 1 = "SA_nicht_zulaessig" }
+
+  [[message.signal]]
+  name = "ACC_System.ACS_StSt_Info"
+  start = 16
+  width = 2
+  values = { 0 = "Motorlauf_nn", 1 = "Stoppverbot_Motoranlauf_nn", 2 = "Motoranlauf_notwendig", 3 = "Systemfehler" }
+
+  [[message.signal]]
+  name = "ACC_System.ACS_MomEingriff"
+  start = 18
+  width = 1
+  values = { 0 = "keine_Beeinfl_MomEingr_Mot", 1 = "MomEingr_verhindern" }
+
+  [[message.signal]]
+  name = "ACC_System.ACS_Typ_ACC"
+  start = 19
+  width = 2
+  values = { 0 = "Basis_ACC", 1 = "ACC_mit_FollowToStop", 2 = "frei", 3 = "frei" }
+
+  [[message.signal]]
+  name = "ACC_System.ACS_FreigSollB"
+  start = 23
+  width = 1
+  values = { 0 = "Sollbeschl_nicht_freigeg", 1 = "Sollbeschl_freigeg" }
+
+  [[message.signal]]
+  name = "ACC_System.ACS_Sollbeschl"
+  start = 24
+  width = 11
+  scale = 0.005
+  offset = -7.22
+  unit = "Unit_MeterPerSeconSquar"
+  values = { 2046 = "ADR_nicht_aktiv", 2047 = "Fehler" }
+
+  [[message.signal]]
+  name = "ACC_System.ACS_Anhaltewunsch"
+  start = 38
+  width = 1
+  values = { 0 = "kein_Haltewunsch", 1 = "Fzg_haelt_an" }
+
+  [[message.signal]]
+  name = "ACC_System.ACS_Fehler"
+  start = 39
+  width = 1
+  values = { 0 = "kein_Fehlerspeichereintrag", 1 = "Fehlerspeichereintrag" }
+
+  [[message.signal]]
+  name = "ACC_System.ACS_zul_Regelabw"
+  start = 40
+  width = 8
+  scale = 0.005
+  unit = "Unit_MeterPerSeconSquar"
+  values = { 254 = "ADR_nicht_aktiv", 255 = "Fehler" }
+
+  [[message.signal]]
+  name = "ACC_System.ACS_max_AendGrad"
+  start = 48
+  width = 8
+  scale = 0.02
+  unit = "Unit_MeterPerSeconSquar"
+  values = { 0 = "Neutralwert", 254 = "Neutralwert", 255 = "Fehler" }
+
+[[message]]
+id = 0x380
+name = "Motor_3"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Motor_3.MO3_Vorgluehen"
+  description = "Pre-glow active (diesel engines)"
+  start = 0
+  width = 1
+  values = { 0 = "no_Vorgluehen", 1 = "Vorgluehen_active" }
+
+  [[message.signal]]
+  name = "Motor_3.MO3_Prio_Dz"
+  description = "Engine speed priority: 0=request, 1=mandatory"
+  start = 1
+  width = 1
+  values = { 0 = "Wunsch", 1 = "Zwang" }
+
+  [[message.signal]]
+  name = "Motor_3.MO_Schalter_StartStopp"
+  description = "Start/stop deactivated by driver (LED on when 0)"
+  start = 2
+  width = 1
+  values = { 0 = "StartStopp_ueber_Hauptschalter_deactivated_LED_an", 1 = "StartStopp_ueber_Hauptschalter_activated_LED_aus" }
+
+  [[message.signal]]
+  name = "Motor_3.MO3_Winterprg"
+  description = "Winter driving program active"
+  start = 3
+  width = 1
+  values = { 0 = "not_active", 1 = "active" }
+
+  [[message.signal]]
+  name = "Motor_3.MO3_Sta_Pedal"
+  description = "Accelerator pedal status: 0=OK, 1=substitute value"
+  start = 4
+  width = 1
+  values = { 0 = "Fahrpedal_iO", 1 = "Ersatzwert" }
+
+  [[message.signal]]
+  name = "Motor_3.MO3_Sta_FPG"
+  description = "Accelerator pedal gradient control bit (multiplexer for byte 8) (multiplexor: selects the skipped multiplexed signals)"
+  start = 5
+  width = 1
+  values = { 0 = "Gradient_not_bed", 1 = "Gradient_bed" }
+
+  [[message.signal]]
+  name = "Motor_3.MO3_Sta_Temp"
+  description = "Intake air temperature status: 0=OK, 1=substitute value"
+  start = 7
+  width = 1
+  values = { 0 = "Geber_iO", 1 = "Ersatzwert" }
+
+  [[message.signal]]
+  name = "Motor_3.MO3_Offsentemp"
+  description = "Intake air temperature"
+  start = 8
+  width = 8
+  scale = 0.75
+  offset = -48.0
+  unit = "°C"
+
+  [[message.signal]]
+  name = "Motor_3.MO3_Pedalwert"
+  description = "Accelerator pedal raw signal (0-101.6%)"
+  start = 16
+  width = 8
+  scale = 0.4
+  unit = "%"
+
+  [[message.signal]]
+  name = "Motor_3.MO3_Rad_Wu_Mo"
+  description = "Wheel torque request (12-bit value, 0-1596.66% MDI)"
+  start = 24
+  width = 12
+  scale = 0.39
+  unit = "%"
+
+  [[message.signal]]
+  name = "Motor_3.MO3_Vorz_RadWu"
+  description = "Wheel torque sign: 0=positive, 1=negative"
+  start = 36
+  width = 1
+  values = { 0 = "positives_Vorzeichen", 1 = "negatives_Vorzeichen" }
+
+  [[message.signal]]
+  name = "Motor_3.MO3_Freigabe_Segeln"
+  description = "Sailing operation enable for transmission"
+  start = 37
+  width = 1
+  values = { 0 = "Segelbetrieb_not_freigegeben", 1 = "Segelbetrieb_freigegeben" }
+
+  [[message.signal]]
+  name = "Motor_3.MO_StartStopp_StoppVorbereitung"
+  description = "Engine stop in preparation"
+  start = 38
+  width = 1
+  values = { 0 = "Motorstopp_not_in_Vorbereitung", 1 = "Motorstopp_in_Vorbereitung" }
+
+  [[message.signal]]
+  name = "Motor_3.MO3_Dz_Beeinfl"
+  description = "Engine speed influence factor (0-100% interpolation)"
+  start = 40
+  width = 8
+  scale = 0.39
+  unit = "%"
+
+  [[message.signal]]
+  name = "Motor_3.MO3_WunschDz"
+  description = "Desired engine speed (when MO3_Prio_Dz=1)"
+  start = 48
+  width = 8
+  scale = 25.0
+  unit = "U/min"
+
+[[message]]
+id = 0x384
+name = "Motor_Momente"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Motor_Momente.Momentenangaben_ungenau__Moment"
+  start = 35
+  width = 2
+
+[[message]]
+id = 0x388
+name = "GRA"
+bus = "opendbc pt"
+length = 3
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "GRA.Checksumme_GRA_alt"
+  start = 16
+  width = 8
+
+  [[message.signal]]
+  name = "GRA.Frei_GRA_alt"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "GRA.GRA_alt__ADR_Bedienteil_Fehler"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "GRA.GRA_alt__ADR_beschleunigen"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "GRA.GRA_alt__ADR_verzoegern"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "GRA.GRA_alt__ADR___Tipschalter__Wie"
+  start = 11
+  width = 1
+
+  [[message.signal]]
+  name = "GRA.GRA_alt__ADR___Tipschalter__Set"
+  start = 10
+  width = 1
+
+  [[message.signal]]
+  name = "GRA.GRA_alt__ADR___Tipschalter__Aus"
+  start = 9
+  width = 1
+
+  [[message.signal]]
+  name = "GRA.GRA_alt__ADR___Hauptschalter"
+  start = 8
+  width = 1
+
+  [[message.signal]]
+  name = "GRA.Zaehler_GRA_alt"
+  start = 0
+  width = 8
+
+[[message]]
+id = 0x38A
+name = "GRA_Neu"
+bus = "opendbc pt"
+length = 4
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "GRA_Neu.CHECKSUM"
+  start = 0
+  width = 8
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Hauptschalt"
+  start = 8
+  width = 1
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Abbrechen"
+  start = 9
+  width = 1
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Down_kurz"
+  start = 10
+  width = 1
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Up_kurz"
+  start = 11
+  width = 1
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Down_lang"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Up_lang"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Fehler_Bed"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Kodierinfo"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Neu_Setzen"
+  start = 16
+  width = 1
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Recall"
+  start = 17
+  width = 1
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Sender"
+  start = 18
+  width = 2
+
+  [[message.signal]]
+  name = "GRA_Neu.COUNTER"
+  start = 20
+  width = 4
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Tip_Down"
+  start = 24
+  width = 1
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Tip_Up"
+  start = 25
+  width = 1
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Zeitluecke"
+  start = 26
+  width = 2
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Sta_Limiter"
+  start = 28
+  width = 1
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Typ_Hauptschalt"
+  start = 29
+  width = 1
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Sportschalter"
+  start = 30
+  width = 1
+
+  [[message.signal]]
+  name = "GRA_Neu.GRA_Fehler_Tip"
+  start = 31
+  width = 1
+
+[[message]]
+id = 0x390
+name = "Gate_Komf_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Sta_RDK_Warn"
+  start = 0
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Sta_Anhaen"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Sta_Licht1"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Sta_Licht3"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Sta_Tuerkont"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Sta_Li_vorn"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_SleepAckn"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_SamFktNr"
+  description = "(multiplexor: selects the skipped multiplexed signals)"
+  start = 12
+  width = 4
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Fa_Tuerkont"
+  description = "Status of the driver's door rotary latch"
+  start = 16
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_RueckfahrSch"
+  start = 17
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_ELV_verrieg"
+  start = 18
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Sta_Kessy_2"
+  start = 19
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Sta_Stdhzg"
+  start = 20
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_SH_Verbau"
+  start = 21
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_ParkFrontWi"
+  start = 22
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_KW_Warm"
+  start = 23
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.BCM_Remotestart_Betrieb"
+  start = 24
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.BSK_HL_geoeffnet"
+  description = "Status of the rear left door rotary latch"
+  start = 26
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.BSK_HR_geoeffnet"
+  description = "Status of the rear right door rotary latch"
+  start = 27
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Rueckfahr"
+  start = 28
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_BrLi_links"
+  start = 29
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_BrLi_rechts"
+  start = 30
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_BrLi_mitte"
+  start = 31
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_BLS_ILM"
+  start = 32
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_EDC_ILM"
+  start = 33
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Blinker_li"
+  start = 34
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Blinker_re"
+  start = 35
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_def_P_verr"
+  start = 36
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_LS1_Fernlicht"
+  start = 37
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Sta_Licht2"
+  start = 38
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Sta_LSM"
+  start = 39
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Count_Anhaen"
+  start = 40
+  width = 4
+
+  [[message.signal]]
+  name = "Gate_Komf_1.BSK_BT_geoeffnet"
+  description = "Status of the passenger door rotary latch"
+  start = 41
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.BSK_HD_Hauptraste"
+  description = "Status of trunk lid main detent"
+  start = 43
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_BLS_AAG"
+  start = 44
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_EDC_AAG"
+  start = 45
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Anhaenger"
+  start = 46
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_BrLi_Anhaen"
+  start = 47
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Abblendlicht"
+  start = 48
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Fernlicht"
+  start = 49
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Wischer_vorn"
+  start = 50
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Sta_ILM_F_1"
+  start = 51
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Abbl_VL_def"
+  start = 52
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Abbl_VR_def"
+  start = 53
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Blink_Autob"
+  start = 54
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Warnblk_Status"
+  start = 55
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_SH_laeuft"
+  start = 56
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.SH1_ein_Wasserpumpe"
+  start = 57
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Nebel_ein"
+  start = 58
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Bremslicht"
+  start = 59
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_Anh_abgesteckt"
+  start = 60
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_AnhKonLamp"
+  start = 61
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.LDS_Stellung_AFL"
+  start = 62
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_1.GK1_SH_Zusatzfkt"
+  start = 63
+  width = 1
+
+[[message]]
+id = 0x392
+name = "Gate_Komf_2"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Sta_LSM"
+  start = 0
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Sta_Lichtsensor"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Sta_Licht1"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Sta_VSG"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Sta_Schluessel"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Sta_Profil"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Sta_Clima2"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Sta_BSG4"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Sta_Kessy_4"
+  start = 8
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.BS4_Gleitende_Leuchtw_Anf"
+  start = 9
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.BS4_GLW_Fernlicht_Anf"
+  start = 10
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Blk_L_Kontrolle"
+  start = 11
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Blk_R_Kontrolle"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_LS_KomFehler"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_LS_def"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Helligkeit"
+  start = 16
+  width = 3
+  scale = 714.286
+  unit = "Unit_Lux"
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_VD_zu_ver"
+  start = 19
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_VD_entriegelt"
+  start = 20
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_VD_offen_ver"
+  start = 21
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Verdeck_Anf"
+  start = 22
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_VDKD_auf"
+  start = 23
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Schluessel"
+  start = 24
+  width = 4
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Hardtop"
+  start = 28
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_AFL_Schalter"
+  start = 29
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Nebelschluss"
+  start = 30
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_EM_LIN_ungueltig"
+  start = 31
+  width = 1
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Profil"
+  start = 32
+  width = 4
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Kl_StSt_Info"
+  start = 36
+  width = 2
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_BSG_StSt_Info"
+  start = 38
+  width = 2
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_BEM_P_Generator"
+  start = 40
+  width = 8
+  scale = 50.0
+  unit = "Unit_Watt"
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_BEM_Abschaltstufen"
+  start = 48
+  width = 3
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_BEM_DFM"
+  start = 51
+  width = 5
+  scale = 3.225
+  offset = 0.025
+  unit = "Unit_PerCent"
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_Kessy_StSt_Info"
+  start = 56
+  width = 2
+
+  [[message.signal]]
+  name = "Gate_Komf_2.GK2_BEM_StSt_Info"
+  start = 58
+  width = 2
+
+[[message]]
+id = 0x3A0
+name = "Bremse_10"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Bremse_10.B10_Checksumme"
+  start = 0
+  width = 8
+
+  [[message.signal]]
+  name = "Bremse_10.B10_Zaehler"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "Bremse_10.B10_QB_Wegimp_VL"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_10.B10_QB_Wegimp_VR"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_10.B10_QB_Wegimp_HL"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_10.B10_QB_Wegimp_HR"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_10.B10_Wegimp_VL"
+  start = 16
+  width = 10
+
+  [[message.signal]]
+  name = "Bremse_10.B10_Wegimp_VR"
+  start = 26
+  width = 10
+
+  [[message.signal]]
+  name = "Bremse_10.B10_Wegimp_HL"
+  start = 36
+  width = 10
+
+  [[message.signal]]
+  name = "Bremse_10.B10_Wegimp_HR"
+  start = 46
+  width = 10
+
+  [[message.signal]]
+  name = "Bremse_10.B10_QB_Fahrtr_VL"
+  start = 56
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_10.B10_QB_Fahrtr_VR"
+  start = 57
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_10.B10_QB_Fahrtr_HL"
+  start = 58
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_10.B10_QB_Fahrtr_HR"
+  start = 59
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_10.B10_Fahrtr_VL"
+  start = 60
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_10.B10_Fahrtr_VR"
+  start = 61
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_10.B10_Fahrtr_HL"
+  start = 62
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_10.B10_Fahrtr_HR"
+  start = 63
+  width = 1
+
+[[message]]
+id = 0x3BA
+name = "SWA_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "SWA_1.SWA_Textbits"
+  start = 12
+  width = 4
+
+  [[message.signal]]
+  name = "SWA_1.SWA_Gong"
+  start = 16
+  width = 2
+
+  [[message.signal]]
+  name = "SWA_1.SWA_Sta_passiv"
+  start = 19
+  width = 1
+
+  [[message.signal]]
+  name = "SWA_1.SWA_Sta_aktiv"
+  start = 20
+  width = 1
+
+  [[message.signal]]
+  name = "SWA_1.SWA_Infostufe_SWA_li"
+  start = 26
+  width = 1
+
+  [[message.signal]]
+  name = "SWA_1.SWA_Warnung_SWA_li"
+  start = 27
+  width = 1
+
+  [[message.signal]]
+  name = "SWA_1.SWA_Infostufe_SWA_re"
+  start = 42
+  width = 1
+
+  [[message.signal]]
+  name = "SWA_1.SWA_Warnung_SWA_re"
+  start = 43
+  width = 1
+
+  [[message.signal]]
+  name = "SWA_1.SWA_KD_Fehler"
+  start = 59
+  width = 1
+
+[[message]]
+id = 0x3D0
+name = "Lenkhilfe_1"
+bus = "opendbc pt"
+length = 2
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Lenkhilfe_1.LH1_Lastinfo"
+  start = 0
+  width = 7
+  unit = "A"
+
+  [[message.signal]]
+  name = "Lenkhilfe_1.LH1_Fehler_LI"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_1.LH1_Sicherheitslamp"
+  start = 8
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_1.LH1_Fehlerlampe"
+  start = 9
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_1.LH1_Textbits"
+  start = 10
+  width = 3
+
+  [[message.signal]]
+  name = "Lenkhilfe_1.LH1_Akustiksign"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_1.LH1_SleepInd"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_1.LH1_Fehlereintr"
+  start = 15
+  width = 1
+
+[[message]]
+id = 0x3D2
+name = "Lenkhilfe_2"
+bus = "opendbc pt"
+length = 7
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Lenkhilfe_2.CHECKSUM"
+  start = 0
+  width = 8
+
+  [[message.signal]]
+  name = "Lenkhilfe_2.COUNTER"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "Lenkhilfe_2.LH2_Geradeaus"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_2.LH2_Sta_Charisma"
+  start = 13
+  width = 3
+
+  [[message.signal]]
+  name = "Lenkhilfe_2.LH2_Sta_HCA"
+  start = 16
+  width = 4
+  values = { 0 = "disabled", 1 = "initializing", 2 = "fault", 3 = "ready", 4 = "rejected", 5 = "active", 7 = "active" }
+
+  [[message.signal]]
+  name = "Lenkhilfe_2.LH2_Ausg_LW1"
+  start = 20
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_2.LH2_Ausg_LW1_gue"
+  start = 21
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_2.LH2_StatEPS_PLA"
+  start = 24
+  width = 4
+
+  [[message.signal]]
+  name = "Lenkhilfe_2.LH2_aktLenkeingriff"
+  start = 32
+  width = 8
+
+  [[message.signal]]
+  name = "Lenkhilfe_2.LH2_PLA_Err"
+  start = 48
+  width = 4
+
+  [[message.signal]]
+  name = "Lenkhilfe_2.LH2_PLA_Abbr"
+  start = 52
+  width = 4
+
+[[message]]
+id = 0x3D4
+name = "PLA_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "PLA_1.CHECKSUM"
+  start = 0
+  width = 8
+
+  [[message.signal]]
+  name = "PLA_1.COUNTER"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "PLA_1.PL1_Status_EPS"
+  start = 12
+  width = 4
+
+  [[message.signal]]
+  name = "PLA_1.PL1_ArcAngleReq"
+  start = 16
+  width = 15
+  scale = 0.04375
+  unit = "Unit_DegreeOfArc"
+
+  [[message.signal]]
+  name = "PLA_1.PL1_AngleReqSign"
+  start = 31
+  width = 1
+
+  [[message.signal]]
+  name = "PLA_1.PL1_Stat_PLA_ESP"
+  start = 32
+  width = 4
+
+  [[message.signal]]
+  name = "PLA_1.PL1_Bremsmoment"
+  start = 40
+  width = 13
+  scale = 4.0
+  unit = "Unit_NewtoMeter"
+
+  [[message.signal]]
+  name = "PLA_1.PL1_void"
+  start = 53
+  width = 11
+
+[[message]]
+id = 0x420
+name = "Kombi_2"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Kombi_2.Frei_Kombi_2_2"
+  start = 56
+  width = 8
+
+  [[message.signal]]
+  name = "Kombi_2.Fehlerstatus_Kl__58_s"
+  start = 55
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_2.Klemme_58s__Kombi_2_"
+  start = 48
+  width = 7
+  unit = "%"
+
+  [[message.signal]]
+  name = "Kombi_2.Fehlerstatus_Kl__58_d"
+  start = 47
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_2.Klemme_58d__Kombi_2_"
+  start = 40
+  width = 7
+  unit = "%"
+
+  [[message.signal]]
+  name = "Kombi_2.Kuehlmitteltemp__4_1__Kombi_2_"
+  description = "kombi coolant temperature"
+  start = 32
+  width = 8
+  scale = 0.75
+  offset = -48.0
+  unit = "C"
+
+  [[message.signal]]
+  name = "Kombi_2.Oeltemperatur_4_1"
+  description = "kombi oil temperature"
+  start = 24
+  width = 8
+  offset = -60.0
+  unit = "C"
+
+  [[message.signal]]
+  name = "Kombi_2.Aussentemp__ungefiltert_4_1__Ko"
+  start = 16
+  width = 8
+  scale = 0.5
+  offset = -50.0
+  unit = "C"
+
+  [[message.signal]]
+  name = "Kombi_2.Aussentemperatur_gefiltert"
+  description = "outside temp, filtered"
+  start = 8
+  width = 8
+  scale = 0.5
+  offset = -50.0
+  unit = "C"
+
+  [[message.signal]]
+  name = "Kombi_2.Fehlerspeichereintrag__Kombi_"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_2.Frei_Kombi_2_1"
+  start = 4
+  width = 3
+
+  [[message.signal]]
+  name = "Kombi_2.Anhaenger_erkannt"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_2.Fehlerst__Kuehlmitteltemp__4_1"
+  description = "water temp error"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_2.Fehlerstatus_Oeltemperatur_4_1"
+  description = "oil temp error"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_2.Fehlerstatus_Aussentemp__4_1"
+  description = "ambient temp error"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x440
+name = "Getriebe_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_Schaltung"
+  description = "Gear shift active: 0=no shift, 1=shift in progress"
+  start = 0
+  width = 1
+  values = { 0 = "no_circuit", 1 = "circuit_is_running" }
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_Sta_Schutz"
+  description = "Transmission/converter protection request (power reduction or ignition angle)"
+  start = 1
+  width = 1
+  values = { 0 = "no_protection", 1 = "protection_requested" }
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_Klimakompr"
+  description = "AC compressor off request"
+  start = 2
+  width = 1
+  values = { 0 = "no_Anforderung", 1 = "Kompressor_aus" }
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_WK"
+  description = "Torque converter clutch status"
+  start = 3
+  width = 2
+  values = { 0 = "WK_open", 1 = "WK_regulated", 2 = "WK_closed", 3 = "Failure" }
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_StSt_Info"
+  description = "Start/stop coordinator info"
+  start = 5
+  width = 2
+  values = { 0 = "Engine_running_not_necessary_stop_release", 1 = "Motor_start_not_mandatory_necessary_stop_prohibition", 2 = "Motor_start_absolute_necessary_start_request", 3 = "System_error" }
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_EGS_Anf"
+  description = "EGS request - byte 4 becomes valid when set"
+  start = 7
+  width = 1
+  values = { 0 = "no_requirement", 1 = "EGS_requirement" }
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_Zielgang"
+  description = "Target gear when shifting or current gear"
+  start = 8
+  width = 4
+  values = { 0 = "P (Park) | Disengaged", 1 = "Gear 1 | Engaged", 2 = "Gear 2 | Engaged", 3 = "Gear 3 | Engaged", 4 = "Gear 4 | Engaged", 5 = "Gear 5 | Engaged", 6 = "1m Gear", 7 = "Gang_R", 8 = "Gear 6 | Engaged", 9 = "Gear 7 | Engaged", 10 = "Gear 8 | Engaged", 14 = "Speed Not Defined", 15 = "Failure" }
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_Wahl_Pos"
+  description = "Selector lever position / driving program"
+  start = 12
+  width = 4
+  values = { 5 = "D", 6 = "N", 7 = "R", 8 = "P", 9 = "U", 10 = "T", 11 = "T", 12 = "S", 14 = "T" }
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_Mrad_Mkurb"
+  description = "Wheel torque to crankshaft torque ratio (Mrad/Mcrank)"
+  start = 16
+  width = 8
+  scale = 0.1
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_Soll_Mo"
+  description = "Internal target engine torque request (0-99.06%)"
+  start = 24
+  width = 8
+  scale = 0.39
+  unit = "%"
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_Fahrwistd"
+  description = "Driving resistance index (normalized % slope)"
+  start = 32
+  width = 8
+  scale = 0.249
+  offset = -31.623
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_Notlauf"
+  description = "Emergency mode status"
+  start = 40
+  width = 4
+  values = { 0 = "No Emergency", 1 = "No Switching", 2 = "Switch to Neutral", 3 = "50% Shifting Capacity", 4 = "Driving Without UK", 5 = "No Emeregency", 6 = "No Emergency", 7 = "No Emergency, Target Shifting Reached", 15 = "Failure" }
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_Kuehlung"
+  description = "Cooling request level"
+  start = 44
+  width = 2
+  values = { 0 = "No Additional Cooling Requested", 1 = "20% Additional Fan Cooling Requested", 2 = "40% Additional Fan Cooling Requested", 3 = "Maximum Additional Fan Cooling Requested" }
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_Sta_OBD"
+  description = "OBD status - MIL lamp control"
+  start = 47
+  width = 1
+  values = { 0 = "MIL Off", 1 = "MIL On" }
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_LaunchControl"
+  description = "Launch control active"
+  start = 48
+  width = 1
+  values = { 0 = "Launch Control Not Active", 1 = "Launch Control Program Active" }
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_Infobit"
+  description = "Transmission type: 0=stepped automatic, 1=CVT"
+  start = 49
+  width = 1
+  values = { 0 = "Standard Automatic", 1 = "CVT" }
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_SleepInd"
+  description = "Sleep readiness after terminal 15 off"
+  start = 50
+  width = 1
+  values = { 0 = "CAN is Required", 1 = "Sleep Ready" }
+
+  [[message.signal]]
+  name = "Getriebe_1.COUNTER"
+  start = 51
+  width = 4
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_Fehlereintr"
+  description = "Fault memory entry present"
+  start = 55
+  width = 1
+  values = { 0 = "No Failure Memory Entry", 1 = "Failure Memory Entry" }
+
+  [[message.signal]]
+  name = "Getriebe_1.GE1_WaVerl_Mo"
+  description = "Transmission torque loss / clutch torque (0-99.06%)"
+  start = 56
+  width = 8
+  scale = 0.39
+  unit = "%"
+
+[[message]]
+id = 0x448
+name = "Waehlhebel_1"
+bus = "opendbc pt"
+length = 4
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Waehlhebel_1.Frei_Waehlhebel_1_1"
+  start = 29
+  width = 3
+
+  [[message.signal]]
+  name = "Waehlhebel_1.Test_aktiv_Flag"
+  start = 28
+  width = 1
+
+  [[message.signal]]
+  name = "Waehlhebel_1.Zaehler_Waehlhebel_1"
+  description = "Counter Waehlhebel_1"
+  start = 24
+  width = 4
+
+  [[message.signal]]
+  name = "Waehlhebel_1.Waehlhebel_Testergebnis"
+  start = 16
+  width = 8
+
+  [[message.signal]]
+  name = "Waehlhebel_1.Fehler_Waehlhebel"
+  start = 8
+  width = 8
+
+  [[message.signal]]
+  name = "Waehlhebel_1.Waehlhebelposition"
+  start = 4
+  width = 4
+
+  [[message.signal]]
+  name = "Waehlhebel_1.Waehlhebel_Initialisierung"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Waehlhebel_1.Shiftlock_Position"
+  start = 0
+  width = 3
+
+[[message]]
+id = 0x470
+name = "BSG_Kombi"
+bus = "opendbc pt"
+length = 5
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "BSG_Kombi.Frei_BSG_Kombi_1_3"
+  start = 36
+  width = 4
+
+  [[message.signal]]
+  name = "BSG_Kombi.Ruecksitzlehne_HR_verr__4_1"
+  start = 35
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Ruecksitzlehne_HL_verr__4_1"
+  start = 34
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Fehlerlampe_Lenkhilfe_veraltet"
+  start = 33
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Fehlerlampe_Lenkhilfe__BSG_Komb"
+  start = 32
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Fehlerstatus_Kl__58s"
+  start = 31
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Klemme_58s__BSG_Kombi_"
+  start = 24
+  width = 7
+  unit = "%"
+
+  [[message.signal]]
+  name = "BSG_Kombi.Fehlerstatus_Kl__58d"
+  start = 23
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Klemme_58d__BSG_Kombi_"
+  start = 16
+  width = 7
+  unit = "%"
+
+  [[message.signal]]
+  name = "BSG_Kombi.Unterspannung"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Frei_BSG_Kombi_1_2"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Heckdeckel_geoeffnet"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Motorhaube_geoeffnet"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Tuer_hinten_rechts_geoeffnet"
+  start = 11
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Tuer_hinten_links_geoeffnet"
+  start = 10
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Beifahrertuer_geoeffnet"
+  start = 9
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Fahrertuer_geoeffnet"
+  start = 8
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Lade_Kontrollampe"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Frei_BSG_Kombi_1_1"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Rueckfahrlicht"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.DWA_Akku"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Warnblink_Mode"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Anhaenger_Kontrollampe"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Blinker_rechts_Kontrollampe"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Kombi.Blinker_links_Kontrollampe"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x480
+name = "Motor_5"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Motor_5.MO5_Mp_Code"
+  description = "Multiplex selector - switches every 4 transmissions (multiplexor: selects the skipped multiplexed signals)"
+  start = 6
+  width = 2
+  values = { 0 = "Max_Moment", 1 = "Drehzahl", 2 = "Motor_Typ", 3 = "Abgastyp_od_norm_Verbrauch" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_Vorgluehen"
+  description = "Diesel pre-glow lamp"
+  start = 9
+  width = 1
+  values = { 0 = "Lamp_off", 1 = "Lamp_on" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_E_Gas"
+  description = "E-Gas system lamp (petrol only)"
+  start = 10
+  width = 1
+  values = { 0 = "Lamp_off", 1 = "Lamp_on" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_OBD_2"
+  description = "OBD/MIL lamp control"
+  start = 11
+  width = 1
+  values = { 0 = "Lamp_off", 1 = "Lamp_on" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_Heissl"
+  description = "Coolant overheat warning lamp"
+  start = 12
+  width = 1
+  values = { 0 = "Lamp_off", 1 = "Lamp_on" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_KlimaKompr"
+  description = "AC compressor off request"
+  start = 13
+  width = 1
+  values = { 0 = "no_Anforderung", 1 = "Klimakompr_aus" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_Feld_kuehl"
+  description = "Map cooling installed and OK"
+  start = 14
+  width = 1
+  values = { 0 = "no", 1 = "yes" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_KliKo_Red"
+  description = "AC compressor power reduction"
+  start = 15
+  width = 1
+  values = { 0 = "no", 1 = "yes" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_Verbrauch"
+  description = "Fuel consumption counter (15-bit, µl)"
+  start = 16
+  width = 15
+  unit = "µl"
+
+  [[message.signal]]
+  name = "Motor_5.MO5_UeberlVerb"
+  description = "Consumption counter overflow"
+  start = 31
+  width = 1
+  values = { 0 = "no_Ueberlauf", 1 = "mindestens_einmal_uebergelaufen" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_Luefter"
+  description = "Cooling fan PWM control (0-101.6%)"
+  start = 32
+  width = 8
+  scale = 0.4
+  unit = "%"
+
+  [[message.signal]]
+  name = "Motor_5.MO5_HLeuchte"
+  description = "Overheat pre-warning"
+  start = 40
+  width = 1
+  values = { 0 = "no_Warnung", 1 = "Vorwarnung" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_PartikelLamp"
+  description = "Particle filter lamp"
+  start = 41
+  width = 1
+  values = { 0 = "Lamp_off", 1 = "Lamp_on" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_Sta_BKU"
+  description = "Brake vacuum pump status (Porsche only)"
+  start = 42
+  width = 1
+  values = { 0 = "iO_oder_not_verbaut", 1 = "n_iO" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_TypStartSteu"
+  description = "Starter control type: 0=BSG/BCM, 1=MSG"
+  start = 43
+  width = 1
+  values = { 0 = "Startersteuerung_BSG_BCM_KessyD1_ZAS", 1 = "Startersteuerung_durch_MSG" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_TDE_Lampe"
+  description = "Fuel cap warning lamp (petrol only)"
+  start = 44
+  width = 1
+  values = { 0 = "Lamp_off", 1 = "Lamp_on" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_TDE_Text"
+  description = "Fuel cap text display (petrol only)"
+  start = 45
+  width = 1
+  values = { 0 = "no_Text", 1 = "Textanzeige_nach_ISO" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_DZM_Daempf"
+  description = "RPM gauge damping control"
+  start = 46
+  width = 1
+  values = { 0 = "normale_Daempfung", 1 = "dynamische_Daempfung" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_Interlock"
+  description = "Interlock switch for manual transmission start"
+  start = 47
+  width = 1
+  values = { 0 = "Interlock_not_betaetigt", 1 = "Interlock_betaetigt" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_Start"
+  description = "Automatic start permission"
+  start = 48
+  width = 1
+  values = { 0 = "Start_not_zulaessig", 1 = "Startfreigabe" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_Anlasser"
+  description = "Starter control permission"
+  start = 49
+  width = 1
+  values = { 0 = "Anlasser_darf_angesteuert_werden", 1 = "Anlasser_ausspuren_Ansteuerung_not_moeglich" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_GRA_Hauptsch"
+  description = "GRA main switch / readiness"
+  start = 50
+  width = 1
+  values = { 0 = "Off", 1 = "On" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_Momente"
+  description = "MDI torque values doubled"
+  start = 51
+  width = 1
+  values = { 0 = "Einfach", 1 = "Doppelt" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_Motortext1"
+  description = "Text: Engine workshop"
+  start = 52
+  width = 1
+  values = { 0 = "no_Text", 1 = "Text_1" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_Motortext2"
+  description = "Text: Exhaust workshop (deprecated)"
+  start = 53
+  width = 1
+  values = { 0 = "no_Text", 1 = "Text_2" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_Motortext3"
+  description = "Text: Fuel system fault"
+  start = 54
+  width = 1
+  values = { 0 = "no_Text", 1 = "Text_3" }
+
+  [[message.signal]]
+  name = "Motor_5.MO5_Motortext4"
+  description = "Text: Particle filter needs regeneration"
+  start = 55
+  width = 1
+  values = { 0 = "no_Text", 1 = "Text_4" }
+
+  [[message.signal]]
+  name = "Motor_5.CHECKSUM"
+  description = "Checksum with final value 0x0"
+  start = 56
+  width = 8
+
+[[message]]
+id = 0x488
+name = "Motor_6"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Motor_6.Zaehler_Motor_6"
+  description = "Counter Motor_6"
+  start = 60
+  width = 4
+
+  [[message.signal]]
+  name = "Motor_6.Frei_Motor_6_4"
+  start = 58
+  width = 2
+
+  [[message.signal]]
+  name = "Motor_6.ltemperaturschutz"
+  start = 57
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_6.GRA_Bremseingriff_Freigabe"
+  start = 56
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_6.Frei_Motor_6_3"
+  start = 48
+  width = 8
+
+  [[message.signal]]
+  name = "Motor_6.Ruckmeldung_Momenten"
+  description = "Feedback torque-integral gear intervention"
+  start = 40
+  width = 8
+  scale = 0.39
+
+  [[message.signal]]
+  name = "Motor_6.GRA_Sollbeschleunigung"
+  description = "GRA target acceleration"
+  start = 32
+  width = 8
+  scale = 0.024
+  offset = -3.984
+  unit = "m/s2"
+
+  [[message.signal]]
+  name = "Motor_6.Hoeheninfo__Motor_6_"
+  description = "Altitude Correction"
+  start = 24
+  width = 8
+  scale = 0.00787
+
+  [[message.signal]]
+  name = "Motor_6.Istmoment_f_r_Getriebe"
+  description = "Actual torque for gear"
+  start = 16
+  width = 8
+  scale = 0.39
+  unit = "MDI"
+
+  [[message.signal]]
+  name = "Motor_6.Sollmoment_f_r_Getriebe"
+  description = "Target torque for gearbox"
+  start = 8
+  width = 8
+  scale = 0.39
+  unit = "MDI"
+
+  [[message.signal]]
+  name = "Motor_6.Checksumme_Motor_6"
+  description = "Checksum Motor_6"
+  start = 0
+  width = 8
+
+[[message]]
+id = 0x497
+name = "Parkhilfe_01"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Abschaltursache"
+  start = 13
+  width = 3
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Opt_Anzeige_V_ein"
+  start = 16
+  width = 1
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Opt_Anzeige_H_ein"
+  start = 17
+  width = 1
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Opt_Anz_V_Hindernis"
+  start = 18
+  width = 1
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Opt_Anz_H_Hindernis"
+  start = 19
+  width = 1
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Tongeber_V_aktiv"
+  start = 20
+  width = 1
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Tongeber_H_aktiv"
+  start = 21
+  width = 1
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Tongeber_mute"
+  start = 22
+  width = 1
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Anf_Audioabsenkung"
+  start = 23
+  width = 1
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Frequenz_hinten"
+  start = 32
+  width = 4
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Lautstaerke_hinten"
+  start = 36
+  width = 4
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Frequenz_vorn"
+  start = 40
+  width = 4
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Lautstaerke_vorn"
+  start = 44
+  width = 4
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Trigger_Bildaufschaltung"
+  start = 48
+  width = 1
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_StartStopp_Info"
+  start = 49
+  width = 2
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Aufbauten_erk"
+  start = 51
+  width = 1
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_BerErk_vorn"
+  start = 52
+  width = 2
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_BerErk_hinten"
+  start = 54
+  width = 2
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_defekt"
+  start = 56
+  width = 1
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_gestoert"
+  start = 57
+  width = 1
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Systemzustand"
+  start = 58
+  width = 3
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_Display_Kundenwunsch"
+  start = 61
+  width = 2
+
+  [[message.signal]]
+  name = "Parkhilfe_01.PH_KD_Fehler"
+  start = 63
+  width = 1
+
+[[message]]
+id = 0x4A0
+name = "Bremse_3"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Bremse_3.Radgeschw__HR_4_1"
+  start = 49
+  width = 15
+  scale = 0.01
+  unit = "km/h"
+
+  [[message.signal]]
+  name = "Bremse_3.Frei_Bremse_3_4"
+  start = 48
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_3.Radgeschw__HL_4_1"
+  start = 33
+  width = 15
+  scale = 0.01
+  unit = "km/h"
+
+  [[message.signal]]
+  name = "Bremse_3.Frei_Bremse_3_3"
+  start = 32
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_3.Radgeschw__VR_4_1"
+  start = 17
+  width = 15
+  scale = 0.01
+  unit = "km/h"
+
+  [[message.signal]]
+  name = "Bremse_3.Frei_Bremse_3_2"
+  start = 16
+  width = 1
+  scale = 0.01
+  unit = "km/h"
+
+  [[message.signal]]
+  name = "Bremse_3.Radgeschw__VL_4_1"
+  start = 1
+  width = 15
+  scale = 0.01
+  unit = "km/h"
+
+  [[message.signal]]
+  name = "Bremse_3.Frei_Bremse_3_1"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x4A8
+name = "Bremse_5"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Bremse_5.CHECKSUM"
+  start = 56
+  width = 8
+
+  [[message.signal]]
+  name = "Bremse_5.COUNTER"
+  start = 52
+  width = 4
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_ECD_Lampe"
+  start = 51
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_ZT_Rueckk_Umsetz"
+  start = 48
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_Anhi_Sta"
+  start = 40
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.ESP_Rollenmodus_Deactiveieren"
+  start = 34
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_Sign_Druck"
+  start = 31
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_Sta_Druck"
+  start = 30
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_Druckvalid"
+  start = 29
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_Stillstand"
+  start = 28
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_Bremsdruck"
+  start = 16
+  width = 12
+  scale = 0.1
+  unit = "bar"
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_Vorzeichen"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_Sta_Gierrate"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_Giergeschw"
+  start = 0
+  width = 14
+  scale = 0.01
+  unit = "Grad/sec"
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_ANB_CM_Rueckk_Umsetz"
+  start = 49
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_HDC_bereit"
+  start = 50
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.ESP_Stat_FallBack_eBKV"
+  start = 35
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.ESP_Anforderung_EPB"
+  start = 36
+  width = 2
+
+  [[message.signal]]
+  name = "Bremse_5.ESP_Autohold_active"
+  start = 38
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.ESP_Autohold_Standby"
+  start = 39
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_Anhi_akt"
+  start = 41
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_v_Ueberw"
+  start = 42
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_Bremslicht"
+  start = 43
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_Notbremsung"
+  start = 44
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_Fahrer_tritt_ZBR_Schw"
+  start = 45
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_AWV2_Bremsruck"
+  start = 46
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_5.BR5_AWV2_Fehler"
+  start = 47
+  width = 1
+
+[[message]]
+id = 0x500
+name = "MSG_2"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "MSG_2.RAM_Adresse_4"
+  start = 48
+  width = 16
+
+  [[message.signal]]
+  name = "MSG_2.RAM_Adresse_3"
+  start = 32
+  width = 16
+
+  [[message.signal]]
+  name = "MSG_2.RAM_Adresse_2"
+  start = 16
+  width = 16
+
+  [[message.signal]]
+  name = "MSG_2.Ram_Adresse_1"
+  start = 0
+  width = 16
+
+[[message]]
+id = 0x512
+name = "PSG_2"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "PSG_2.RAM_Inhalt_4"
+  start = 48
+  width = 16
+
+  [[message.signal]]
+  name = "PSG_2.RAM_Inhalt_3"
+  start = 32
+  width = 16
+
+  [[message.signal]]
+  name = "PSG_2.RAM_Inhalt_2"
+  start = 16
+  width = 16
+
+  [[message.signal]]
+  name = "PSG_2.RAM_Inhalt_1"
+  start = 0
+  width = 16
+
+[[message]]
+id = 0x514
+name = "NOX_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "NOX_1.OBD_fuer_NOX"
+  start = 56
+  width = 8
+
+  [[message.signal]]
+  name = "NOX_1.Frei_NOX1_4"
+  start = 53
+  width = 3
+
+  [[message.signal]]
+  name = "NOX_1.IP2"
+  start = 52
+  width = 1
+
+  [[message.signal]]
+  name = "NOX_1.IP1"
+  start = 51
+  width = 1
+
+  [[message.signal]]
+  name = "NOX_1.IP0"
+  start = 50
+  width = 1
+
+  [[message.signal]]
+  name = "NOX_1.Sondenheizung_NOX"
+  start = 49
+  width = 1
+
+  [[message.signal]]
+  name = "NOX_1.Offsetkorrektur_NOX"
+  start = 48
+  width = 1
+
+  [[message.signal]]
+  name = "NOX_1.Frei_NOX1_3"
+  start = 43
+  width = 5
+
+  [[message.signal]]
+  name = "NOX_1.Sauerstoff_binaer"
+  start = 32
+  width = 11
+  offset = -200.0
+  unit = "mV"
+
+  [[message.signal]]
+  name = "NOX_1.Frei_NOX1_2"
+  start = 27
+  width = 5
+
+  [[message.signal]]
+  name = "NOX_1.Sauerstoff_linear"
+  start = 16
+  width = 11
+  unit = "1000/Lambd"
+
+  [[message.signal]]
+  name = "NOX_1.Frei_NOX1_1"
+  start = 11
+  width = 5
+
+  [[message.signal]]
+  name = "NOX_1.NOX_Signal"
+  start = 0
+  width = 11
+  unit = "ppm"
+
+[[message]]
+id = 0x520
+name = "Kombi_3"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Kombi_3.Frei_Kombi_3_2"
+  start = 60
+  width = 4
+
+  [[message.signal]]
+  name = "Kombi_3.Kilometerstand"
+  start = 40
+  width = 20
+  unit = "km"
+
+  [[message.signal]]
+  name = "Kombi_3.Fehlerstatus_Standzeit"
+  start = 39
+  width = 1
+
+  [[message.signal]]
+  name = "Kombi_3.Standzeit"
+  start = 24
+  width = 15
+  scale = 4.0
+  unit = "sec"
+
+  [[message.signal]]
+  name = "Kombi_3.Frei_Kombi_3_1"
+  start = 20
+  width = 4
+
+  [[message.signal]]
+  name = "Kombi_3.Schluesselinfo"
+  start = 16
+  width = 4
+
+  [[message.signal]]
+  name = "Kombi_3.Kombi_Multiplex_Code"
+  description = "(multiplexor: selects the skipped multiplexed signals)"
+  start = 14
+  width = 2
+
+[[message]]
+id = 0x52C
+name = "ADR_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "ADR_1.Checksumme_ADR_1"
+  start = 56
+  width = 8
+
+  [[message.signal]]
+  name = "ADR_1.Frei_ADR_1_5"
+  start = 52
+  width = 4
+
+  [[message.signal]]
+  name = "ADR_1.Zeitluecke_gemessen"
+  start = 48
+  width = 4
+
+  [[message.signal]]
+  name = "ADR_1.Fehlerspeichereintrag_ADR"
+  start = 47
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_1.Reserviert_ADR_1_1"
+  start = 40
+  width = 7
+
+  [[message.signal]]
+  name = "ADR_1.Anzeige_Sensor_blind"
+  start = 39
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_1.Ansteuerung_optischer_Fahrerhin"
+  start = 38
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_1.Ansteuerung_Gong_2"
+  start = 37
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_1.Ansteuerung_Gong_1"
+  start = 36
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_1.Schaltaufforderung"
+  start = 34
+  width = 2
+
+  [[message.signal]]
+  name = "ADR_1.Anzeige_Prioritaet"
+  start = 33
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_1.Anzeige_Zeitluecke"
+  start = 32
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_1.Wunschgeschwindigkeit"
+  start = 24
+  width = 8
+  unit = "km/h"
+
+  [[message.signal]]
+  name = "ADR_1.Objekt_erfasst"
+  start = 22
+  width = 2
+
+  [[message.signal]]
+  name = "ADR_1.Gesetzte_Zeitluecke__ADR_1_"
+  start = 18
+  width = 4
+
+  [[message.signal]]
+  name = "ADR_1.Synchronisation_Bremsbooster"
+  start = 17
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_1.Momentenanforderung_Freigabe"
+  start = 16
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_1.Verhinderung_Schubabschaltung"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_1.Status_ADR_1"
+  start = 13
+  width = 2
+
+  [[message.signal]]
+  name = "ADR_1.Fehler_ADR_1"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "ADR_1.Zaehler_ADR_1"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "ADR_1.Momentenanforderung_ADR"
+  start = 0
+  width = 8
+  scale = 0.39
+  unit = "MDI"
+
+[[message]]
+id = 0x52E
+name = "Diag_Lenkhilfe"
+bus = "opendbc pt"
+length = 3
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Diag_Lenkhilfe.Werkstattcode__Diag_"
+  start = 16
+  width = 8
+
+  [[message.signal]]
+  name = "Diag_Lenkhilfe.Multiplex_Signal__Diag_"
+  start = 13
+  width = 3
+
+  [[message.signal]]
+  name = "Diag_Lenkhilfe.Befehl_Sensorcodierung_Lenkhilf"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "Diag_Lenkhilfe.Befehl_Kennliniencodierung_Lenk"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "Diag_Lenkhilfe.Befehl_Fehlerspeicher_loeschen"
+  start = 0
+  width = 8
+
+[[message]]
+id = 0x530
+name = "Navigation_1"
+bus = "opendbc pt"
+length = 7
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Navigation_1.Kreuzungstyp"
+  start = 54
+  width = 2
+
+  [[message.signal]]
+  name = "Navigation_1.Entfernung_bis_Kreuzung"
+  start = 48
+  width = 6
+  scale = 5.0
+  unit = "m"
+
+  [[message.signal]]
+  name = "Navigation_1.Entfernung_bis_Kurvenanfang"
+  start = 40
+  width = 8
+  unit = "m"
+
+  [[message.signal]]
+  name = "Navigation_1.Voarusliegende_Kurvenrichtung"
+  start = 39
+  width = 1
+
+  [[message.signal]]
+  name = "Navigation_1.Vorausliegender_Kurvenverlauf"
+  start = 32
+  width = 7
+  scale = 50.0
+  unit = "m"
+
+  [[message.signal]]
+  name = "Navigation_1.Fehler_Navigation"
+  start = 31
+  width = 1
+
+  [[message.signal]]
+  name = "Navigation_1.Anzahl_Fahrbahnen__0_ist_unguel"
+  start = 28
+  width = 3
+
+  [[message.signal]]
+  name = "Navigation_1.Strassentyp"
+  start = 24
+  width = 4
+
+  [[message.signal]]
+  name = "Navigation_1.Laenderkennung"
+  start = 16
+  width = 8
+
+  [[message.signal]]
+  name = "Navigation_1.Vorzeichen_Gierrate______"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "Navigation_1.Gierratenfehler"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "Navigation_1.Gierrate"
+  start = 0
+  width = 14
+  scale = 0.01
+  unit = "deg/sek"
+
+[[message]]
+id = 0x534
+name = "Sitz_info"
+bus = "opendbc pt"
+length = 2
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Sitz_info.Positionserkennung_Beifahrersit"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "Sitz_info.Beifahrersitz_im_vorderen_Dritt"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "Sitz_info.Positionserkennung_Fahrersitz_u"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "Sitz_info.Fahrersitz_im_vorderen_Drittel"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "Sitz_info.Zaehler_Sitzinfo"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "Sitz_info.Checksumme_Sitzinfo"
+  start = 0
+  width = 8
+
+[[message]]
+id = 0x538
+name = "Wischer_1"
+bus = "opendbc pt"
+length = 2
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Wischer_1.Blockierung_Heckwischer_erkannt"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "Wischer_1.Frei_Wischer_1_2"
+  start = 12
+  width = 3
+
+  [[message.signal]]
+  name = "Wischer_1.Fehlerspeichereintrag__Wischer_"
+  start = 11
+  width = 1
+
+  [[message.signal]]
+  name = "Wischer_1.Ansteuerung_Scheibenwischer_Hec"
+  start = 10
+  width = 1
+
+  [[message.signal]]
+  name = "Wischer_1.Ansteuerung_Wascher_Heck"
+  start = 9
+  width = 1
+
+  [[message.signal]]
+  name = "Wischer_1.Scheibenwischer_Heck_eingeschal"
+  start = 8
+  width = 1
+
+  [[message.signal]]
+  name = "Wischer_1.Blockierung_Frontwischer_erkann"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "Wischer_1.Frei_Wischer_1_1"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "Wischer_1.Status_Waschduesenheizung"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "Wischer_1.Parklage_Frontwischer"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "Wischer_1.Ansteuerung_Frontwischer_Schnel"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Wischer_1.Ansteuerung_Frontwischer_Normal"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Wischer_1.Ansteuerung_Wascher_Front"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Wischer_1.Frontwischer__eingeschaltet"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x53C
+name = "Fahrwerk_1"
+bus = "opendbc pt"
+length = 1
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Fahrwerk_1.Frei_Fahrwerk_1_2"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "Fahrwerk_1.Frei_Fahrwerk_1_1"
+  start = 6
+  width = 2
+
+  [[message.signal]]
+  name = "Fahrwerk_1.Einstellung_Fahrwerkdaempfung_4"
+  start = 4
+  width = 3
+
+  [[message.signal]]
+  name = "Fahrwerk_1.Ansteuererung_Fahrzeugniveau"
+  start = 0
+  width = 4
+
+[[message]]
+id = 0x540
+name = "Getriebe_2"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Getriebe_2.eingelegte_Fahrstufe"
+  start = 60
+  width = 4
+
+  [[message.signal]]
+  name = "Getriebe_2.Ganganzeige_Kombi___Getriebe_Va"
+  start = 56
+  width = 4
+
+  [[message.signal]]
+  name = "Getriebe_2.Fehlerlampe_f_r_Kupplung_bei_VL"
+  start = 55
+  width = 1
+
+  [[message.signal]]
+  name = "Getriebe_2.Anforderung_Kriechadaption"
+  start = 54
+  width = 1
+
+  [[message.signal]]
+  name = "Getriebe_2.ECO_Anzeige__4_1_"
+  start = 53
+  width = 1
+
+  [[message.signal]]
+  name = "Getriebe_2.Shift_Lock_Lampe"
+  start = 52
+  width = 1
+
+  [[message.signal]]
+  name = "Getriebe_2.Unterdrueckung_von_Warnungen"
+  start = 51
+  width = 1
+
+  [[message.signal]]
+  name = "Getriebe_2.Gong"
+  start = 50
+  width = 1
+
+  [[message.signal]]
+  name = "Getriebe_2.Starter_wird_angesteuert"
+  start = 49
+  width = 1
+
+  [[message.signal]]
+  name = "Getriebe_2.Hochschaltlampe"
+  description = "Upshift Flag"
+  start = 48
+  width = 1
+
+  [[message.signal]]
+  name = "Getriebe_2.Synchronisationszeit"
+  start = 40
+  width = 8
+  scale = 20.0
+  unit = "ms"
+
+  [[message.signal]]
+  name = "Getriebe_2.invertierte_Synchronisations_Wu"
+  start = 32
+  width = 8
+  scale = 25.0
+  unit = "U/min"
+
+  [[message.signal]]
+  name = "Getriebe_2.Synchronisations_Wunschdrehzahl"
+  start = 24
+  width = 8
+  scale = 25.0
+  unit = "U/min"
+
+  [[message.signal]]
+  name = "Getriebe_2.Gradientenbegrenzung"
+  start = 16
+  width = 8
+  scale = 10.0
+  unit = "Nm/s"
+
+  [[message.signal]]
+  name = "Getriebe_2.Leerlaufsolldrehzahl__Getriebe"
+  start = 8
+  width = 8
+  scale = 10.0
+  unit = "U/min"
+
+  [[message.signal]]
+  name = "Getriebe_2.Zahler_Getriebe_2"
+  description = "Counter Getriebe_2"
+  start = 4
+  width = 4
+
+  [[message.signal]]
+  name = "Getriebe_2.Zwischengasflag"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Getriebe_2.Ecomatic__4_1_"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Getriebe_2.Schubabschaltunterstuetzung"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Getriebe_2.LFR_Adaption_Freigabeflag"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x548
+name = "Getriebe_4"
+bus = "opendbc pt"
+length = 3
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Getriebe_4.Testparameter_2"
+  start = 16
+  width = 8
+
+  [[message.signal]]
+  name = "Getriebe_4.Testparameter_1"
+  start = 8
+  width = 8
+
+  [[message.signal]]
+  name = "Getriebe_4.Waehlhebelausleuchtung"
+  start = 4
+  width = 4
+
+  [[message.signal]]
+  name = "Getriebe_4.Frei_Getriebe_4_1"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Getriebe_4.Testfreigabeflag"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Getriebe_4.Handbremserinnerung_s_Lampe"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Getriebe_4.Shiftlock_Getriebe_4"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x550
+name = "Airbag_2"
+bus = "opendbc pt"
+length = 2
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Airbag_2.OOP_Beifahrer"
+  start = 14
+  width = 2
+
+  [[message.signal]]
+  name = "Airbag_2.OOP_Fahrer"
+  start = 12
+  width = 2
+
+  [[message.signal]]
+  name = "Airbag_2.Belegungserkennung_hinten_mitte"
+  start = 11
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_2.Belegungserkennung_hinten_recht"
+  start = 10
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_2.Belegungserkennung_hinten_links"
+  start = 9
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_2.Belegungserkennung_Beifahrersit"
+  start = 8
+  width = 1
+
+  [[message.signal]]
+  name = "Airbag_2.Checksumme_Airbag_2__reserviert"
+  start = 0
+  width = 8
+
+[[message]]
+id = 0x56A
+name = "ACC_GRA_Anzeige"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.CHECKSUM"
+  start = 0
+  width = 8
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_StaACC"
+  start = 8
+  width = 3
+  values = { 0 = "Hauptschalter_aus", 1 = "Reserve", 2 = "ACC_passiv", 3 = "ACC_aktiv", 4 = "ACC_im_Hintergrund", 5 = "frei", 6 = "ACC_rev_aus", 7 = "ACC_irrev_aus" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_ID_StaACC"
+  start = 11
+  width = 5
+  values = { 0 = "keine_Anzeige" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_Fahrerhinw"
+  start = 16
+  width = 1
+  values = { 0 = "Aus", 1 = "Ein" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_AnzDisplay"
+  start = 17
+  width = 1
+  values = { 0 = "Anzeige_nicht_erw", 1 = "Anzeige_erw" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_Zeitluecke"
+  start = 18
+  width = 4
+  values = { 0 = "nicht_definiert", 1 = "Zeitluecke1", 2 = "Zeitluecke2", 3 = "Zeitluecke3", 4 = "Zeitluecke4", 5 = "Zeitluecke5", 6 = "Zeitluecke6", 7 = "Zeitluecke7", 8 = "Zeitluecke8", 9 = "Zeitluecke9", 10 = "Zeitluecke10", 11 = "Zeitluecke11", 12 = "Zeitluecke12", 13 = "Zeitluecke13", 14 = "Zeitluecke14", 15 = "Zeitluecke15" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_V_Wunsch"
+  description = "255=unset"
+  start = 24
+  width = 8
+  unit = "Unit_KiloMeterPerHour"
+  values = { 255 = "kein_Wert_im_Speicher" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_kmh_mph"
+  start = 32
+  width = 1
+  values = { 0 = "km_h", 1 = "mph" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_Akustik1"
+  start = 33
+  width = 1
+  values = { 0 = "kein_Gong", 1 = "Gong" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_Akustik2"
+  start = 34
+  width = 1
+  values = { 0 = "kein_Summer", 1 = "Summer" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_PrioDisp"
+  start = 35
+  width = 2
+  values = { 0 = "hohe_Prio", 1 = "mittlere_Prio", 2 = "niedrige_Prio", 3 = "keine_Anzeige_Anf" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_gemZeitl"
+  start = 40
+  width = 4
+  values = { 0 = "Kein_Objekt_erfasst", 1 = "Zeitluecke1", 2 = "Zeitluecke2", 3 = "Zeitluecke3", 4 = "Zeitluecke4", 5 = "Zeitluecke5", 6 = "Zeitluecke6", 7 = "Zeitluecke7", 8 = "Zeitluecke8", 9 = "Zeitluecke9", 10 = "Zeitluecke10", 11 = "Zeitluecke11", 12 = "Zeitluecke12", 13 = "Zeitluecke13", 14 = "Zeitluecke14", 15 = "Zeitluecke15" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_ACC_Verz"
+  start = 44
+  width = 1
+  values = { 0 = "ACC_verzoegert_nicht", 1 = "ACC_verzoegert" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_StaGRA"
+  start = 48
+  width = 3
+  values = { 0 = "Hauptschalter_aus", 1 = "Reserve", 2 = "GRA_passiv", 3 = "GRA_aktiv", 4 = "GRA_uebertreten", 5 = "frei", 6 = "frei", 7 = "GRA_Fehler" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_ID_StaGRA"
+  start = 51
+  width = 5
+  values = { 0 = "keine_Anzeige" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_Codierung"
+  start = 56
+  width = 1
+  values = { 0 = "ACC", 1 = "GRA" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_Tachokranz"
+  start = 57
+  width = 1
+  values = { 0 = "nicht_beleuchtet", 1 = "beleuchtet" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.ACA_Aend_Zeitluecke"
+  start = 58
+  width = 1
+  values = { 0 = "keine_Anzeige", 1 = "Anzeige_angef" }
+
+  [[message.signal]]
+  name = "ACC_GRA_Anzeige.COUNTER"
+  start = 60
+  width = 4
+
+[[message]]
+id = 0x570
+name = "BSG_Last"
+bus = "opendbc pt"
+length = 4
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "BSG_Last.Klimaanlage_abschalten"
+  start = 31
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Last.Sitzbelueftung_abschalten"
+  start = 30
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Last.Wischwasserheizung_abschalten"
+  start = 29
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Last.Lenkradheizung_abschalten"
+  start = 28
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Last.Heizbare_Sitze_abschalten"
+  start = 27
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Last.Heizbare_Aussenspiegel_abschalt"
+  start = 26
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Last.Heizbare_Frontscheibe_abschalte"
+  start = 25
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Last.Heizbare_Heckscheibe_abschalten"
+  start = 24
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Last.Batteriespannung_Bordnetzbatter"
+  start = 16
+  width = 8
+  scale = 0.05
+  offset = 5.0
+  unit = "V"
+
+  [[message.signal]]
+  name = "BSG_Last.Motorhaubenkontakt"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Last.Leuchtweitenregulierung"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Last.Fehlerspeichereintrag__BSG_Last"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Last.Zustand_der_Starterbatterie"
+  start = 11
+  width = 2
+
+  [[message.signal]]
+  name = "BSG_Last.Zustand_der_Bordnetzbatterie"
+  start = 9
+  width = 2
+
+  [[message.signal]]
+  name = "BSG_Last.LL_Drehzahlanhebung"
+  start = 8
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Last.Klemme_L"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Last.Frei_BSG_Last_1_1"
+  start = 4
+  width = 3
+
+  [[message.signal]]
+  name = "BSG_Last.ZAS_Klemme_50"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Last.ZAS_Klemme_X"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Last.ZAS_Klemme_15"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "BSG_Last.ZAS_Klemme_S"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x572
+name = "ZAS_1"
+bus = "opendbc pt"
+length = 2
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "ZAS_1.Fehlerspeichereintrag__ZAS_"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "ZAS_1.Frei_ZAS_1_3"
+  start = 8
+  width = 7
+
+  [[message.signal]]
+  name = "ZAS_1.Frei_ZAS_1_2"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "ZAS_1.Klemme_15_SV"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "ZAS_1.Frei_ZAS_1_1"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "ZAS_1.Klemme_P__Parklichtstellung_"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "ZAS_1.Klemme_50__Starten_"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "ZAS_1.Klemme_X__Startvorgang_"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "ZAS_1.Klemme_15__Z_ndung_ein_"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "ZAS_1.S_Kontakt__Schl_ssel_steckt_"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x578
+name = "BatMan_1"
+bus = "opendbc pt"
+length = 1
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "BatMan_1.Fehlerspeichereintrag__BatMan_"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "BatMan_1.Leistungsrelais"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "BatMan_1.Messung_Starterleitung"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "BatMan_1.Zustand_Starterleitung"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "BatMan_1.Umschaltrelais_Bordnetzbatterie"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "BatMan_1.Ladung_Starterbatterie"
+  start = 1
+  width = 2
+
+  [[message.signal]]
+  name = "BatMan_1.Startmodus"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x580
+name = "Motor_Flexia"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Motor_Flexia.Verschleissindex"
+  start = 16
+  width = 8
+
+  [[message.signal]]
+  name = "Motor_Flexia.Russindex"
+  start = 8
+  width = 8
+
+  [[message.signal]]
+  name = "Motor_Flexia.Verbrennungsart"
+  description = "Type of combustion"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_Flexia.Frei_Motor_Flexia_1"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_Flexia.Warm_Up_Cycle"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_Flexia.Driving_Cycle"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_Flexia.Zaehler_Motor_Flexia"
+  description = "Counter Motor_Flexia"
+  start = 1
+  width = 3
+
+  [[message.signal]]
+  name = "Motor_Flexia.Multiplex_Schalter_Motor_Flexia"
+  description = "(multiplexor: selects the skipped multiplexed signals)"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x588
+name = "Motor_7"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Motor_7.Oltemperatur"
+  description = "Oil temperature"
+  start = 56
+  width = 8
+
+  [[message.signal]]
+  name = "Motor_7.Frei_Motor_7_3"
+  start = 40
+  width = 16
+
+  [[message.signal]]
+  name = "Motor_7.Ladedruck"
+  description = "Boost Pressure"
+  start = 32
+  width = 8
+  scale = 0.01
+  unit = "bar"
+
+  [[message.signal]]
+  name = "Motor_7.Vorzeichen_Motordrehzahlgradien"
+  start = 31
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_7.Motordrehzahlgradient"
+  description = "Engine speed gradient"
+  start = 24
+  width = 7
+  unit = "U/min"
+
+  [[message.signal]]
+  name = "Motor_7.Hoeheninfo__Motor_7_"
+  description = "Altitude correction factor"
+  start = 16
+  width = 8
+  scale = 0.00787
+
+  [[message.signal]]
+  name = "Motor_7.Klemme_DFM"
+  start = 8
+  width = 8
+  scale = 0.4
+  unit = "%"
+
+  [[message.signal]]
+  name = "Motor_7.PTC___Gluehstifte_ausgeschaltet"
+  start = 5
+  width = 3
+
+  [[message.signal]]
+  name = "Motor_7.Frei_Motor_7_1"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_7.Fehlerspeichereintrag__Motor_7_"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_7.Statusbit_Geschwindikeitsbegren"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_7.Geschwindigkegrenzung_aktivierb"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_7.Leerlauf_Solldrehzahl_auf_Max_W"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x590
+name = "Niveau_1"
+bus = "opendbc pt"
+length = 6
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Niveau_1.Beladungszustand"
+  start = 40
+  width = 8
+  unit = "Zuladung"
+
+  [[message.signal]]
+  name = "Niveau_1.Fehlerspeichereintrag__Niveau_1"
+  start = 39
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Systemstatus__Niveau_1_"
+  start = 38
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Reserve_Fahrzeugart"
+  start = 37
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Fahrzeugart_Niveau"
+  start = 36
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Textbits__Niveau_1_"
+  start = 32
+  width = 4
+
+  [[message.signal]]
+  name = "Niveau_1.Verstellung_HL"
+  start = 31
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Verstellung_HR"
+  start = 30
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Verstellung_VL"
+  start = 29
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Verstellung_VR"
+  start = 28
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Absenkung_Fahrzeug"
+  start = 27
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Anhebung_Fahrzeug"
+  start = 26
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Verstellung_aktiv"
+  start = 25
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Kompressorlauf_in_Kuerze"
+  start = 24
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Frei_Niveau_1_5"
+  start = 23
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Taster_Niveau"
+  start = 22
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Parkniveau"
+  start = 21
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Zwischenniveau"
+  start = 20
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Niveaustati"
+  start = 16
+  width = 4
+
+  [[message.signal]]
+  name = "Niveau_1.MSG_Einschraenkung"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.ESP_Beeinflussung"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Warnlampe_Niveau_1"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Frei_Niveau_1_1"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "Niveau_1.Zaehler_Niveau_1"
+  start = 8
+  width = 4
+  unit = "Zaehler"
+
+  [[message.signal]]
+  name = "Niveau_1.Checksumme_Niveau_1"
+  start = 0
+  width = 8
+
+[[message]]
+id = 0x598
+name = "Daempfer_1"
+bus = "opendbc pt"
+length = 2
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Daempfer_1.Frei_Daempfer_1_4"
+  start = 12
+  width = 4
+
+  [[message.signal]]
+  name = "Daempfer_1.Textbits_Daempfer"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "Daempfer_1.Fehlerspeicherbit__Daempfer_1_"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "Daempfer_1.Systemstatus__Daempfer_1_"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "Daempfer_1.Frei_Daempfer_1_3"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "Daempfer_1.Status_CDC_Taster"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "Daempfer_1.Frei_Daempfer_1_2"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Daempfer_1.Status_Daempferregelung_4_1"
+  start = 0
+  width = 3
+
+[[message]]
+id = 0x5A0
+name = "Bremse_2"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Bremse_2.gemessene_Querbeschleunigung"
+  start = 63
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_2.Frei_Bremse_2_2"
+  start = 62
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_2.Impulszahl"
+  start = 56
+  width = 6
+
+  [[message.signal]]
+  name = "Bremse_2.Fehlerstatus_Wegimpulse_4_1"
+  start = 55
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_2.Frei_Bremse_2_5"
+  start = 54
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_2.Warnlampe_DDS"
+  start = 53
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_2.Fehlerspeichereintrag_Bremse"
+  start = 52
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_2.Wegimpulszaehlerstatus"
+  start = 51
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_2.Wegimpulse_Vorderachse"
+  start = 40
+  width = 11
+
+  [[message.signal]]
+  name = "Bremse_2.Zeitstempel"
+  start = 24
+  width = 16
+  unit = "tics"
+
+  [[message.signal]]
+  name = "Bremse_2.mittlere_Raddrehzahl__Bremse_2"
+  start = 9
+  width = 15
+  scale = 0.002
+  unit = "U/sec"
+
+  [[message.signal]]
+  name = "Bremse_2.Querbeschl__TimerTic"
+  description = "(multiplexor: selects the skipped multiplexed signals)"
+  start = 8
+  width = 1
+
+[[message]]
+id = 0x5B7
+name = "Bremse_11"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Bremse_11.CHECKSUM"
+  start = 0
+  width = 8
+
+  [[message.signal]]
+  name = "Bremse_11.COUNTER"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "Bremse_11.B11_HydHalten"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_11.B11_Br_StSt_Info"
+  start = 14
+  width = 2
+
+  [[message.signal]]
+  name = "Bremse_11.B11_OBD_Nib_VL"
+  start = 16
+  width = 4
+
+  [[message.signal]]
+  name = "Bremse_11.B11_OBD_Nib_VR"
+  start = 20
+  width = 4
+
+  [[message.signal]]
+  name = "Bremse_11.B11_OBD_Nib_HL"
+  start = 24
+  width = 4
+
+  [[message.signal]]
+  name = "Bremse_11.B11_OBD_Nib_HR"
+  start = 28
+  width = 4
+
+  [[message.signal]]
+  name = "Bremse_11.B11_EPB_Steller_akt"
+  start = 32
+  width = 1
+
+  [[message.signal]]
+  name = "Bremse_11.B11_EPB_Steller_gue"
+  start = 33
+  width = 1
+
+[[message]]
+id = 0x5B8
+name = "WFS_1"
+bus = "opendbc pt"
+length = 2
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "WFS_1.WFS_Textbits"
+  start = 8
+  width = 8
+
+  [[message.signal]]
+  name = "WFS_1.Frei_WFS_1_1"
+  start = 1
+  width = 7
+
+  [[message.signal]]
+  name = "WFS_1.WFS_LED"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x5BE
+name = "LDW_Status"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "LDW_Status.LDW_Lernmodus_rechts"
+  start = 0
+  width = 2
+
+  [[message.signal]]
+  name = "LDW_Status.LDW_Lernmodus_links"
+  start = 2
+  width = 2
+
+  [[message.signal]]
+  name = "LDW_Status.LDW_Lernmodus"
+  start = 9
+  width = 3
+
+  [[message.signal]]
+  name = "LDW_Status.LDW_Textbits"
+  start = 12
+  width = 4
+
+  [[message.signal]]
+  name = "LDW_Status.LDW_Gong"
+  start = 16
+  width = 2
+
+  [[message.signal]]
+  name = "LDW_Status.LDW_Kameratyp"
+  start = 18
+  width = 1
+
+  [[message.signal]]
+  name = "LDW_Status.LDW_Lampe_gelb"
+  start = 19
+  width = 1
+
+  [[message.signal]]
+  name = "LDW_Status.LDW_Lampe_gruen"
+  start = 20
+  width = 1
+
+  [[message.signal]]
+  name = "LDW_Status.LDW_SW_Warnung_links"
+  start = 21
+  width = 1
+
+  [[message.signal]]
+  name = "LDW_Status.LDW_SW_Warnung_rechts"
+  start = 22
+  width = 1
+
+  [[message.signal]]
+  name = "LDW_Status.LDW_KD_Fehler"
+  start = 23
+  width = 1
+
+  [[message.signal]]
+  name = "LDW_Status.LDW_DLC"
+  start = 24
+  width = 8
+  scale = 0.01
+  offset = -1.25
+
+  [[message.signal]]
+  name = "LDW_Status.LDW_TLC"
+  start = 32
+  width = 5
+  scale = 0.1
+
+  [[message.signal]]
+  name = "LDW_Status.LDW_Seite_DLCTLC"
+  start = 37
+  width = 1
+
+  [[message.signal]]
+  name = "LDW_Status.LDW_Frueh_Spaet"
+  start = 38
+  width = 2
+
+[[message]]
+id = 0x5C0
+name = "EPB_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "EPB_1.COUNTER"
+  start = 0
+  width = 4
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Fehler_Sta"
+  start = 4
+  width = 2
+  values = { 0 = "volle_Funktion", 1 = "linke_Seite_fehlerhaft", 2 = "rechte_Seite_fehlerhaft", 3 = "beide_Seiten_fehlerhaft" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Sta_EPB"
+  start = 6
+  width = 1
+  values = { 0 = "Bremse_geoeffnet", 1 = "Bremse_geschlossen" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Sta_Schalter"
+  start = 7
+  width = 1
+  values = { 0 = "volle_Funktion", 1 = "Schalter_ausser_Funktion" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Spannkraft"
+  start = 8
+  width = 5
+  unit = "Unit_KiloNewto"
+  values = { 31 = "Fehler" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Schalterinfo"
+  start = 13
+  width = 2
+  values = { 0 = "keine_Fahreranforderung", 1 = "Fahreranforderung_oeffnen", 2 = "Fahreranforderung_schliessen", 3 = "Schalterfehler" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Sta_NWS"
+  start = 15
+  width = 1
+  values = { 0 = "volle_Funktion", 1 = "keine_Funktion" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Neig_winkel"
+  start = 16
+  width = 8
+  offset = -128.0
+  unit = "Unit_PerCentOfForceOfGravi"
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Verzoegerung"
+  start = 24
+  width = 8
+  scale = 0.048
+  offset = -7.968
+  unit = "Unit_MeterPerSeconSquar"
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Fehlereintr"
+  start = 32
+  width = 1
+  values = { 0 = "kein_Fehlerspeichereintrag", 1 = "Fehlerspeichereintrag" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Freigabe_Ver"
+  start = 33
+  width = 1
+  values = { 0 = "Verzoegerungsanf_nicht_freigegeb", 1 = "Verzoegerungsanf_freigegeben" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_AutoHold_zul"
+  start = 34
+  width = 1
+  values = { 0 = "Pers_nicht_zulaessig", 1 = "Pers_zulaessig" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_AutoHold_aktiv"
+  start = 35
+  width = 1
+  values = { 0 = "nein", 1 = "ja" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_SleepInd"
+  start = 36
+  width = 1
+  values = { 0 = "CAN_wird_benoetigt", 1 = "Sleep_bereit" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Status_Kl_15"
+  start = 37
+  width = 1
+  values = { 0 = "Kl_15_aus", 1 = "Kl_15_ein" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Lampe_AutoP"
+  start = 38
+  width = 1
+  values = { 0 = "Lampe_aus", 1 = "Lampe_ein" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Bremslicht"
+  start = 39
+  width = 1
+  values = { 0 = "Aus", 1 = "Ein" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Warnton1"
+  start = 40
+  width = 1
+  values = { 0 = "Aus", 1 = "Ein" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Warnton2"
+  start = 41
+  width = 1
+  values = { 0 = "Aus", 1 = "Ein" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_AnfShLock"
+  start = 42
+  width = 1
+  values = { 0 = "Aus", 1 = "Ein" }
+
+  [[message.signal]]
+  name = "EPB_1.EPB_Autoholdlampe"
+  start = 43
+  width = 1
+  values = { 0 = "Lampe_aus", 1 = "Lampe_ein" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_QualNeigWi"
+  start = 44
+  width = 1
+  values = { 0 = "gueltiger_Wert", 1 = "Ersatz_Init_oder_Fehlerwert" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_KuppModBer"
+  start = 45
+  width = 2
+  values = { 0 = "Kuppsensor_aus_Modbereich", 1 = "Kupplsensor_im_Modbereich", 2 = "Sensorsignal_ungenau", 3 = "Sensor_defekt" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_HydrHalten"
+  start = 47
+  width = 1
+  values = { 0 = "Fzg_nicht_hydr_geh", 1 = "Fzg_hydr_geh" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Fkt_Lampe"
+  start = 48
+  width = 1
+  values = { 0 = "Lampe_aus", 1 = "Lampe_ein" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Warnton"
+  start = 49
+  width = 1
+  values = { 0 = "Warnton_aus", 1 = "Warnton_an" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Fehler_BKL"
+  start = 50
+  width = 1
+  values = { 0 = "BKL_aus", 1 = "BKL_an" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1_Fehler_gelb"
+  start = 51
+  width = 1
+  values = { 0 = "Lampe_aus", 1 = "Lampe_ein" }
+
+  [[message.signal]]
+  name = "EPB_1.EP1__Text"
+  start = 52
+  width = 4
+  values = { 0 = "kein_Text", 1 = "Text_1", 2 = "Text_2", 3 = "Text_3", 4 = "Text_4", 5 = "Text_5", 6 = "reserviert", 7 = "reserviert", 8 = "Text_8" }
+
+  [[message.signal]]
+  name = "EPB_1.CHECKSUM"
+  start = 56
+  width = 8
+
+[[message]]
+id = 0x5D0
+name = "Systeminfo_1"
+bus = "opendbc pt"
+length = 6
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Systeminfo_1.CAN_Stand_4_1_Antrieb_Daten_Hau"
+  start = 44
+  width = 4
+
+  [[message.signal]]
+  name = "Systeminfo_1.CAN_Stand_4_1_Antrieb_Daten_Neb"
+  start = 40
+  width = 4
+
+  [[message.signal]]
+  name = "Systeminfo_1.CAN_Stand_4_1_Komfort_Daten_Hau"
+  start = 36
+  width = 4
+
+  [[message.signal]]
+  name = "Systeminfo_1.CAN_Stand_4_1_Komfort_Daten_Neb"
+  start = 32
+  width = 4
+
+  [[message.signal]]
+  name = "Systeminfo_1.Frei_Systeminfo_1_6"
+  start = 30
+  width = 1
+
+  [[message.signal]]
+  name = "Systeminfo_1.Viertuerer"
+  start = 29
+  width = 1
+
+  [[message.signal]]
+  name = "Systeminfo_1.Rechtslenker"
+  start = 28
+  width = 1
+
+  [[message.signal]]
+  name = "Systeminfo_1.Fahrzeug_Index"
+  start = 24
+  width = 4
+
+  [[message.signal]]
+  name = "Systeminfo_1.Fahrzeug_Generation"
+  start = 20
+  width = 4
+
+  [[message.signal]]
+  name = "Systeminfo_1.Fahrzeug_Derivat"
+  start = 16
+  width = 4
+
+  [[message.signal]]
+  name = "Systeminfo_1.Fahrzeug_Marke_2"
+  start = 12
+  width = 4
+
+  [[message.signal]]
+  name = "Systeminfo_1.Fahrzeug_Klasse"
+  start = 8
+  width = 4
+
+  [[message.signal]]
+  name = "Systeminfo_1.Verbauinformation_gueltig"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "Systeminfo_1.CAN_Infotainment_verbaut"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "Systeminfo_1.CAN_Infotainment_in_Diagnose"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "Systeminfo_1.Sleep_CAN_Infotainment"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "Systeminfo_1.CAN_Komfort_in_Diagnose"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Systeminfo_1.Sleep_CAN_Komfort"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Systeminfo_1.CAN_Antrieb_in_Diagnose"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Systeminfo_1.CAN_Extern_zugeschaltet"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x5D2
+name = "Ident"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Ident.IDT_Mux"
+  description = "(multiplexor: selects the skipped multiplexed signals)"
+  start = 0
+  width = 2
+
+[[message]]
+id = 0x5D8
+name = "Verbauliste_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Verbauliste_1.TV_Tuner"
+  start = 63
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.DSP"
+  start = 62
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.CD_Wechsler"
+  start = 61
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Spracheingabe"
+  start = 60
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Telematik"
+  start = 59
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Navigation"
+  start = 58
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Telefon"
+  start = 57
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Radio"
+  start = 56
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.MMI_vorne"
+  start = 55
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.MMI_hinten"
+  start = 54
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Frei_Verbauliste_1_11"
+  start = 53
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Klimabedienteil_HL"
+  start = 52
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Frei_Verbauliste_1_10"
+  start = 50
+  width = 2
+
+  [[message.signal]]
+  name = "Verbauliste_1.Tankgeber"
+  start = 49
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Assistenzfahrlicht"
+  start = 48
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Memory_hinter_Fahrer"
+  start = 47
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Sitzmemory_hinten"
+  start = 46
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Sitzmemory_Beifahrer"
+  start = 45
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Anh_ngersteuergeraet"
+  start = 44
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Energiemanagement"
+  start = 43
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Wischermodul"
+  start = 42
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.EZS___Kessy__Komfort_"
+  start = 41
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Verdecksteuergeraet"
+  start = 40
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Standheizung"
+  start = 39
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Frei_Verbauliste_1_9"
+  start = 38
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Einparkhilfe"
+  start = 37
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Klimasteuergeraet_Komfort"
+  start = 36
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Gateway"
+  start = 35
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Lenksaeulenmodul"
+  start = 34
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Reifendruck"
+  start = 33
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Kombiinstrument_Komfort"
+  start = 32
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Dachmodul"
+  start = 31
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Memory"
+  start = 30
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.TSG_HR"
+  start = 29
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.TSG_HL"
+  start = 28
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.TSG_BT"
+  start = 27
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.TSG_FT"
+  start = 26
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.ZKE"
+  start = 25
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.BSG_Komfort"
+  start = 24
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Frei_Verbauliste_1_8"
+  start = 19
+  width = 5
+
+  [[message.signal]]
+  name = "Verbauliste_1.Stabi_Entkopplung"
+  start = 18
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Waehlhebel"
+  start = 17
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Batteriemanager"
+  start = 16
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Daempfer_SG"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Niveauregulierung"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.EZS___Kessy__Antrieb_"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Bremsbooster"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Lenkhilfe"
+  start = 11
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Kombi_Antrieb"
+  start = 10
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Einspritzpumpe"
+  start = 9
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Lenkwinkel"
+  start = 8
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Allrad"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.BSG_Antrieb"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.ADR"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Airbag"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Climatronic_Antrieb"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.ABS"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Getriebesteuergeraet"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Verbauliste_1.Motorsteuergeraet"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x5DC
+name = "Soll_Verbauliste_neu"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Motor_SG"
+  start = 0
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Getr_SG"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_ABS"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Kombi"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_LSM"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Airbag"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Lenkhilfe"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_dyn_LWR"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_res_08"
+  start = 8
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Allrad"
+  start = 9
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_ADR"
+  start = 10
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_ADR_getrennt"
+  start = 11
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_EPB"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_res_13"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Daempfer"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Quersperre"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_MotorSlave"
+  start = 16
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_SWA"
+  start = 17
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_HCA"
+  start = 18
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_RKA_Plus"
+  start = 19
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_PLA"
+  start = 20
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_WFS_KBI"
+  start = 21
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Kombi_KBI"
+  start = 22
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Soll_eq_Ist"
+  start = 23
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_BSG_Komf"
+  start = 24
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_ZKE"
+  start = 25
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_TSG_FT"
+  start = 26
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_TSG_BT"
+  start = 27
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_TSG_HL"
+  start = 28
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_TSG_HR"
+  start = 29
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Memory"
+  start = 30
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Dachmodul_K"
+  start = 31
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Zentralelektrik_II"
+  start = 32
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_RDK"
+  start = 33
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Lenksaeule"
+  start = 34
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Gateway"
+  start = 35
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Clima_Komf"
+  start = 36
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Einparkhilfe"
+  start = 37
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_PTC_Heizung"
+  start = 38
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Standheiz"
+  start = 39
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Verdeck"
+  start = 40
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_RSE_I"
+  start = 41
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_res_42"
+  start = 42
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_MDI_I"
+  start = 43
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Anhaenger"
+  start = 44
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Memory_BF"
+  start = 45
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Easy_Entry_VF"
+  start = 46
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Easy_Entry_VB"
+  start = 47
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Heckdeckel"
+  start = 48
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Rearview"
+  start = 49
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Sonderfzg_SG"
+  start = 50
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Tastenmodul"
+  start = 51
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Kompass"
+  start = 52
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_WFS_K"
+  start = 53
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_GSM_Pager"
+  start = 54
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_InfoElektronik"
+  start = 55
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_DSP"
+  start = 56
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_DAB"
+  start = 57
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Telematik"
+  start = 58
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Navigation"
+  start = 59
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_TV_Tuner"
+  start = 60
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Neigungsmodul_I"
+  start = 61
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Radio"
+  start = 62
+  width = 1
+
+  [[message.signal]]
+  name = "Soll_Verbauliste_neu.VL1_Telefon"
+  start = 63
+  width = 1
+
+[[message]]
+id = 0x5DE
+name = "Lenkhilfe_Fehler"
+bus = "opendbc pt"
+length = 7
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Werkstattcode"
+  start = 48
+  width = 8
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Multiplex_Signal"
+  start = 45
+  width = 3
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Sensorcodierung_Lenkhilfe"
+  start = 44
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Kennliniencodierung_Lenkhilfe"
+  start = 40
+  width = 4
+  unit = "Kennlinie"
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Geber_f__Lenkw__Speicher_ausles"
+  start = 39
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Kombiinstr__Speicher_auslesen"
+  start = 38
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Steuerger__Speicher_auslesen"
+  start = 37
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhilfe_Steuergeraet_defekt"
+  start = 36
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Frei_Lenkhilfe_1_3"
+  start = 32
+  width = 4
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Frei_Lenkhilfe_1_4"
+  start = 30
+  width = 2
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Geber_f__Lenkwi__k__CAN_Komm_sp"
+  start = 29
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Geber_f__Lenkwinkel_k__CAN_Komm"
+  start = 28
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Kombiinstr__k__CAN_Kommunik__sp"
+  start = 27
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Kombiinstrument_k__CAN_Kommunik"
+  start = 26
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Steuergeraet_k__CAN_Kommunik__S"
+  start = 25
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Steuergeraet_keine_CAN_Kommunik"
+  start = 24
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhilfe_Spannung_Ks__nach_Mas"
+  start = 23
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhilfe_Spannung_Ks_nach_Mass"
+  start = 22
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhilfe_Spannung_Ks__nach___s"
+  start = 21
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhilfe_Spannung_Ks__nach__"
+  start = 20
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhilfe_Temperaturschutz_sp_"
+  start = 19
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhilfe_Temperaturschutz"
+  start = 18
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhilfe_Betrieb_unpl__Sig__sp"
+  start = 17
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhilfe_Betrieb_unpl__Signal"
+  start = 16
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhilfesensor_k__Kommunik__sp"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhilfesensor_keine_Kommunik_"
+  start = 14
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhilfesensor_defekt_sp_"
+  start = 13
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhilfesensor_defekt"
+  start = 12
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhilfesensor_Unterbrechung_s"
+  start = 11
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhilfesensor_Unterbrechung"
+  start = 10
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhilfesensor_Ks_nach_Masse_s"
+  start = 9
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Lenkhifesensor_Ks_nach_Masse"
+  start = 8
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Spannung_Kl_15_zu_klein_sp_"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Spannung_Kl_15_zu_klein"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Frei_Lenkhilfe_1_5"
+  start = 4
+  width = 2
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Spannung_Kl_30_zu_klein_sp_"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Spannung_Kl_30_zu_klein"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Spannung_Kl_30_zu_gro__sp_"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Lenkhilfe_Fehler.Spannung_Kl_30_zu_gro_"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x5E0
+name = "Klima_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Klima_1.Aussentemp__ungef__Sto_f__4_1"
+  start = 56
+  width = 8
+  scale = 0.5
+  offset = -50.0
+  unit = "C"
+
+  [[message.signal]]
+  name = "Klima_1.Fehlerspeichereintrag__Klima_"
+  start = 55
+  width = 1
+
+  [[message.signal]]
+  name = "Klima_1.Frei_Klima_1_5"
+  start = 50
+  width = 5
+
+  [[message.signal]]
+  name = "Klima_1.AC_Schalter"
+  start = 49
+  width = 1
+
+  [[message.signal]]
+  name = "Klima_1.Temperatureinheit"
+  start = 48
+  width = 1
+
+  [[message.signal]]
+  name = "Klima_1.Kuehlerluefteransteuerung__Klim"
+  start = 40
+  width = 8
+  scale = 0.4
+  unit = "%"
+
+  [[message.signal]]
+  name = "Klima_1.Geblaeselast_4_1"
+  start = 32
+  width = 8
+  scale = 0.4
+  unit = "%"
+
+  [[message.signal]]
+  name = "Klima_1.Kompressorlast"
+  start = 24
+  width = 8
+  scale = 0.25
+  unit = "Nm"
+
+  [[message.signal]]
+  name = "Klima_1.Klimadrucksignal__Klima_1_"
+  start = 16
+  width = 8
+  scale = 0.2
+  unit = "bar"
+
+  [[message.signal]]
+  name = "Klima_1.Aussentemp__ungef__4_1__Klima_1"
+  start = 8
+  width = 8
+  scale = 0.5
+  offset = -50.0
+  unit = "C"
+
+  [[message.signal]]
+  name = "Klima_1.Kaeltemitteldruck_veraltet"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "Klima_1.Kompressormoment_veraltet_4_1"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "Klima_1.Keine_Heizleistg_gewuenscht_4_1"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "Klima_1.Kompressorzustand__4_1_"
+  start = 4
+  width = 1
+
+  [[message.signal]]
+  name = "Klima_1.Heizbare_Frontscheibe"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "Klima_1.Heizbare_Heckscheibe"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "Klima_1.Fahrerwunsch_Zuheizer"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "Klima_1.Drehzahlanhebung"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x60E
+name = "Einheiten_1"
+bus = "opendbc pt"
+length = 2
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Einheiten_1.MFA_v_Einheit_02"
+  start = 0
+  width = 1
+
+[[message]]
+id = 0x700
+name = "MSG_3"
+bus = "opendbc pt"
+length = 3
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "MSG_3.MSG_Konfiguration"
+  start = 16
+  width = 8
+
+  [[message.signal]]
+  name = "MSG_3.Lage_des_OT_Impuls"
+  start = 0
+  width = 16
+  scale = 0.01172
+  offset = -384.0
+  unit = "KW"
+
+[[message]]
+id = 0x704
+name = "Motor_NOX"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Motor_NOX.Frei_Motor_NOX_1_2"
+  start = 24
+  width = 40
+
+  [[message.signal]]
+  name = "Motor_NOX.Frei_Motor_NOX_1_1"
+  start = 19
+  width = 5
+
+  [[message.signal]]
+  name = "Motor_NOX.Heizleistungsanforderung"
+  start = 18
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_NOX.Offsetkorrektur_moeglich"
+  start = 17
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_NOX.Betriebsbereich"
+  start = 16
+  width = 1
+
+  [[message.signal]]
+  name = "Motor_NOX.Abgastemperatur_NOX"
+  start = 8
+  width = 8
+  scale = 5.0
+  offset = -40.0
+  unit = "C"
+
+  [[message.signal]]
+  name = "Motor_NOX.Abgasdruck_NOX"
+  start = 0
+  width = 8
+  scale = 5.0
+  offset = 600.0
+  unit = "mbar"
+
+[[message]]
+id = 0x712
+name = "PSG_3"
+bus = "opendbc pt"
+length = 2
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "PSG_3.Selbsttestergebnis"
+  start = 0
+  width = 16
+
+[[message]]
+id = 0x7C0
+name = "LWS_Kalibrierung"
+bus = "opendbc pt"
+length = 2
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "LWS_Kalibrierung.Frei_LWS_Kalibrierung_1_1"
+  start = 15
+  width = 1
+
+  [[message.signal]]
+  name = "LWS_Kalibrierung.LWS_Identifier"
+  start = 8
+  width = 7
+
+  [[message.signal]]
+  name = "LWS_Kalibrierung.Frei_LWS_Kalibrierung_1_2"
+  start = 4
+  width = 4
+
+  [[message.signal]]
+  name = "LWS_Kalibrierung.Command_Dode_Word"
+  start = 0
+  width = 4
+
+[[message]]
+id = 0x7C2
+name = "Lenkwinkel_Init"
+bus = "opendbc pt"
+length = 4
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Lenkwinkel_Init.Kodierbytes"
+  start = 8
+  width = 24
+
+  [[message.signal]]
+  name = "Lenkwinkel_Init.Identiifier_f_r_LWS_Init"
+  start = 0
+  width = 8
+
+[[message]]
+id = 0x7D0
+name = "Diagnose_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/vw_pq.dbc, MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Diagnose_1.DI1_VerlernZaehl"
+  start = 0
+  width = 8
+
+  [[message.signal]]
+  name = "Diagnose_1.DI1_km_Stand"
+  start = 8
+  width = 20
+  unit = "Unit_KiloMeter"
+
+  [[message.signal]]
+  name = "Diagnose_1.DI1_Jahr"
+  start = 28
+  width = 7
+  offset = 2000.0
+  unit = "Unit_Year"
+
+  [[message.signal]]
+  name = "Diagnose_1.DI1_Monat"
+  start = 35
+  width = 4
+  unit = "Unit_Month"
+
+  [[message.signal]]
+  name = "Diagnose_1.DI1_Tag"
+  start = 39
+  width = 5
+  unit = "Unit_Day"
+
+  [[message.signal]]
+  name = "Diagnose_1.DI1_Stunde"
+  start = 44
+  width = 5
+  unit = "Unit_Hours"
+
+  [[message.signal]]
+  name = "Diagnose_1.DI1_Minute"
+  start = 49
+  width = 6
+  unit = "Unit_Minut"
+
+  [[message.signal]]
+  name = "Diagnose_1.DI1_Sekunde"
+  start = 55
+  width = 6
+  unit = "Unit_Secon"
+
+  [[message.signal]]
+  name = "Diagnose_1.DI1_KM_Stand_alt"
+  start = 62
+  width = 1
+
+  [[message.signal]]
+  name = "Diagnose_1.DI1_Zeit_alt"
+  start = 63
+  width = 1

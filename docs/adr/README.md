@@ -49,7 +49,7 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0026](0026-whole-vehicle-scope.md) | The whole vehicle platform is in scope here: everything through the OBD-II port first, data and tests for what the truck_computer board will reach | Accepted; amended by ADR-0029 (bus format decided before the first capture) |
 | [0027](0027-c-tables-and-telemetry-lines.md) | Generated C tables for firmware, and OBD readings as `O` lines of the truck_computer log | Accepted |
 | [0028](0028-raw-can-link.md) | A raw CAN link next to the ELM327 one | Accepted |
-| [0029](0029-bus-captures-messages-and-start-conditions.md) | Bus captures, bus message definitions and start conditions | Accepted |
+| [0029](0029-bus-captures-messages-and-start-conditions.md) | Bus captures, bus message definitions and start conditions | Accepted; amended by ADR-0037 (DBC import) |
 | [0030](0030-service-intervals.md) | Service intervals: counters named in the vehicle profile, read with `service`, reset the way the row says | Accepted; amended by ADR-0031 (`--value`) |
 | [0031](0031-guards-prevent-accidents.md) | The guards prevent accidents, they do not limit the owner: `send` and the `raw` approval | Accepted; amended by ADR-0032 (adapter commands) and ADR-0036 (driving regeneration while moving) |
 | [0032](0032-owner-adapter-commands.md) | The owner's own ELM327 adapter commands (`send --at`) under the `raw` approval | Accepted |
@@ -57,3 +57,4 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0034](0034-configuration-backup-and-restore.md) | Module configuration backup and restore: `backup`, `backup compare`, `restore` (UDS) through the `write-did` path | Accepted |
 | [0035](0035-service-06-test-results.md) | Service 06 test results: names and unit and scaling ids as data, PASS/FAIL against the limits | Accepted |
 | [0036](0036-dpf-regeneration.md) | DPF regeneration: `[[regen]]` rows in the vehicle profile, the `regen` command, and one exception to the moving rule (a driving row) | Accepted; amends ADR-0011 and ADR-0031 |
+| [0037](0037-bus-definitions-from-opendbc.md) | Bus message definitions imported from opendbc, unverified: `bus import-dbc` | Accepted; amends ADR-0029 |

@@ -98,6 +98,25 @@ For finding out what the normal traffic on a bus means. Recording only receives.
 | Decode a capture | `make bus ARGS="decode /data/captures/FILE.log --defs /data/bus/NAME.toml"` |
 | Check a remote start's conditions | `make bus ARGS="start-check /data/captures/FILE.log --defs /data/bus/NAME.toml"`; exit 0 only if every condition holds |
 | Practise all of it | `make sim ARGS="--can sim bus record"`, then the commands above with `--defs sim-practice` |
+| Decode with opendbc's definitions (ADR-0037, unverified) | `make bus ARGS="decode /data/captures/FILE.log --defs ram-2500-2022-opendbc"` (or `vw-jetta-tdi-2013-opendbc`, `audi-q5-2011-opendbc`); `make bus ARGS="defs ram-2500-2022-opendbc"` lists every message and signal |
+| Import a DBC file | Put it under the data directory, then `make bus ARGS="import-dbc /data/FILE.dbc --source 'WHERE IT IS FROM' --out /data/bus/NAME.toml"`; every row comes out unverified, skipped signals are listed in the file header |
+
+### Re-importing from opendbc (ADR-0037)
+
+The committed files come from opendbc at commit `8bbfd0aadb05de414e01632c0378d71f822ae69f`. To move to a newer
+commit: clone github.com/commaai/opendbc into `~/.local/share/obd2tool/opendbc`, check out the commit, check
+`LICENSE` is still MIT, and read `opendbc/car/chrysler/values.py` and `opendbc/car/volkswagen/values.py` for
+the vehicles and years each file is listed for.
+
+| File | From | Notes |
+|---|---|---|
+| `ram-2500-2022-opendbc.toml` | `opendbc/dbc/chrysler_ram_hd_generated.dbc` | Not in the opendbc repo as a file: opendbc's generator builds it (`python3 opendbc/dbc/generator/generator.py` in the checkout) from `generator/chrysler/chrysler_ram_hd.dbc` and `_stellantis_common.dbc` |
+| `vw-jetta-tdi-2013-opendbc.toml` | `opendbc/dbc/vw_pq.dbc` | |
+| `audi-q5-2011-opendbc.toml` | `opendbc/dbc/vw_mlb.dbc` | |
+
+For each: `make bus ARGS="import-dbc /data/opendbc/opendbc/dbc/FILE.dbc --vehicle VEHICLE --bus 'opendbc pt' --source 'opendbc@COMMIT opendbc/dbc/FILE.dbc, MIT' --out src/obd2tool/data/bus/VEHICLE-opendbc.toml --note '...'"`,
+with the same `--note` lines as the file's header (what opendbc lists it for), updated. Then the counts in
+`tests/test_dbc.py`, `make test`, and a read of the diff before committing.
 
 ## Telemetry and firmware tables (ADR-0027)
 

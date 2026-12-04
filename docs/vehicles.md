@@ -24,6 +24,19 @@ Moving findings into the repo is done by hand: copy the rows from the local file
 | 2013 VW Jetta TDI | Diesel (owner) | Engine code, protocol per module: unverified | Generic OBD-II expected; verify |
 | 2022 Ram 2500 | 6.7 L Cummins diesel; has a security gateway; the owner plans to buy a gateway bypass cable (owner, 2026-12-02) | Protocol and ECUs answering: unverified. From public sources, unverified on the truck (see the profile `ram-2500-2022` for each source): the gateway passes reads and silently blocks anything that asks a module to act; it sits behind the instrument cluster; module request ids 7E0, 742, 744, 747, 753, 761 with body modules answering on request id - 0x280 | Generic OBD-II reads expected; module reads expected to pass the gateway; clears, tests and writes need the bypass cable or an authorized unlock |
 
+## Bus message definitions from opendbc (2026-12-03, published, all unverified on the owner's vehicles)
+
+Imported with `bus import-dbc` (ADR-0037) into `src/obd2tool/data/bus/*-opendbc.toml`, every row
+`verified = false`. opendbc commit 8bbfd0aadb05de414e01632c0378d71f822ae69f, MIT. "Lists" means what opendbc's
+`opendbc/car/*/values.py` says the file is for.
+
+| Vehicle | File | opendbc lists | Not known |
+|---|---|---|---|
+| 2022 Ram 2500 | `ram-2500-2022-opendbc` from `chrysler_ram_hd_generated.dbc`: 23 messages, 146 signals | "Ram 2500 2020-24", "Ram 3500 2019-22" (RAM_HD_5TH_GEN); no engine named | Whether the truck carries them, on which bus, and whether any reach the OBD-II port past the gateway |
+| 2013 VW Jetta TDI | `vw-jetta-tdi-2013-opendbc` from `vw_pq.dbc`: 86 messages, 1244 signals | PQ35/PQ46/NMS; "Volkswagen Jetta 2015-18" (chassis 5K, AJ). Not 2013. Platform PQ35: Claude's assumption in the brief, unverified | Same, and whether the 2013 matches the 2015-18 cars |
+| 2011 Audi Q5 | `audi-q5-2011-opendbc` from `vw_mlb.dbc`: 145 messages, 1356 signals | "Audi Q5 2013-17" (chassis 8R), "Porsche Macan 2017-24". Not 2011 | Same; chassis code (VIN positions 7-8) not read |
+| 2009 Audi Q7 | none | No Q7, Touareg or PL71 file | Everything |
+
 ## DPF regeneration (2026-12-03, public sources, all unverified on the owner's vehicles)
 
 In the profiles as `[[regen]]` rows (ADR-0036); `regen --vehicle NAME` shows them with the readings.
