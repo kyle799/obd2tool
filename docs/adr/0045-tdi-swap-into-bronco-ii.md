@@ -1,5 +1,5 @@
 # ADR-0045: The 2013 Jetta's 2.0 TDI into the 1987 Bronco II: the bench engine computer first, findings published
-Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03)
+Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03); immobilizer question answered by ADR-0047
 
 ## Context
 RO-9 (engine swap integration, docs/restricted-operations.md) asks for one project ADR per swap, and RO-5
@@ -56,7 +56,7 @@ No public pinout of the engine computer's connectors was found; the owner has a 
 | 3 | On the bench: `visit --vehicle vw-jetta-tdi-2013`, `modules` and `modules --tp20 01-01`; identification reads (UDS F187 part number, F189 software version, F19E data set, and the rest of F180-F19F) | Protocol (UDS or KWP2000, TP2.0 or plain ISO-TP), identity | Open |
 | 4 | Backups of each engine computer: configuration (`backup`) and, once a method is known, full reads (RO-7), stored outside the repo, read twice with matching hashes | A way back before any change | Open |
 | 5 | CAN map: the messages the engine computer needs from the modules it will no longer have (cluster, ABS, gateway, transmission) | What the Bronco must send it, or what is coded out (RO-5) | Open; separate work (ADR-0029 tools) |
-| 6 | Immobilizer: match to a kept cluster, or another way | Whether it will start outside the Jetta | Open question for the owner |
+| 6 | Immobilizer: match to a kept cluster, or another way | Whether it will start outside the Jetta | Decided: the ESP32 board replaces it; the VW immobilizer is turned off in the engine computer (ADR-0047) |
 | 7 | First start on the bench | The engine runs from the bench harness | Open |
 
 ## Consequences
