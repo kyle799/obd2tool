@@ -55,6 +55,11 @@ READ_ONLY_AT = {
     "CRA",    # reset the receive filter
     "V0", "V1",  # variable frame length off (the default) / on: frames go out with their own length
     "FCSM0", "FCSM1",  # flow control: automatic, or the header and data set below
+    # ADR-0048: `bus record --elm`. CSM1 keeps the adapter silent while it monitors (it doesn't acknowledge
+    # frames; datasheet "CAN Silent Monitoring", the default on v1.4+); MA prints every frame on the bus
+    # until any character is sent. Neither sends a frame.
+    "CSM1",
+    "MA",
 }
 
 # ADR-0008: commands with an argument. The argument shape is part of the allowlist.

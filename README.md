@@ -77,7 +77,7 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-03): 999 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-03): 1006 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); TP2.0 recovery from what the recordings show built on the simulator (ADR-0038, F25); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
@@ -116,7 +116,7 @@ Configuration `backup`, `backup compare` and UDS `restore` built on the simulato
 | Run a command over a CAN interface instead of the adapter | `make can CAN=can0 ARGS="info"` ([ADR-0028](docs/adr/0028-raw-can-link.md)); practice: `make sim ARGS="--can sim info"` |
 | Generate the C tables for firmware | `make gen-c` (writes `build/obd2tool_pids.h`; `OUT=` for another path inside the repo folder) ([ADR-0027](docs/adr/0027-c-tables-and-telemetry-lines.md)) |
 | Log OBD readings as truck_computer log lines, and read them back | `make run ARGS="log --format truck"`, then `obd2tool telemetry decode FILE` |
-| Record bus traffic and find what a message means | `make can CAN=can0 ARGS="bus record --seconds 30"`, then `make bus ARGS="summary FILE"`, `ARGS="diff BEFORE AFTER"`; [docs/operations.md](docs/operations.md) "Bus traffic" |
+| Record bus traffic and find what a message means | `make can CAN=can0 ARGS="bus record --seconds 30"` (or with the ELM327 adapter: `make run ARGS="bus record --elm --seconds 30"`, ADR-0048), then `make bus ARGS="summary FILE"`, `ARGS="diff BEFORE AFTER"`; [docs/operations.md](docs/operations.md) "Bus traffic" |
 | Decode a capture with opendbc's published definitions (Ram, Jetta, Q5; unverified), or import another DBC file | `make bus ARGS="decode FILE --defs ram-2500-2022-opendbc"`; `make bus ARGS="import-dbc /data/FILE.dbc --source TEXT --out /data/bus/NAME.toml"` ([ADR-0037](docs/adr/0037-bus-definitions-from-opendbc.md)) |
 | See which CAN messages the Jetta's engine ECU sends and reads, and what it loses in the Bronco II without the Jetta's other modules | `make bus ARGS="deps vw-jetta-tdi-2013-opendbc --module Motor --missing ABS,KOMBI"`; practice: `make bus ARGS="deps sim-swap --module sim_engine"`; [docs/operations.md](docs/operations.md) "What an engine swap loses" ([ADR-0046](docs/adr/0046-bus-senders-and-receivers.md)) |
 | Check a remote start's conditions against a capture | `make bus ARGS="start-check FILE --defs NAME"` ([ADR-0029](docs/adr/0029-bus-captures-messages-and-start-conditions.md)) |

@@ -5,6 +5,8 @@ frame is shown with its sender's id and ISO-TP bytes, and isotp.py reassembles t
 protocols (6-9) are handled for now; the others stop with NotSupportedYet.
 """
 
+import time
+
 from obd2tool import safety
 from obd2tool.errors import LinkError, NotSupportedYet
 from obd2tool.isotp import Frame, reassemble
@@ -176,6 +178,41 @@ class Elm327Link(ObdLink):
         cmd = f"{service:02X}{data.hex().upper()}"
         lines = check_lines(self.t.request(cmd, timeout=5.0))
         return reassemble([parse_frame(ln) for ln in lines])
+
+    def monitor(self, seconds: float, on_frame) -> int:
+        """Everything on the bus for `seconds`, each frame to `on_frame` (ADR-0048). The adapter is put in
+        silent monitoring (ATCSM1: it acknowledges nothing) and ATMA; nothing is sent on the bus but the
+        protocol search's first OBD request. A busy bus overflows the adapter's buffer (BUFFER FULL) and
+        stops it; it is started again until the time is up. Returns how many times that happened."""
+        monitor = getattr(self.t, "monitor", None)
+        if monitor is None:
+            raise LinkError("This connection can't stream (a replay?): monitoring needs the adapter.")
+        self._connect()
+        self._set("caf", "ATCAF0")       # raw frames, as they are on the bus
+        self._set("cra", "ATCRA")        # every id
+        if not _ok(self.at("ATCSM1")):
+            raise LinkError("The adapter refused ATCSM1 (silent monitoring); not monitoring, so that it "
+                            "acknowledges nothing on the bus.")
+        safety.check_at_command("ATMA")
+        stops = 0
+        end = time.monotonic() + seconds
+
+        def on_line(line: str) -> None:
+            nonlocal stops
+            up = line.upper()
+            if up.startswith(ERROR_LINES) or "ERROR" in up:
+                return
+            try:
+                on_frame(parse_frame(line))
+            except LinkError:
+                pass                      # a partial line cut by the stop
+
+        while True:
+            left = end - time.monotonic()
+            if left <= 0 or not monitor("ATMA", left, on_line):
+                break
+            stops += 1
+        return stops
 
     def describe(self) -> dict[str, str]:
         self._connect()

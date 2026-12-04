@@ -320,6 +320,11 @@ class SimElm327:
         self._late: list[bytes] = []              # ACKs held back by `late_acks`
         self._requests = 0                        # complete requests received (Faults.close_on)
         self._data_sent = 0                       # data frames the module sent (Faults.drop_frames)
+        # ADR-0048: frames the made-up bus carries, printed by ATMA; `overflow_every` makes the adapter stop
+        # with BUFFER FULL after that many lines, as a real one does on a busy bus. All made up.
+        self.traffic: list[tuple[int, bytes]] = getattr(self, "traffic", [])
+        self.overflow_every: int = getattr(self, "overflow_every", 0)
+        self._monitored = getattr(self, "_monitored", 0)
 
     def close(self) -> None:
         pass
@@ -369,6 +374,22 @@ class SimElm327:
         elif body in ("CAF0", "CAF1"):
             self.caf = body == "CAF1"
         return ["OK"]
+
+    def monitor(self, cmd: str, seconds: float, on_line) -> bool:
+        """ATMA on the made-up bus (ADR-0048): every traffic frame once; True if it stopped by itself."""
+        self.sent.append(cmd.replace(" ", "").upper())
+        printed = 0
+        while self._monitored < len(self.traffic):
+            can_id, data = self.traffic[self._monitored]
+            self._monitored += 1
+            line = self._line(can_id, data, False)
+            if line:
+                on_line(line)
+                printed += 1
+            if self.overflow_every and printed >= self.overflow_every and self._monitored < len(self.traffic):
+                on_line("BUFFER FULL")
+                return True
+        return False
 
     def _isotp(self, req: bytes) -> list[str]:
         out = []

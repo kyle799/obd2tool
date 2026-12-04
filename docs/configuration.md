@@ -115,6 +115,7 @@
 | `telemetry decode FILE` | - | Offline: decode the `O` lines of a truck_computer log with the data file; other line types are skipped |
 | `gen-c [--out FILE]` | standard output | Offline: the C header with the PID tables, bit fields and decoder for firmware (ADR-0027) |
 | `bus record [--seconds S] [--out FILE]` | 10 s; `captures/<time>-<interface>.log` in the data directory | Needs `--can`. Writes the bus traffic as a candump log; opens the bus listen-only and never sends (ADR-0029) |
+| `bus record --elm [--seconds S] [--out FILE]` | 10 s; `captures/<time>-elm.log` | Through the ELM327 adapter instead of a CAN interface (ADR-0048): `ATCAF0`, `ATCRA`, `ATCSM1` (silent; refused adapter: nothing monitored), `ATMA`; restarted after `BUFFER FULL`, and the overflows counted. Not with `--can`. With `--sim`: the practice car's made-up traffic |
 | `bus record --sim-model practice\|swap` | `practice` | With `--sim --can sim`: the made-up body controller (`sim-practice`), or the made-up engine swap (`sim-swap`, ADR-0046): a made-up engine ECU and the modules it reads from |
 | `bus record --sim-missing MOD1,MOD2` | none | With `--sim-model swap`: modules left off the made-up bus (`sim_abs`, `sim_gearbox`, `sim_cluster`, `sim_body`); the made-up engine's faults are printed on standard error |
 | `bus record --cycles N` | 10 | With `--sim-model swap`: cycles simulated; the made-up engine sets a fault after 3 cycles without an input |

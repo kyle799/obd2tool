@@ -27,7 +27,7 @@ def test_read_services_allowed(service):
     safety.check_obd_request(service)
 
 
-@pytest.mark.parametrize("cmd", ["ATPP 0C SV 23", "AT@3 X", "ATSP6", "ATSP00", "ATMA", "ATM1", "STSBR 115200",
+@pytest.mark.parametrize("cmd", ["ATPP 0C SV 23", "AT@3 X", "ATSP6", "ATSP00", "ATCSM0", "ATM1", "STSBR 115200",
                                  "ATBRD 08", "ATSH7E", "ATSH 7E0 1", "ATCRA7E", "ATFCSD 10 00 00",
                                  "ATFCSD 30", "ATFCSM2", "ATPB C0 01", "ATCEA 04", "ATCFC0", "ATD", "ATSTFFF"])
 def test_adapter_writes_and_unknown_commands_refused(link, fake, cmd):

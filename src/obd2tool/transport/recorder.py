@@ -34,6 +34,10 @@ class RecordingTransport:
                                "took_ms": round((done - sent) * 1000)})
         return lines
 
+    def monitor(self, cmd: str, seconds: float, on_line) -> bool:
+        # Bus traffic is not kept in a transcript: it goes to the capture file (ADR-0048).
+        return self.inner.monitor(cmd, seconds, on_line)
+
     def close(self) -> None:
         self.inner.close()
 

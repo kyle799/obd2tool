@@ -17,6 +17,8 @@ def add_parser(sub) -> None:
     a = p.add_subparsers(dest="action", required=True)
     rec = a.add_parser("record", help="write what the bus carries to a candump log; never sends (needs --can)")
     rec.add_argument("--seconds", type=float, default=10.0, help="how long (default 10)")
+    rec.add_argument("--elm", action="store_true", help="record through the ELM327 adapter's monitor mode "
+                     "(silent, ATCSM1 ATMA) instead of a CAN interface; drops frames on a busy bus (ADR-0048)")
     rec.add_argument("--out", metavar="FILE", help="default: a new file under the data directory's captures/")
     rec.add_argument("--sim-model", choices=("practice", "swap"), default="practice",
                      help="with --sim: the made-up body controller (practice) or the made-up engine swap (swap, "
@@ -65,9 +67,35 @@ def _mark(row) -> str:
     return "verified" if row.verified else "unverified"
 
 
+def _record_elm(args) -> int:
+    from obd2tool.cli import Session      # the adapter is opened as every other command opens it
+    if args.can:
+        raise Obd2ToolError("bus record: --elm is the ELM327 adapter; --can is a CAN interface. Pick one.")
+    session = Session(args)
+    if args.sim:      # made up: the practice body controller's frames on the practice car's bus
+        body = busmsg.SimBody(busmsg.load("sim-practice"), {"doors_closed": "yes"})
+        session.link.t.traffic = [(f.can_id, f.data) for _ in range(5) for f in body.frames()]
+    path = args.out or str(data_dir() / "captures" / f"{time.strftime('%Y-%m-%dT%H%M%S')}-elm.log")
+    if not args.out:
+        (data_dir() / "captures").mkdir(parents=True, exist_ok=True)
+    try:
+        with open(path, "w", encoding="utf-8") as out:
+            n, stops = buscap.record_elm(session.link, args.seconds, out)
+    finally:
+        session.close()
+    print(f"{n} frames from the adapter's monitor mode written to {path}", file=sys.stderr)
+    if stops:
+        print(f"The adapter's buffer overflowed {stops} time(s): frames were lost then; ids and values are "
+              "still there, but periods from this file are not exact.", file=sys.stderr)
+    print("A capture can hold the VIN and more: keep it out of the repo.", file=sys.stderr)
+    return 0
+
+
 def _record(args) -> int:
+    if args.elm:
+        return _record_elm(args)
     if not args.can:
-        raise Obd2ToolError("bus record needs --can INTERFACE (with --sim: --can sim).")
+        raise Obd2ToolError("bus record needs --can INTERFACE (with --sim: --can sim), or --elm for the adapter.")
     if args.sim and args.sim_model == "swap":
         missing = [m for m in args.sim_missing.split(",") if m]
         frames, engine = busdeps.swap_traffic(busmsg.load(busdeps.SWAP_DEFS), busdeps.SWAP_ENGINE, args.cycles, missing)

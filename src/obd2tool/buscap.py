@@ -71,6 +71,20 @@ def record(bus: CanBus, seconds: float, out, max_frames: int = 0, clock=time.tim
     return n
 
 
+def record_elm(link, seconds: float, out, clock=time.time) -> tuple[int, int]:
+    """`record` through an ELM327's monitor mode (ADR-0048). Returns (frames written, times the adapter's
+    buffer overflowed). Frames lost to an overflow are not in the file."""
+    n = 0
+
+    def write(frame) -> None:
+        nonlocal n
+        out.write(CapFrame(clock(), "elm", frame.can_id, frame.data).text() + "\n")
+        n += 1
+
+    stops = link.monitor(seconds, write)
+    return n, stops
+
+
 @dataclass
 class IdStats:
     can_id: int

@@ -99,13 +99,14 @@ For finding out what the normal traffic on a bus means. Recording only receives.
 
 | Want to | Do |
 |---|---|
-| Record traffic | `make can CAN=can0 ARGS="bus record --seconds 30"` |
+| Record traffic | `make can CAN=can0 ARGS="bus record --seconds 30"`; with only the adapter: `make run ARGS="bus record --elm --seconds 30"` (ADR-0048; drops frames on a busy bus) |
 | See which ids exist and which bits change | `make bus ARGS="summary /data/captures/FILE.log"` |
 | Find the message for one thing | Record once with nothing touched, once while operating it (a window switch, a lamp), then `make bus ARGS="diff /data/captures/BEFORE.log /data/captures/AFTER.log"` |
 | Write down what was found | A definitions file outside the repo (format: ADR-0029, example `src/obd2tool/data/bus/sim-practice.toml`), every row with `source` and `verified`; into the repo by hand once read through |
 | Decode a capture | `make bus ARGS="decode /data/captures/FILE.log --defs /data/bus/NAME.toml"` |
 | Check a remote start's conditions | `make bus ARGS="start-check /data/captures/FILE.log --defs /data/bus/NAME.toml"`; exit 0 only if every condition holds |
-| Practise all of it | `make sim ARGS="--can sim bus record"`, then the commands above with `--defs sim-practice` |
+| Jetta: does the OBD port carry the engine bus? | Engine running: `make run ARGS="bus record --elm --seconds 30"`, then `make bus ARGS="decode /data/captures/FILE.log --defs vw-jetta-tdi-2013-opendbc"`. `Motor_` messages: the port carries it, no tap needed. Only diagnostic ids or nothing: the gateway filters it; tap the engine bus at the gateway (status F28) |
+| Practise all of it | `make sim ARGS="--can sim bus record"` (or `ARGS="bus record --elm"`), then the commands above with `--defs sim-practice` |
 | Decode with opendbc's definitions (ADR-0037, unverified) | `make bus ARGS="decode /data/captures/FILE.log --defs ram-2500-2022-opendbc"` (or `vw-jetta-tdi-2013-opendbc`, `audi-q5-2011-opendbc`); `make bus ARGS="defs ram-2500-2022-opendbc"` lists every message and signal |
 | Import a DBC file | Put it under the data directory, then `make bus ARGS="import-dbc /data/FILE.dbc --source 'WHERE IT IS FROM' --out /data/bus/NAME.toml"`; every row comes out unverified, skipped signals are listed in the file header |
 

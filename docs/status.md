@@ -106,6 +106,9 @@
   identifiers back through `write-did` under `coding`, `--dry-run` shows the plan, a module with other part
   or software numbers needs `--force`; identification and the VIN are skipped (by hand with `send`). KWP
   restore not built (F17). Simulator only, both links.
+- `bus record --elm` (2026-12-03, ADR-0048): the bus recorded through the ELM327 adapter's silent monitor
+  mode (`ATCSM1`, `ATMA`), restarted after `BUFFER FULL` with the overflows counted; same candump log.
+  Simulator only; first use: whether the Jetta's OBD port carries the engine bus (F28).
 - `obd-tests` (2026-12-03, ADR-0035): service 06 on-board monitor test results per ECU, MID and TID, scaled
   from `data/sae_j1979_service06.toml`, with PASS/FAIL against the limits; `--mid`, `--save`. The practice
   car answers three made-up monitors, over the adapter and `--can sim`. Simulator only.
@@ -177,7 +180,7 @@
   run (7 bytes; 5 data bytes per transfer): real images need the raw CAN link. Nothing has run on a module
   (F37).
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 999 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session and the simulator.
+- 1006 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session and the simulator.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
