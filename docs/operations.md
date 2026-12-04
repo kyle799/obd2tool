@@ -224,7 +224,22 @@ conditions and its steps. The Q7 (4L) has a pedal parking brake: no electronic s
 | Practise | `make sim ARGS="procedure --vehicle sim-practice --dry-run"`, then without `--dry-run`: answer `y` at the approval, press Enter at step 4 |
 | Run one, once the row has requests | `make run ARGS="procedure --vehicle NAME ROW --dry-run"` first; then without `--dry-run`: parked check (engine off unless `--idle`), the approval, the steps in order with Enter where the row pauses; a refused request stops it, Ctrl-C stops at the current step |
 | What was done | `~/.local/share/obd2tool/runs/*.jsonl`: every step's requests and answers, and where it stopped |
-## Bronco II: EEC-IV self-test codes (ADR-0041)
+## Bench: the 2013 Jetta TDI engine computer (ADR-0045)
+The Jetta's 2.0 TDI and its engine computer are on a bench, with spare engine computers, for the Bronco II
+swap. The profile is `vw-jetta-tdi-2013`. Changes on the bench need the same approval as on a car (RO-10).
+
+| Step | Do |
+|---|---|
+| 1. Read each engine computer's label | Bosch number (0 281 0xx xxx), VW part number (03L906019xx or 03L906018xx), hardware and software numbers. One row per ECU in docs/vehicles.md, "2013 Jetta 2.0 TDI on the bench" |
+| 2. Harness | Supply, ignition feed and the CAN pair to an OBD socket, from the owner's wiring diagram (no public pinout found). The adapter goes in the socket as at a car |
+| 3. See the plan | `make run ARGS="visit --vehicle vw-jetta-tdi-2013 --list"` |
+| 4. The visit | `make run ARGS="visit --vehicle vw-jetta-tdi-2013"`, ignition on. Folder and summary as at a car (ADR-0039) |
+| 5. Which protocol | `make run ARGS="modules --save"` (UDS on 7E0-7E7) and `ARGS="modules --tp20 01-01 --save"`; whichever answers settles the profile's protocol row (status F36) |
+| 6. Identification | UDS: `make run ARGS="did --tx 7E0 F187 F189 F19E"` (part number, software version, data set); inside TP2.0: `did --tp20 01 F187`. Record with `profile name-did` ("Recording what was found") |
+| 7. Configuration backup | `make run ARGS="backup --tx 7E0"` or `ARGS="backup --tp20 01"`; files stay in `~/.local/share/obd2tool/backups/` |
+| 8. Each spare | Steps 1, 4-7 with each spare ECU on the harness; `make compare` between their snapshots |
+
+
 The 1987 Bronco II has no OBD-II port; the adapter is not used. The engine computer flashes its codes
 when the self-test input is grounded. Everything below is from public sources (`make eec4 ARGS=howto`
 prints it with the sources); nothing has been checked on the truck yet. KOEO and memory codes need only

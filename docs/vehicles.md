@@ -18,10 +18,10 @@ Moving findings into the repo is done by hand: copy the rows from the local file
 
 | Vehicle | Known (source) | Unverified / unknown | OBD-II with the vLinker FS |
 |---|---|---|---|
-| 1987 Ford Bronco II, manual | Ford EEC-IV, no OBD-II port; currently doesn't start (fuel pressure good, likely no spark) (owner) | Engine: 2.9 L V6, fuel injected (public sources, below; not read from the truck) | No. EEC-IV has its own self-test: `eec4` (ADR-0041), below |
+| 1987 Ford Bronco II, manual | Ford EEC-IV, no OBD-II port; currently doesn't start (fuel pressure good, likely no spark) (owner). Planned: the 2013 Jetta's 2.0 TDI and its engine computer go in (owner, 2026-12-03; ADR-0045) | Engine: 2.9 L V6, fuel injected (public sources, below; not read from the truck) | No. EEC-IV has its own self-test: `eec4` (ADR-0041), below |
 | 2009 Audi Q7 (4L) | Factory immobilizer (owner) | Engine and options unknown: read from the car (VIN via `info`, door label). Protocol: unverified (expected ISO 15765-4 CAN if US-market MY2008+; check with `info`). Which modules use KWP2000 over VW TP2.0 vs UDS: unknown | Generic OBD-II expected; verify on 2026-12-03 or later |
 | 2011 Audi Q5 | Model (owner, 2026-12-02) | Engine, protocol per module: unverified | Generic OBD-II expected; verify |
-| 2013 VW Jetta TDI | Diesel (owner) | Engine code, protocol per module: unverified | Generic OBD-II expected; verify |
+| 2013 VW Jetta TDI: the engine and ECU on a bench (profile `vw-jetta-tdi-2013`) | Diesel; the Jetta's own engine and engine computer, on a bench with spare engine computers, for the Bronco II swap; the car is being parted (owner, 2026-12-03; ADR-0045) | Engine code CJAA, UDS engine computer, service part, Bosch variant: public sources, unverified (section below). Protocol: unverified | Over the bench harness's OBD socket: to be tried (docs/operations.md "Bench") |
 | 2022 Ram 2500 | 6.7 L Cummins diesel; has a security gateway; the owner plans to buy a gateway bypass cable (owner, 2026-12-02) | Protocol and ECUs answering: unverified. From public sources, unverified on the truck (see the profile `ram-2500-2022` for each source): the gateway passes reads and silently blocks anything that asks a module to act; it sits behind the instrument cluster; module request ids 7E0, 742, 744, 747, 753, 761 with body modules answering on request id - 0x280; identification reads F132 and F195; oil life in the engine computer (section below) | Generic OBD-II reads expected; module reads expected to pass the gateway; clears, tests and writes need the bypass cable or an authorized unlock |
 
 ## Bus message definitions from opendbc (2026-12-03, published, all unverified on the owner's vehicles)
@@ -95,6 +95,27 @@ source gives the request bytes for any of them.
 | 2022 Ram 2500 | A dealer, after replacing an HCU and ABS module: "performed base bleed, ABS bleed and base bleed once again. Performed ABS initialization" (on a 2018 Ram 3500) | static.nhtsa.gov/odi/inv/2022/INRD-PE22012-10693P1.pdf (manufacturer case record in an NHTSA file) |
 | 2022 Ram 2500 | "ABS Initialization Routine" under the ABS tab in "Miscellaneous Functions" of wiTECH: initializes the module and clears offsets; above 10 °C, level ground, wheels straight; without it the ABS lamp flashes. Published for 2019-2022 Ram 3500 and 4500/5500 with ESC, not the 2500 | Stellantis TSB 08-222-24, static.nhtsa.gov/odi/tsbs/2024/MC-11008917-0001.pdf (manufacturer) |
 | 2022 Ram 2500 | The ABS module's request id 747 is from opendbc (already in the profile); the gateway drops non-read requests at the OBD port | Profile `ram-2500-2022` (open source; manufacturer, see docs/access-methods.md) |
+
+## 2013 Jetta 2.0 TDI on the bench, for the Bronco II (2026-12-03, ADR-0045)
+
+The owner, 2026-12-03: the Jetta's own engine and its engine computer are on a bench, with spare engine
+computers; they go into the 1987 Bronco II; the Jetta is being parted. Public sources, all unverified on the
+bench engine; in the profile `vw-jetta-tdi-2013`.
+
+| Fact | Source | State |
+|---|---|---|
+| Engine code CJAA for 2010-2014 Golf and Jetta 2.0 TDI | VW bulletin hosted by NHTSA, static.nhtsa.gov/odi/tsbs/2012/MC-10157648-9999.pdf (manufacturer) | Unverified: engine label, ECU identification |
+| These engines have "UDS protocol" engine computers (ECMs). The profile's module row says KWP2000 over TP2.0 (Ross-Tech wiki); which one: the bench read | Same bulletin (manufacturer) | Unverified |
+| Service part 03L997030M; supersedes 03L906019EG, 03L906019HD, 03L906019HH, 03L906019KC | parts.vw.com, 2013 Jetta 2.0 TDI, Engine Control Module (manufacturer) | Unverified against the bench ECU's label |
+| Bosch variant: sellers tie 03L906019EH and 03L906019CL to EDC17CP14 | Forum and reseller listings | Unverified, low |
+| Bosch lists EDC17C46, 0 281 017 285, as 03L906018GH for the Jetta 2.0 TDI 10/2010-07/2014 | bosch-repair-service.com/en/engine-control-unit/bosch/edc17c46-0281017285001/ (tool vendor) | Unverified |
+| Engine computer connector pinout | Not found public; the owner's wiring diagram | Open |
+
+Bench ECU labels (Bosch number, VW part number, hardware and software numbers), one row per ECU, once read:
+
+| ECU | Bosch number | VW part number | Hardware | Software | Read |
+|---|---|---|---|---|---|
+| | | | | | (none yet) |
 
 ## Readings log
 

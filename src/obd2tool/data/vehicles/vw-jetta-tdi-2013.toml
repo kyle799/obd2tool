@@ -4,14 +4,18 @@
 # Tables: [vehicle], [[fact]], [[module]], [[identifier]], [[output]], [[routine]], [[security_access]],
 # [[block_field]] (ADR-0022), [[regen]] (ADR-0036). Findings from a car go to the local file first (docs/vehicles.md).
 
+# Since 2026-12-03 this profile is the Jetta's own 2.0 TDI engine and engine computer on a bench, for the
+# swap into the 1987 Bronco II (ADR-0045). The slug stays (tests, the opendbc file and docs use it).
+
 [vehicle]
 slug = "vw-jetta-tdi-2013"
-name = "2013 VW Jetta TDI"
+name = "2013 VW Jetta TDI engine and ECU (bench, for the Bronco II swap)"
 make = "VW"
 model = "Jetta TDI"
 year = 2013
-source = "the owner (docs/vehicles.md)"
+source = "the owner (docs/vehicles.md); the owner, 2026-12-03 (ADR-0045)"
 verified = true
+notes = "The Jetta's own engine and engine computer, on a bench with spare engine computers, going into the 1987 Bronco II (ADR-0045). The Jetta car is being parted. The rows below that came from the car's sources still describe this engine computer"
 
 [[fact]]
 about = "fuel"
@@ -20,9 +24,33 @@ source = "the owner (docs/vehicles.md)"
 verified = true
 
 [[fact]]
+about = "bench"
+text = "The Jetta's engine and its engine computer are on a bench, with spare engine computers; they go into the 1987 Bronco II (ADR-0045). The Jetta car is being parted"
+source = "the owner, 2026-12-03"
+verified = true
+
+[[fact]]
 about = "engine code"
-text = "Unknown: read from the car"
-source = "docs/vehicles.md"
+text = "CJAA: the engine code the bulletin gives for 2010-2014 Golf and Jetta 2.0 TDI. Confirm on the bench (engine label, ECU identification)"
+source = "VW bulletin hosted by NHTSA, static.nhtsa.gov/odi/tsbs/2012/MC-10157648-9999.pdf (manufacturer)"
+verified = false
+
+[[fact]]
+about = "engine computer protocol"
+text = "The same bulletin speaks of 'UDS protocol' engine computers (ECMs) for these engines. The module row below says KWP2000 over TP2.0 from the Ross-Tech wiki; both stay unverified until the bench read"
+source = "VW bulletin hosted by NHTSA, static.nhtsa.gov/odi/tsbs/2012/MC-10157648-9999.pdf (manufacturer); Ross-Tech wiki (tool vendor)"
+verified = false
+
+[[fact]]
+about = "engine computer service part"
+text = "Service part 03L997030M for the 2013 Jetta 2.0 TDI; supersedes 03L906019EG, 03L906019HD, 03L906019HH and 03L906019KC"
+source = "parts.vw.com/p/Volkswagen_2013_Jetta-20L-TDI-DIESEL-AT-TDI-Sedan/Engine-Control-Module-ECM/68848775/03L997030M.html (manufacturer)"
+verified = false
+
+[[fact]]
+about = "engine computer bosch variant"
+text = "Unresolved. Sellers tie 03L906019EH and 03L906019CL to Bosch EDC17CP14 (forum, reseller). Bosch lists EDC17C46, 0 281 017 285, as 03L906018GH for the Jetta 2.0 TDI 10/2010-07/2014 (tool vendor). Read the label on each bench ECU"
+source = "forum and reseller listings; bosch-repair-service.com/en/engine-control-unit/bosch/edc17c46-0281017285001/ (tool vendor)"
 verified = false
 
 [[fact]]
@@ -48,7 +76,7 @@ protocol = "kwp-tp20"
 address = 0x01
 source = "RT (01 Engine); TP2.0 not read from this car"
 verified = false
-notes = "Whether this engine computer speaks KWP2000 or UDS inside TP2.0 is unconfirmed (RT gives a procedure for each)"
+notes = "Whether this engine computer speaks KWP2000 or UDS inside TP2.0 is unconfirmed (RT gives a procedure for each); the VW bulletin (fact 'engine computer protocol') says UDS. Settle it on the bench"
 
 [[block_field]]
 module = "engine"

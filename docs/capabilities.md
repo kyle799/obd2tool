@@ -68,7 +68,7 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | Configuration management (decode, diff, version coding data) | Partly: backups and their diff (`backup compare`, ADR-0034) keep raw values; decoding is not built | None | config | Named coding definitions per make |
 | Calibration analysis (identify, compare, record source) | Partly: calibration IDs and CVNs are read (`ecus`); a file is searched for them and its CRC-32s matched against the CVNs (`fw info --snapshot`, ADR-0042); recording a file's source is not built | None | `fw.py` | With backups (phase 8) |
 | Simulated adapter and modules (UDS, TP2.0/KWP) | Supported: `sim.py` | None | `sim.py` | J1979 answers beyond 01 00; used by tests today |
-| Bench ECU harness | Not researched | None to build; Auth for writes | hardware | The owner's bench hardware |
+| Bench ECU harness | Not built: the TDI engine computer's harness from the owner's wiring diagram (ADR-0045) | None to build; Auth for writes | hardware | The owner's bench hardware; docs/operations.md "Bench" |
 | Session approvals, write guard, parked check, run log (W1) | Supported (simulator) | None | `approvals.py`, `safety.py`, `writes.py` | First car run |
 | Plan format, digest, confirmation check (W2) | Supported (synthetic plans; no capability registered) | None | `plan.py`, `plan FILE` | ADR-0009 accepted |
 | Write guard, runner, run log, backup store | Unsupported: not built | None to build (simulator only) | programming | Its ADR, after ADR-0009 |
@@ -94,7 +94,7 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | Firmware or calibration backup | Not researched per module | Auth (if it needs RO-3) | RO-7 |
 | Firmware or calibration write: manufacturer release or own backup | Unsupported: not built | Auth | RO-8 |
 | Firmware or calibration write: any other source | Unsupported: not built | Auth | RO-8 |
-| Engine swap integration | Not researched | Auth | RO-9 |
+| Engine swap integration | Started: the 2013 Jetta's 2.0 TDI into the 1987 Bronco II, bench ECU first (ADR-0045, status F36); nothing read from the bench yet | Auth | RO-9 |
 | Replacement-module mileage or hours initialization | Unsupported: not built | Auth | RO-12 |
 | Service counter reset | Supported (simulator) for UDS counters with a profile row: `service-reset` (ADR-0030); no counter known for any car; VW/Audi KWP adaptation not built | Auth | RO-13 |
 | Adapter configuration writes | Supported by hand: `send --at` (ADR-0032) | Auth: `raw` | RO-11 |

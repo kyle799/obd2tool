@@ -12,6 +12,13 @@ model = "Bronco II"
 year = 1987
 source = "the owner (docs/vehicles.md)"
 verified = true
+notes = "Planned: the 2013 Jetta's 2.0 TDI engine and its engine computer go in (ADR-0045; the bench engine is the profile vw-jetta-tdi-2013). The facts below are the original 2.9 L engine's"
+
+[[fact]]
+about = "planned engine swap"
+text = "The 2013 VW Jetta's 2.0 TDI (CJAA per a VW bulletin, unverified) and its engine computer, now on a bench (ADR-0045)"
+source = "the owner, 2026-12-03"
+verified = true
 
 [[fact]]
 about = "engine control"
