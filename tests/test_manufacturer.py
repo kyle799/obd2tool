@@ -2,14 +2,16 @@
 KWP2000, discovery and the CLI. Every value is made up."""
 
 import json
+import time
 
 import pytest
 
-from obd2tool import cli, discovery, kwp, sim, uds
+from obd2tool import cli, discovery, kwp, safety, sim, uds
+from obd2tool.errors import WriteBlocked
 from obd2tool.elm327 import Elm327Link
 from obd2tool.isotp import Frame
 from obd2tool.link import Target
-from obd2tool.tp20 import Tp20, split
+from obd2tool.tp20 import Tp20, UdsOverTp20, split
 
 ENGINE = sim.UdsModule(0x7E0, 0x7E8, obd=True, dids={
     0xF187: b"SIM0001234ABC", 0xF189: b"0001", 0xF18C: b"SN12345678\x00\x00",
@@ -214,3 +216,41 @@ def test_tp20_repeated_last_frame_is_acked_again():
         assert ch.request(bytes.fromhex("1A9B")) == bytes.fromhex("5A9B41")
         assert ch.request(bytes.fromhex("1A9B")) == bytes.fromhex("5A9B42")
     assert [f for f, _ in link.sent][2:] == ["10 00 02 1A 9B", "B1", "11 00 02 1A 9B", "B1", "B2", "A8"]
+
+
+TP_UDS = sim.Tp20Module(0x22, 0x742, uds_dids={0xF187: b"4L0907163B ", 0xF197: b"SIM AWD"},
+                        uds_dtcs=[(bytes.fromhex("C10000"), 0x09)])
+
+
+def make_uds_tp20():
+    s = sim.SimElm327(tp20=[TP_UDS])
+    return s, Elm327Link(s)
+
+
+def test_scan_tp20_falls_back_to_uds_inside_the_channel():
+    s, link = make_uds_tp20()
+    found = discovery.scan_tp20(link, range(0x20, 0x24))
+    assert [(m.address, m.kind) for m in found] == [("tp20 22", "tp20-uds")]
+    assert found[0].ident["spare_part_number"] == "4L0907163B" and found[0].error is None
+
+
+def test_uds_over_tp20_refuses_changes_even_with_a_grant():
+    s, link = make_uds_tp20()
+    grant = safety.Grant("clear-codes", "x", time.time() + 60)
+    with Tp20(link, 0x22) as ch:
+        with pytest.raises(WriteBlocked):
+            UdsOverTp20(ch).uds(None, b"\x14\xff\xff\xff", grant=grant)
+        with pytest.raises(WriteBlocked):
+            ch.request_uds(b"\x2e\x06\x00\x01")
+        assert uds.read_did(UdsOverTp20(ch), None, 0xF197) == b"SIM AWD"
+
+
+def test_module_dtc_and_did_tp20_read_uds(monkeypatch, capsys):
+    monkeypatch.setattr(cli, "open_serial", lambda port, baud: sim.SimElm327(tp20=[TP_UDS]))
+    monkeypatch.setenv("OBD2TOOL_PORT", "/dev/sim")
+    assert cli.main(["module-dtc", "--tp20", "22"]) == 0
+    out = capsys.readouterr().out
+    assert "tp20 22 (UDS): 1 code(s)" in out and "U0100-00" in out
+    assert cli.main(["did", "--tp20", "22", "F197", "F190"]) == 0
+    out = capsys.readouterr().out
+    assert "SIM AWD" in out and "F190" in out and "refused" in out

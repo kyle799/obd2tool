@@ -146,6 +146,15 @@ class Tp20:
     def request(self, payload: bytes, grant: safety.Grant | None = None) -> bytes:
         """Send one KWP2000 message; return the module's answer (after any "response pending")."""
         safety.check_kwp_request(payload, grant)
+        return self._exchange(payload)
+
+    def request_uds(self, payload: bytes) -> bytes:
+        """Send one UDS read through the channel, for modules that speak UDS inside TP2.0 (ADR-0025).
+        Reads only: the UDS read list, never a grant."""
+        safety.check_uds_request(payload, None)
+        return self._exchange(payload)
+
+    def _exchange(self, payload: bytes) -> bytes:
         if not self.channel:
             raise LinkError("TP2.0 channel is not open")
         self.keepalive()
@@ -208,3 +217,18 @@ class Tp20:
             if polls > self.polls:
                 raise LinkError(f"TP2.0: no answer from module 0x{self.dest:02X}")
             pending += self._send(self.channel.tx, f"{TESTER_RX:03X}", b"\xa3")
+
+
+class UdsOverTp20:
+    """An open TP2.0 channel in the shape of `ObdLink.uds`, so uds.identify, uds.read_did and
+    uds.read_dtcs work on a module that answers UDS inside TP2.0 (ADR-0025). Reads only: a grant is
+    refused here, whatever it covers."""
+
+    def __init__(self, channel: Tp20):
+        self.channel = channel
+
+    def uds(self, target, payload: bytes, timeout_ms: int | None = None,
+            grant: safety.Grant | None = None) -> bytes | None:
+        if grant is not None:
+            raise WriteBlocked("Refused: changes do not go through a TP2.0 channel as UDS (ADR-0025).")
+        return self.channel.request_uds(payload)

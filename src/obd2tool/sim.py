@@ -135,9 +135,14 @@ class Tp20Module:
     block_size: int = 0x0F
     session: bool = False         # reset when a channel is set up
     functions: bytes | None = None   # answer data to the supported-functions query 31 B8 00 00
+    # A module that speaks UDS inside TP2.0 (ADR-0025): its identifiers; KWP reads get serviceNotSupported.
+    uds_dids: dict[int, bytes] | None = None
+    uds_dtcs: list[tuple[bytes, int]] = field(default_factory=list)
 
     def kwp(self, req: bytes) -> bytes:
         sid = req[0]
+        if self.uds_dids is not None:
+            return self._uds(req)
         if req == b"\x10\x89":
             self.session = True
             return b"\x50\x89"
@@ -155,6 +160,19 @@ class Tp20Module:
                 c.to_bytes(2, "big") + bytes([s]) for c, s in self.dtcs)
         if sid == 0x21 and len(req) == 2 and req[1] in self.blocks:
             return b"\x61" + req[1:2] + self.blocks[req[1]]
+        return bytes([0x7F, sid, 0x11])
+
+    def _uds(self, req: bytes) -> bytes:
+        sid = req[0]
+        if sid == 0x22 and len(req) == 3:
+            did = int.from_bytes(req[1:3], "big")
+            if did in self.uds_dids:
+                return b"\x62" + req[1:3] + self.uds_dids[did]
+            return b"\x7f\x22\x31"
+        if req[:2] == b"\x19\x02":
+            return b"\x59\x02\xff" + b"".join(code + bytes([st]) for code, st in self.uds_dtcs)
+        if req[:1] == b"\x10":
+            return b"\x50" + req[1:2]
         return bytes([0x7F, sid, 0x11])
 
 

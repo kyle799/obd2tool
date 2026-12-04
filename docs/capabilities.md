@@ -30,7 +30,7 @@ A read that needs a new service or adapter command on the read allowlists also n
 | K-line / J1850 | Unsupported: only CAN is handled (F1) | None | link | Only if a car needs it |
 | UDS reads (22, 19, 3E): identification, DTCs, any identifier | Supported (simulator) | None | `uds.py`, `module-dtc`, `did` | First car run |
 | UDS module discovery, 11 and 29-bit | Supported (simulator) | None | `discovery.py`, `modules` | First car run |
-| VW TP2.0 + KWP2000: discovery, identification (1A 9B), DTCs (18), measuring blocks (21, raw) | Supported (simulator); hardware timing not researched (F11) | None; the KWP session (10 89) is sent when a module needs it (ADR-0010) | `tp20.py`, `kwp.py`, `modules --tp20` | First run on the Q7 |
+| VW TP2.0 + KWP2000: discovery, identification (1A 9B), DTCs (18), measuring blocks (21, raw) | Supported; on the Q7 27 modules answer, timing being tuned (ADR-0024, F25) | None; the KWP session (10 89) is sent when a module needs it (ADR-0010) | `tp20.py`, `kwp.py`, `modules --tp20` | First run on the Q7 |
 | Discovery sweep of one module (KWP 21 nn groups, 1A 9B, 18; UDS 22 range) | Supported (simulator); unverified on a car | None | `sweep`, `compare` | First run on the Q7 |
 | VW/Audi module supported-functions query (31 B8 00 00) | Supported (simulator); layout from an emulator's source, unverified on a car | None | `module-functions` | First run on the Q7 |
 | VW/Audi measuring blocks decoded (KWP 21 nn) | Supported (simulator); formulas from public sources, unverified on a car | None | `blocks` | First run on the Q7 |
@@ -86,7 +86,8 @@ What has been read from each car (docs/vehicles.md). Everything here is unverifi
 
 | Vehicle | Generic OBD-II | Manufacturer access | Notes |
 |---|---|---|---|
-| 2009 Audi Q7 | Not researched (expected) | Not researched: KWP2000/TP2.0 or UDS per module | First car to read |
+| VW TP2.0 + UDS reads (identification, DTCs 19 02) | Supported (simulator), for modules that refuse KWP | None; reads only (ADR-0025) | `tp20.py` `UdsOverTp20`, `module-dtc --tp20`, `did --tp20` | Re-run on the Q7 |
+| 2009 Audi Q7 | Works (2026-12-03): engine 7E8, transmission 7E9 | TP2.0: 27 modules answer; KWP and UDS-inside-TP2.0 modules (ADR-0024, ADR-0025) | First car read 2026-12-03 |
 | 2011 Audi Q5 | Not researched (expected) | Not researched | |
 | 2013 VW Jetta TDI | Not researched (expected) | Not researched | |
 | 2022 Ram 2500 (6.7 Cummins) | Not researched (expected) | Not researched: AutoAuth or bypass cable (docs/access-methods.md) | |

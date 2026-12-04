@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from obd2tool import kwp, uds
 from obd2tool.errors import LinkError
 from obd2tool.link import ObdLink, Target
-from obd2tool.tp20 import Tp20
+from obd2tool.tp20 import Tp20, UdsOverTp20
 
 OBD_TX = range(0x7E0, 0x7E8)          # ISO 15765-4 physical request ids
 SCAN_TIMEOUT_MS = 100
@@ -19,7 +19,7 @@ SCAN_TIMEOUT_MS = 100
 
 @dataclass
 class Module:
-    kind: str                         # "uds" or "tp20"
+    kind: str                         # "uds", "tp20" (KWP2000) or "tp20-uds" (ADR-0025)
     address: str                      # "7E0/7E8", "18DA10F1/18DAF110", "tp20 01"
     ident: dict[str, str] = field(default_factory=dict)
     error: str | None = None
@@ -69,7 +69,18 @@ def scan_tp20(link: ObdLink, addresses=range(0x01, 0x80)) -> list[Module]:
         m = Module("tp20", f"tp20 {addr:02X}")
         try:
             m.ident = kwp.with_session(ch, kwp.identify)
-        except (LinkError, kwp.KwpNegative) as e:
+        except kwp.KwpNegative as e:
+            if e.code != 0x11:
+                m.error = f"1A 9B: {e}"
+            else:  # no KWP identification: the module may speak UDS inside TP2.0 (ADR-0025)
+                m.kind = "tp20-uds"
+                try:
+                    m.ident = uds.identify(UdsOverTp20(ch), None, uds.load_dids())
+                except (LinkError, uds.NegativeResponse) as e2:
+                    m.error = f"UDS 22: {e2}"
+                if not m.ident and not m.error:
+                    m.error = "1A 9B: serviceNotSupported; no UDS identifier answered"
+        except LinkError as e:
             m.error = f"1A 9B: {e}"
         finally:
             ch.close()

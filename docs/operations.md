@@ -57,7 +57,7 @@ Parked, parking brake on; the owner present. Engine off first, then idling. Neve
 | 5k. Everything one module answers, to study later (ADR-0021) | VW/Audi: `make run ARGS="sweep --tp20 01"` (identification, codes, groups 1-255; a few hundred reads to one module). UDS: `make run ARGS="sweep --tx 7E0"` (identifiers F180-F19F); a wider range with `--dids 0000-FFFF` is 65536 reads and takes long: start with a part of it. Engine off, ignition on, the first time. Ctrl-C stops and still saves. The file is in `~/.local/share/obd2tool/snapshots/` and may hold the VIN; the screen does not show it |
 | 5l. Two sweeps of one module: what changed | `make compare ARGS="/data/snapshots/OLD-sweep-tp20-01.json /data/snapshots/NEW-sweep-tp20-01.json"`. Measuring block values are live data, so most differ; groups and identifiers that appeared or disappeared are the finding |
 | 5g. VW/Audi: what one module supports | `make run ARGS="module-functions --tp20 01"`; note the raw answer in docs/vehicles.md |
-| 5f. One module's codes or identifiers | `make run ARGS="module-dtc --tx 7E0"`, `module-dtc --tp20 01`, `did --tx 7E0 F187 F189` |
+| 5f. One module's codes or identifiers | `make run ARGS="module-dtc --tx 7E0"`, `module-dtc --tp20 01`, `did --tx 7E0 F187 F189`, `did --tp20 22 F187` |
 | 5b. Later visits: what changed since the baseline | `make compare ARGS="/data/snapshots/OLD.json /data/snapshots/NEW.json"` (no adapter needed) |
 | 5h. Add the new snapshots to the register | `make provenance ARGS="add /data/snapshots/NEW-ecus.json /data/snapshots/NEW-modules.json --label q7"`, then `ARGS="show"` (no adapter needed) |
 | 5i. Say where a module came from | `make provenance ARGS="set-origin --label q7 7E8 original --note 'build sheet'"`. Ids with a space need quotes: `'tp20 01'` |
@@ -133,7 +133,9 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 | `UNABLE TO CONNECT` | Ignition off, or no OBD-II on this car | Ignition on; check the port has power (pin 16) |
 | `isn't handled yet; only CAN` | Car uses K-line or J1850 | Status F1 |
 | `NO DATA` for a PID | The ECU doesn't support it | Check `pids` |
-| `modules --tp20`: "refused: 0x80" or "0x11" for 1A 9B | The module wants a diagnostic session (10 89) first, which obd2tool doesn't start | Status F10; note which modules |
+| `modules --tp20`: "refused: 0x80" for 1A 9B | The module wants a diagnostic session (10 89); obd2tool starts it and tries once more (ADR-0010) | Note which modules |
+| `modules --tp20`: module listed as `tp20-uds` | It refused KWP (0x11) and answered UDS identifiers inside the channel (ADR-0025) | Read its codes with `module-dtc --tp20 ADDR`, identifiers with `did --tp20 ADDR F187` |
+| `modules --tp20`: "no UDS identifier answered" | It refused KWP and UDS identification both | Note the address; nothing more to try today |
 | `TP2.0: no answer` / sequence errors | Adapter timing too slow or too fast for TP2.0 | Status F11; record the session (`--record`) for analysis |
 | `ecus`: "VIN differs from the other ECUs" | A replacement or donor module, or a module never initialized | Record it as provenance evidence (ADR-0007 section 4); change nothing |
 | `ecus` shows no name or calibration ID | The ECU doesn't support those 09 infotypes | Normal on older ECUs; `pids` lists what 09 supports |

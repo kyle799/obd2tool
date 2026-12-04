@@ -13,7 +13,7 @@ from obd2tool import sweep
 from obd2tool.elm327 import Elm327Link
 from obd2tool.errors import LinkError, Obd2ToolError
 from obd2tool.link import Target
-from obd2tool.tp20 import Tp20
+from obd2tool.tp20 import Tp20, UdsOverTp20
 from obd2tool.logfile import JsonlLog, data_dir, set_practice
 from obd2tool.pids import Catalog, load_catalog
 from obd2tool.transport.fake import FakeElm327
@@ -278,7 +278,18 @@ def cmd_modules(s: Session) -> None:
 def cmd_module_dtc(s: Session) -> None:
     if s.args.tp20:
         with Tp20(s.link, int(s.args.tp20, 16)) as ch:
-            codes = kwp.with_session(ch, kwp.read_dtcs)
+            try:
+                codes = kwp.with_session(ch, kwp.read_dtcs)
+            except kwp.KwpNegative as e:
+                if e.code != 0x11:
+                    raise
+                codes = None  # no KWP: read the codes as UDS inside the channel (ADR-0025)
+                uds_codes = uds.read_dtcs(UdsOverTp20(ch), None)
+        if codes is None:
+            print(f"tp20 {s.args.tp20} (UDS): {len(uds_codes)} code(s)")
+            for c in uds_codes:
+                print(f"  {c.code}  status 0x{c.status:02X}  {', '.join(c.flags())}")
+            return
         print(f"tp20 {s.args.tp20}: {len(codes)} code(s)")
         for c in codes:
             print(f"  {c.text()}")
@@ -343,21 +354,32 @@ def cmd_blocks(s: Session) -> None:
 
 
 def cmd_did(s: Session) -> None:
+    if bool(s.args.tx) == bool(s.args.tp20):
+        raise Obd2ToolError("Give --tx (UDS) or --tp20 (VW/Audi, UDS inside TP2.0), one of them.")
+    if s.args.tp20:
+        with Tp20(s.link, int(s.args.tp20, 16)) as ch:
+            _read_dids(s, UdsOverTp20(ch), None)
+        return
     target = _target(s)
-    known = {d.name: d for d in uds.load_dids()}
     if s.args.extended:
         uds.extended_session(s.link, target)
+    _read_dids(s, s.link, target)
+
+
+def _read_dids(s: Session, link, target) -> None:
+    known = {d.name: d for d in uds.load_dids()}
     for item in s.args.dids:
         d = known.get(item)
         did = d.did if d else int(item, 16)
         try:
-            value = uds.read_did(s.link, target, did)
+            value = uds.read_did(link, target, did)
         except uds.NegativeResponse as e:
             print(f"{did:04X}  refused: {e}")
             continue
         shown = "(no answer)" if value is None else ("(present, not shown)" if d and d.vin else uds.text(value))
         print(f"{did:04X}  {d.name if d else '-':24} {shown}")
-        _meaning(s, "identifier", did)
+        if target is not None:
+            _meaning(s, "identifier", did)
 
 
 def cmd_clear_codes(s: Session) -> None:
@@ -737,7 +759,8 @@ def build_parser() -> argparse.ArgumentParser:
     blk.add_argument("--count", type=int, default=1, help="read the groups N times (default 1; 0: until Ctrl-C)")
     blk.add_argument("--interval", type=float, default=1.0, help="seconds between rounds (default 1)")
     didp = sub.add_parser("did", help="read UDS data identifiers from one module")
-    didp.add_argument("--tx", required=True)
+    didp.add_argument("--tx")
+    didp.add_argument("--tp20", metavar="ADDR", help="a VW/Audi module that answers UDS inside TP2.0 (ADR-0025)")
     didp.add_argument("--rx")
     didp.add_argument("--extended", action="store_true", help="start an extended session (10 03) first")
     mdtc.add_argument("--extended", action="store_true", help="start an extended session (10 03) first")
