@@ -21,7 +21,7 @@ Moving findings into the repo is done by hand: copy the rows from the local file
 | 1987 Ford Bronco II, manual | Ford EEC-IV, no OBD-II port; currently doesn't start (fuel pressure good, likely no spark) (owner). Planned: the 2013 Jetta's 2.0 TDI and its engine computer go in (owner, 2026-12-03; ADR-0045) | Engine: 2.9 L V6, fuel injected (public sources, below; not read from the truck) | No. EEC-IV has its own self-test: `eec4` (ADR-0041), below |
 | 2009 Audi Q7 (4L) | Factory immobilizer (owner) | Engine and options unknown: read from the car (VIN via `info`, door label). Protocol: unverified (expected ISO 15765-4 CAN if US-market MY2008+; check with `info`). Which modules use KWP2000 over VW TP2.0 vs UDS: unknown | Generic OBD-II expected; verify on 2026-12-03 or later |
 | 2011 Audi Q5 | Model (owner, 2026-12-02) | Engine, protocol per module: unverified | Generic OBD-II expected; verify |
-| 2013 VW Jetta TDI: the engine and ECU on a bench (profile `vw-jetta-tdi-2013`) | Diesel; the Jetta's own engine and engine computer, on a bench with spare engine computers, for the Bronco II swap; the car is being parted (owner, 2026-12-03; ADR-0045) | Engine code CJAA, UDS engine computer, service part, Bosch variant: public sources, unverified (section below). Protocol: unverified | Over the bench harness's OBD socket: to be tried (docs/operations.md "Bench") |
+| 2013 VW Jetta TDI: totaled, still together and mostly working (profile `vw-jetta-tdi-2013`) | Diesel; tested as a whole car first, then its engine and engine computer (spares on hand) go into the Bronco II (owner, 2026-12-03; ADR-0045) | Engine code CJAA, UDS engine computer, service part, Bosch variant: public sources, unverified (section below). Protocol: unverified | Over the bench harness's OBD socket: to be tried (docs/operations.md "Bench") |
 | 2022 Ram 2500 | 6.7 L Cummins diesel; has a security gateway; the owner plans to buy a gateway bypass cable (owner, 2026-12-02) | Protocol and ECUs answering: unverified. From public sources, unverified on the truck (see the profile `ram-2500-2022` for each source): the gateway passes reads and silently blocks anything that asks a module to act; it sits behind the instrument cluster; module request ids 7E0, 742, 744, 747, 753, 761 with body modules answering on request id - 0x280; identification reads F132 and F195; oil life in the engine computer (section below) | Generic OBD-II reads expected; module reads expected to pass the gateway; clears, tests and writes need the bypass cable or an authorized unlock |
 
 ## Bus message definitions from opendbc (2026-12-03, published, all unverified on the owner's vehicles)
@@ -118,8 +118,8 @@ source gives the request bytes for any of them.
 
 ## 2013 Jetta 2.0 TDI on the bench, for the Bronco II (2026-12-03, ADR-0045)
 
-The owner, 2026-12-03: the Jetta's own engine and its engine computer are on a bench, with spare engine
-computers; they go into the 1987 Bronco II; the Jetta is being parted. Public sources, all unverified on the
+The owner, 2026-12-03: the Jetta is totaled but still together and mostly working; it is tested as a whole
+car first, then its engine and engine computer go into the 1987 Bronco II. The owner has spare engine computers. Public sources, all unverified on the
 bench engine; in the profile `vw-jetta-tdi-2013`.
 
 | Fact | Source | State |

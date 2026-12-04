@@ -11,7 +11,7 @@ started. The owner decided on 2026-12-03, in their words:
 > engine. So we can use that to build confidence and help build in the open source ness and help others
 > tune it too"
 
-Asked whether the bench TDI is the Jetta's own engine: "The Jetta's engine". The Jetta is being parted.
+Asked whether the bench TDI is the Jetta's own engine: "The Jetta's engine". Corrected by the owner the same day: "it's still together just totaled to it has most of the stuff working, we can test it while it's in our together as much as possible". The Jetta is tested as a whole car first, then parted.
 Later: "Well it sounds like we'll be the ones to open source this ECU stuff how exciting".
 
 What is known about the engine and its computer, all unverified on the bench (profile `vw-jetta-tdi-2013`,
@@ -30,8 +30,10 @@ No public pinout of the engine computer's connectors was found; the owner has a 
 ## Decision
 - **The swap.** The 2013 Jetta's own 2.0 TDI (CJAA per the VW bulletin; confirm on the bench) and its engine
   computer go into the 1987 Bronco II. This is RO-9's project ADR for this swap.
-- **The bench.** The engine and its computer are on a bench, with spare engine computers. The bench
-  engine computer is the first target for backup reads (RO-7), flashing (RO-8, with the programming
+- **The car first, then the bench.** While the Jetta is together it is tested as a whole car: `visit`,
+  the engine computer's identity and protocol, and bus captures of what the engine computer receives from
+  the other modules (the swap's CAN map). Then the engine and its computer come out. A spare engine
+  computer on the bench is the first target for backup reads (RO-7), flashing (RO-8, with the programming
   runner, or by hand with `send` under the `raw` approval, ADR-0031) and coding out the modules the Bronco
   won't have (RO-5). RO-10 (bench writes) applies: the same plan and approval as on a vehicle; the
   preconditions read the bench supply.

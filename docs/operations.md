@@ -259,7 +259,7 @@ conditions and its steps. The Q7 (4L) has a pedal parking brake: no electronic s
 | Run one, once the row has requests | `make run ARGS="procedure --vehicle NAME ROW --dry-run"` first; then without `--dry-run`: parked check (engine off unless `--idle`), the approval, the steps in order with Enter where the row pauses; a refused request stops it, Ctrl-C stops at the current step |
 | What was done | `~/.local/share/obd2tool/runs/*.jsonl`: every step's requests and answers, and where it stopped |
 ## Bench: the 2013 Jetta TDI engine computer (ADR-0045)
-The Jetta's 2.0 TDI and its engine computer are on a bench, with spare engine computers, for the Bronco II
+The Jetta is totaled but still together and mostly working: run these steps on the car first, then on the bench. Its 2.0 TDI and engine computer (spares on hand) go into the Bronco II
 swap. The profile is `vw-jetta-tdi-2013`. Changes on the bench need the same approval as on a car (RO-10).
 
 | Step | Do |

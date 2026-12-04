@@ -9,13 +9,13 @@
 
 [vehicle]
 slug = "vw-jetta-tdi-2013"
-name = "2013 VW Jetta TDI engine and ECU (bench, for the Bronco II swap)"
+name = "2013 VW Jetta TDI (totaled, still together; engine and ECU go into the Bronco II)"
 make = "VW"
 model = "Jetta TDI"
 year = 2013
 source = "the owner (docs/vehicles.md); the owner, 2026-12-03 (ADR-0045)"
 verified = true
-notes = "The Jetta's own engine and engine computer, on a bench with spare engine computers, going into the 1987 Bronco II (ADR-0045). The Jetta car is being parted. The rows below that came from the car's sources still describe this engine computer"
+notes = "The Jetta is totaled but still together and mostly working (the owner, 2026-12-03): it is tested as a whole car first, then its engine and engine computer go into the 1987 Bronco II (ADR-0045). The owner has spare engine computers. The rows below that came from the car's sources still describe this engine computer"
 
 [[fact]]
 about = "fuel"
@@ -25,19 +25,19 @@ verified = true
 
 [[fact]]
 about = "bench"
-text = "The Jetta's engine and its engine computer are on a bench, with spare engine computers; they go into the 1987 Bronco II (ADR-0045). The Jetta car is being parted"
+text = "The Jetta is totaled but still together and mostly working; it is tested as a whole car first. Its engine and engine computer then go into the 1987 Bronco II (ADR-0045). The owner has spare engine computers (the owner, 2026-12-03)"
 source = "the owner, 2026-12-03"
 verified = true
 
 [[fact]]
 about = "engine code"
-text = "CJAA: the engine code the bulletin gives for 2010-2014 Golf and Jetta 2.0 TDI. Confirm on the bench (engine label, ECU identification)"
+text = "CJAA: the engine code the bulletin gives for 2010-2014 Golf and Jetta 2.0 TDI. Confirm on the car (engine label, ECU identification)"
 source = "VW bulletin hosted by NHTSA, static.nhtsa.gov/odi/tsbs/2012/MC-10157648-9999.pdf (manufacturer)"
 verified = false
 
 [[fact]]
 about = "engine computer protocol"
-text = "The same bulletin speaks of 'UDS protocol' engine computers (ECMs) for these engines. The module row below says KWP2000 over TP2.0 from the Ross-Tech wiki; both stay unverified until the bench read"
+text = "The same bulletin speaks of 'UDS protocol' engine computers (ECMs) for these engines. The module row below says KWP2000 over TP2.0 from the Ross-Tech wiki; both stay unverified until the first read (car or bench)"
 source = "VW bulletin hosted by NHTSA, static.nhtsa.gov/odi/tsbs/2012/MC-10157648-9999.pdf (manufacturer); Ross-Tech wiki (tool vendor)"
 verified = false
 
@@ -76,7 +76,7 @@ protocol = "kwp-tp20"
 address = 0x01
 source = "RT (01 Engine); TP2.0 not read from this car"
 verified = false
-notes = "Whether this engine computer speaks KWP2000 or UDS inside TP2.0 is unconfirmed (RT gives a procedure for each); the VW bulletin (fact 'engine computer protocol') says UDS. Settle it on the bench"
+notes = "Whether this engine computer speaks KWP2000 or UDS inside TP2.0 is unconfirmed (RT gives a procedure for each); the VW bulletin (fact 'engine computer protocol') says UDS. Settle it on the car"
 
 [[block_field]]
 module = "engine"
