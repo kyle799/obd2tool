@@ -8,7 +8,7 @@
   `module-dtc`, `module-functions`, `blocks`, `sweep` ([ADR-0021](docs/adr/0021-discovery-sweeps.md)), `did` ([ADR-0008](docs/adr/0008-manufacturer-reads.md)), `obd-tests` ([ADR-0035](docs/adr/0035-service-06-test-results.md)), `backup`; changes `clear-codes`
   ([ADR-0012](docs/adr/0012-clear-codes.md)) `write-did` ([ADR-0014](docs/adr/0014-coding-write-did.md)), `io-control` and `routine`
   ([ADR-0015](docs/adr/0015-active-tests.md));
-  `restore` ([ADR-0034](docs/adr/0034-configuration-backup-and-restore.md)), `regen` ([ADR-0036](docs/adr/0036-dpf-regeneration.md)), `send` ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)), `approve`; offline `compare`, `fw` ([ADR-0042](docs/adr/0042-offline-firmware-analysis.md)), `plan`, `approvals`, `provenance`
+  `restore` ([ADR-0034](docs/adr/0034-configuration-backup-and-restore.md)), `regen` ([ADR-0036](docs/adr/0036-dpf-regeneration.md)), `send` ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)), `approve`; offline `compare`, `fw` ([ADR-0042](docs/adr/0042-offline-firmware-analysis.md)), `plan`, `approvals`, `provenance`   `restore` ([ADR-0034](docs/adr/0034-configuration-backup-and-restore.md)), `regen` ([ADR-0036](docs/adr/0036-dpf-regeneration.md)), `procedure` ([ADR-0040](docs/adr/0040-maintenance-procedures.md)), `send` ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)), `approve`; offline `compare`, `plan`, `approvals`, `provenance`
   ([ADR-0018](docs/adr/0018-provenance-register.md)) and `profile` ([ADR-0019](docs/adr/0019-vehicle-profiles.md)).
 - **Manufacturer reads**: UDS on 11 and 29-bit ids, KWP2000 over VW TP2.0; module discovery and
   identification. A simulated adapter with simulated modules (`sim.py`) runs them in tests.
@@ -43,6 +43,11 @@
 - **Firmware and calibration files, offline** ([ADR-0042](docs/adr/0042-offline-firmware-analysis.md)): `fw info`
   (format, hashes, entropy, part and software numbers, CRC-32 against the CVNs `ecus` read), `fw compare`,
   `fw convert` (Intel HEX, S-record, binary). Synthetic files only so far; files stay outside the repo.
+- **Brake procedures** ([ADR-0040](docs/adr/0040-maintenance-procedures.md)): `procedure` shows a vehicle
+  profile's maintenance procedure (parking brake service position, ABS bleed) step by step, and runs the
+  steps in order, parked, with Enter between them where the row says, once their requests are known. The
+  Q5's rear pad change and the Ram's ABS bleed and initialization are recorded from public sources,
+  unverified; no request is known for either. The Q7 (4L) has a pedal parking brake.
 - **Guards for accidents, not limits** ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)): `send` sends any
   request you type to any module, programming included, under a `raw` approval once per session; never
   while moving, shown first, logged.
@@ -68,7 +73,7 @@ identification, and manufacturer reads (UDS module discovery, identification, DT
 First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); TP2.0 recovery from what the recordings show built on the simulator (ADR-0038, F25); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
 approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015). ADR-0009 (the plan format for programming) is Proposed; nothing programs.
-Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. Bus definitions for the Ram, the Jetta and the Q5 imported from opendbc 2026-12-03, unverified (ADR-0037). See [docs/status.md](docs/status.md). Offline firmware file analysis (`fw`) built 2026-12-03 on synthetic files (ADR-0042); CVN method per maker open (F34).
+Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. Bus definitions for the Ram, the Jetta and the Q5 imported from opendbc 2026-12-03, unverified (ADR-0037). See [docs/status.md](docs/status.md). Offline firmware file analysis (`fw`) built 2026-12-03 on synthetic files (ADR-0042); CVN method per maker open (F34). `procedure` (brake procedures) built on the simulator 2026-12-03 (ADR-0040); no car's requests are known (F34).
 
 ## Where to go
 
@@ -102,6 +107,7 @@ Configuration `backup`, `backup compare` and UDS `restore` built on the simulato
 | See and reset service counters (oil life, filters) | `make run ARGS="service --vehicle NAME"`, `ARGS="service-reset --vehicle NAME COUNTER"`; finding and recording them: [docs/operations.md](docs/operations.md) "Service intervals" ([ADR-0030](docs/adr/0030-service-intervals.md)) |
 | Watch a diesel's soot and DPF temperatures, check the regeneration conditions, start a regeneration (parked or while driving) | `make run ARGS="regen --vehicle ram-2500-2022 --watch"`; practice: `make sim ARGS="regen --vehicle sim-practice practice-parked --dry-run"`; outdoors only: [docs/operations.md](docs/operations.md) "DPF regeneration" ([ADR-0036](docs/adr/0036-dpf-regeneration.md)) |
 | Record a regeneration procedure found for a vehicle | `make profile ARGS='add-regen NAME ROW --module engine --mode parked --procedure "TEXT" --source "TEXT"'` (every `[[regen]]` key is an option: [docs/configuration.md](docs/configuration.md)) |
+| See or run a maintenance procedure (parking brake service position for a pad change, ABS bleed) | `make run ARGS="procedure --vehicle audi-q5-2011"`, `ARGS="procedure --vehicle ram-2500-2022 abs-bleed"`; practice: `make sim ARGS="procedure --vehicle sim-practice --dry-run"`; [docs/operations.md](docs/operations.md) "Maintenance procedures" ([ADR-0040](docs/adr/0040-maintenance-procedures.md)) |
 | Send any request by hand (reads, writes, security access, flashing) | `make run ARGS="send --tx 7E0 1003 2E060001"`; changes ask for the `raw` approval once per session ([ADR-0031](docs/adr/0031-guards-prevent-accidents.md)) |
 | Look at a firmware or calibration file, check it against the car's CVNs, compare two, convert HEX/S-record/binary | `make fw ARGS="info /data/firmware/FILE.bin --snapshot /data/snapshots/TIME-ecus.json"`, `ARGS="compare A B"`, `ARGS="convert SRC DST"`; files in `~/.local/share/obd2tool/firmware/` ([ADR-0042](docs/adr/0042-offline-firmware-analysis.md)) |
 | Check a plan file | `obd2tool plan FILE` ([ADR-0009](docs/adr/0009-plan-format.md)); offline |
@@ -142,6 +148,7 @@ src/obd2tool/
   approvals.py              the owner's session approvals, per capability and vehicle
   writes.py                 changes: parked check, save, send, read back, run log; holding an output; the driving-regeneration exception
   regen.py                  DPF regeneration from the profile's [[regen]] rows: readings, conditions, start and stop (ADR-0036)
+  procedure.py              maintenance procedures from the profile's [[procedure]] rows: steps in order, waits, Enter pauses (ADR-0040)
   link.py                   ObdLink: the interface decoding uses
   elm327.py                 ObdLink over an ELM327 (AT session, line parsing, protocols)
   isotp.py                  ISO-TP: reassembly per sender, and the frames of a message to send
@@ -217,7 +224,8 @@ Thank you to the projects this tool uses or learns from:
   ISO-TP and UDS in C, for the ESP32 work ahead.
 - [can-utils](https://github.com/linux-can/can-utils): the `candump` log format the bus captures use.
 - The [Ross-Tech wiki](https://wiki.ross-tech.com/): the reference for VW/Audi modules and fault codes, and
-  (facts only) the Jetta's DPF regeneration procedures and measuring blocks.
+  (facts only) the Jetta's DPF regeneration procedures and measuring blocks, the electro-mechanical parking
+  brake's basic settings, and the Q7 (4L) module list.
 - [vag-coding.net](https://www.vag-coding.net/tutorials-information/vcds-fap-regeneration/) (facts only): the
   second source of the VW DPF measuring blocks.
 - [OpenRemap](https://github.com/v-arapidis/openremap-core) (MIT, facts only): the shapes of Bosch hardware and
@@ -227,6 +235,15 @@ Thank you to the projects this tool uses or learns from:
 - Bosch's [repair service ECU pages](https://www.bosch-repair-service.com/en/category/engine-control-unit/): the 0261/0281
   hardware number prefixes.
 - Greg Cook's [CRC catalogue](https://reveng.sourceforge.io/crc-catalogue/): the CRC-32 parameters and check values.
+  second source of the VW DPF measuring blocks, and the Q5 (8R) rear pad change steps.
+- [CarPort](https://carport-obd.com/en/wiki/kwp2000-epb-service) (MPP-Engineering; facts only): the EPB
+  service groups, the 12.0 V minimum and the KWP2000 protocol of module 53.
+- The [OBDeleven forum](https://forum.obdeleven.com/) (facts only): the parking brake service channels and an
+  owner's report that they differ on a 2014 Q5.
+- [Ram Forum](https://www.ramforum.com/) owners (facts only): the Ram's ABS bleed sequence and the tools that
+  run it; Stellantis bulletins and the NHTSA files published at static.nhtsa.gov: the ABS initialization
+  routine and a dealer's bleed sequence; the Audi Q7 repair manual on manualslib.com: the Q7's pedal
+  parking brake.
 - Elm Electronics, for the ELM327 datasheet, and the editors of Wikipedia's
   [OBD-II PIDs](https://en.wikipedia.org/wiki/OBD-II_PIDs) table.
 - [x-engineer.org](https://x-engineer.org/?p=5052) "OBD Diagnostic Service (Mode) $02": the cross-check for the

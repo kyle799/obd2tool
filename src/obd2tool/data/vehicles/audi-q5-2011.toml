@@ -30,3 +30,35 @@ about = "obd-ii with the vLinker FS"
 text = "Generic OBD-II expected; verify"
 source = "docs/vehicles.md (expectation, not read from the car)"
 verified = false
+
+# --- Parking brake (ADR-0040), from public sources, 2026-12-03. None of it read from this car. ---
+
+[[fact]]
+about = "parking brake"
+text = "Electro-mechanical parking brake (EPB) with its own module at address 53 (Parking Brake), spoken to with KWP2000"
+source = "Ross-Tech wiki, Working on the Electro-Mechanical Parking Brake (EPB), lists the Q5 (8R) (tool vendor); CarPort wiki kwp2000-epb-service, lists the Q5 8R and says KWP2000 (tool vendor)"
+verified = false
+
+[[module]]
+id = "parking-brake"
+name = "Parking brake (EPB)"
+protocol = "kwp-tp20"
+address = 0x53
+source = "Ross-Tech wiki, Working on the Electro-Mechanical Parking Brake (EPB) (tool vendor): '[53 - Parking Brake]'; KWP2000: CarPort wiki kwp2000-epb-service (tool vendor); TP2.0 assumed as for the Q7's KWP2000 modules"
+verified = false
+
+[[procedure]]
+name = "epb-pad-change"
+module = "parking-brake"
+kind = "parking-brake"
+procedure = "VCDS or OBDeleven: 53 Parking Brake, Basic Settings (04): group 007 opens the rear calipers for the pad change (service position), group 006 closes them, group 010 is the function test (the calipers open and close 3 times). The Ross-Tech page for the Q5 (8R) parking brake shows the A5 (8T) page"
+conditions = "Gear selector in P; parking brake released (cycled ON then OFF; Basic Settings are refused with it on); ignition on, engine off; battery charger connected (the module needs at least 12.0 V); faults checked first. Not while the brakes are taken apart"
+duration = "about 30 s per group after the calipers stop moving (Ross-Tech)"
+steps = [
+  { description = "Basic Settings 04, group 007: open the rear calipers (service position); wait 30 s after they stop moving", wait_s = 30.0 },
+  { description = "Pads changed on both sides: Basic Settings 04, group 006: close the rear calipers; wait 30 s after they stop moving", wait_s = 30.0, pause = true },
+  { description = "Basic Settings 04, group 010: function test, the calipers open and close 3 times; wait 30 s after the noise stops, then read the codes", wait_s = 30.0 },
+]
+source = "vag-coding.net, Q5 (8R) deactivate/activate electric handbrake for rear brake pad change (third party: groups 007 and 006, preconditions); Ross-Tech wiki, Audi A5 (8T) Parking Brake, shown for Audi_Q5_(8R)_Parking_Brake (tool vendor: groups 007, 006, 010, cycle ON then OFF); Ross-Tech wiki, Working on the EPB (tool vendor: 30 s waits, parking brake OFF); CarPort wiki kwp2000-epb-service (tool vendor: 007, 006, 010, 12.0 V, KWP2000)"
+verified = false
+notes = "Request bytes: not known (status F17, F34). OBDeleven's forum gives channels 7 and 6 for a Passat B6 (tool vendor staff); a user there reported the channels differed on a 2014 Q5 TDI (forum). After a module replacement the inclination sensor needs group 020 (Ross-Tech, A5 8T page)"

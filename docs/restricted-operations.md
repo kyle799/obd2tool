@@ -4,7 +4,7 @@ Each operation that is not a plain read, on its own: its class and gate (ADR-000
 restricted and what applies. A restriction covers only the operation named; it does not stop work on the
 general-purpose code under it. Changing an entry needs the owner's OK. Built so far: RO-1 (clear codes,
 ADR-0012), the UDS part of RO-4 (`write-did`, ADR-0014) and the UDS part of RO-2 (`io-control`, `routine`,
-ADR-0015) and the UDS part of RO-13 (`service-reset`, ADR-0030), and RO-14 (`regen`, ADR-0036). Updated 2026-12-03.
+ADR-0015; `procedure`, ADR-0040) and the UDS part of RO-13 (`service-reset`, ADR-0030), and RO-14 (`regen`, ADR-0036). Updated 2026-12-03.
 
 The table says what the tool's own commands do and the constraints they keep. The owner can also send any
 of these operations by hand with `send` under the `raw` approval (ADR-0031): stopped vehicle, shown and
@@ -22,7 +22,7 @@ Gates: **Auth** explicit authorization (the owner's approval).
 | ID | Operation | Class | Gate | Why restricted | Constraints |
 |---|---|---|---|---|---|
 | RO-1 | Clear trouble codes (OBD 04, UDS 14, KWP 14) | W1 | Auth | Also erases freeze frames and resets readiness monitors: the car can fail an inspection until its drive cycles complete, and the evidence of a fault is gone | Codes saved first; engine off unless `--idle`. Built: `clear-codes` (ADR-0012) |
-| RO-2 | Active tests and routines (OBD 08, UDS 2F, UDS 31) | W1 | Auth | Moves actuators (fans, valves, injectors) or runs procedures | Parked; engine off unless the plan is approved for idle; the plan names the stop condition |
+| RO-2 | Active tests and routines (OBD 08, UDS 2F, UDS 31) | W1 | Auth | Moves actuators (fans, valves, injectors) or runs procedures | Parked; engine off unless the plan is approved for idle; the plan names the stop condition. Maintenance procedures (parking brake service position, ABS bleed): `procedure` sends only the steps of the vehicle's `[[procedure]]` row, in order, under the capability that covers them; parked check before every step that sends; a refused step stops it (ADR-0040) |
 | RO-3 | Programming sessions and security access (UDS 10 02, 27; KWP 10 85/86, 27) | W1 | Auth, per module | Unlocks services that can change the module | Standard and extended sessions (UDS 10 01/03, KWP 10 89) are reads (ADR-0010). Security access is decided per module: the vehicle profile names the method and its source and the owner OKs the entry (ADR-0011). |
 | RO-4 | Coding and adaptations (UDS 2E; KWP 2E, 3B; VW long coding) | W1 | Auth | Changes how a module behaves | Every byte written has its meaning stated from a cited source; old value backed up; read back after |
 | RO-5 | Coding out a removed module | W1 | Auth, in a project ADR | Other modules stop expecting it; faults in it are no longer reported | **None authorized now** (the owner, 2026-12-02). Discovery, dependency analysis and research are R. Safety-critical systems (airbag, ABS/ESC, steering, brakes): case by case in a vehicle or swap project ADR |

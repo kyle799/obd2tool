@@ -47,7 +47,14 @@ SCHEMA: dict[str, tuple[dict[str, type], dict[str, type]]] = {
               {"protocol": str, "start": str, "stop": str, "duration": str, "coolant_min_c": float,
                "fuel_min_pct": float, "engine_running": bool, "conditions": str, "pids": str, "blocks": str,
                "drive_speed_min_kmh": float, "drive_rpm_min": float, "drive_rpm_max": float, "notes": str}),
+    # ADR-0040: a stationary maintenance procedure (parking brake service position, ABS bleed, ...). `steps`:
+    # an array of inline tables, each `description` and optionally `request` (hex, several separated by
+    # spaces, sent in order), `wait_s` (seconds to wait after it) and `pause` (the owner presses Enter
+    # before it). No step has a request while none is known.
+    "procedure": ({"module": str, "name": str, "kind": str, "procedure": str},
+                  {"protocol": str, "steps": list, "conditions": str, "duration": str, "notes": str}),
 }
+STEP_KEYS = {"description": str, "request": str, "wait_s": float, "pause": bool}
 REGEN_MODES = ("parked", "driving")
 REQUESTS = re.compile(r"([0-9A-Fa-f]{2})+( +([0-9A-Fa-f]{2})+)*")
 PID_LIST = re.compile(r"[0-9A-Fa-f]{2}( *, *[0-9A-Fa-f]{2})*")
@@ -56,7 +63,7 @@ LISTS = tuple(t for t in SCHEMA if t != "vehicle")
 # What makes two rows of a table the same row: a local row with the same key replaces the packaged one.
 KEYS = {"fact": ("about",), "module": ("id",), "identifier": ("module", "did"), "output": ("module", "did"),
         "routine": ("module", "rid"), "security_access": ("module",), "block_field": ("module", "group", "field"),
-        "service_interval": ("module", "did"), "regen": ("name",)}
+        "service_interval": ("module", "did"), "regen": ("name",), "procedure": ("name",)}
 HEX_WIDTH = {"did": 4, "rid": 4, "tx": 3, "rx": 3, "address": 2, "reset_routine": 4}   # written as hex; other numbers as decimal
 
 
@@ -250,9 +257,50 @@ class Regen:
                 + ("start request known" if self.start else "start request NOT KNOWN"))
 
 
+@dataclass(frozen=True)
+class Step:
+    """One step of a procedure: what it does, and its request(s) when they are known (ADR-0040)."""
+    description: str
+    request: str = ""
+    wait_s: float = 0.0
+    pause: bool = False
+
+    def requests(self) -> list[bytes]:
+        return [bytes.fromhex(t) for t in self.request.split()]
+
+
+@dataclass(frozen=True)
+class Procedure:
+    """A stationary maintenance procedure on one module, as documented, with its steps (ADR-0040)."""
+
+    module: str
+    name: str
+    kind: str                    # what it is for, e.g. "parking-brake", "abs-bleed"
+    procedure: str
+    source: str
+    verified: bool
+    protocol: str = ""           # as on [[regen]]: "uds", or for a kwp-tp20 module "kwp" (default) or "uds"
+    steps: tuple = ()
+    conditions: str = ""
+    duration: str = ""
+    notes: str = ""
+    origin: str = "repo"
+
+    def __post_init__(self):
+        object.__setattr__(self, "steps", tuple(s if isinstance(s, Step) else Step(**s) for s in self.steps))
+
+    def requests(self) -> list[bytes]:
+        return [p for s in self.steps for p in s.requests()]
+
+    def summary(self) -> str:
+        known = sum(bool(s.request) for s in self.steps)
+        return (f"{self.name}: {self.kind}, module {self.module}, {len(self.steps)} step(s), "
+                + (f"requests known for {known}" if known else "requests NOT KNOWN"))
+
+
 ROWS = {"fact": Fact, "module": Module, "identifier": Identifier, "output": Output, "routine": Routine,
         "security_access": SecurityAccess, "block_field": BlockField, "service_interval": ServiceInterval,
-        "regen": Regen}
+        "regen": Regen, "procedure": Procedure}
 
 
 def _provenance(row) -> str:
@@ -278,12 +326,13 @@ class Profile:
     block_fields: tuple[BlockField, ...] = ()
     service_intervals: tuple[ServiceInterval, ...] = ()
     regens: tuple[Regen, ...] = ()
+    procedures: tuple[Procedure, ...] = ()
     local_file: str = ""         # the local findings file that was laid over it, if there is one
 
     @property
     def local_rows(self) -> int:
         tables = (self.facts, self.modules, self.identifiers, self.outputs, self.routines, self.security_access,
-                  self.block_fields, self.service_intervals, self.regens)
+                  self.block_fields, self.service_intervals, self.regens, self.procedures)
         return sum(r.origin == "local" for rows in tables for r in rows)
 
     def tp20_module(self, address: int) -> Module | None:
@@ -323,6 +372,9 @@ class Profile:
     def regen(self, name: str) -> Regen | None:
         return next((r for r in self.regens if r.name == name), None)
 
+    def procedure(self, name: str) -> Procedure | None:
+        return next((r for r in self.procedures if r.name == name), None)
+
     def security(self, module: str | int) -> SecurityAccess | None:
         """The security access entry for a module, only if the owner has OKed it."""
         m = self.module(module)
@@ -361,6 +413,7 @@ class Profile:
             ("Service intervals", self.service_intervals, lambda r: f"{r.module} {r.did:04X} {r.name}"
              + (f" [{r.unit}]" if r.unit else "") + f", {r.reset_text()}"),
             ("Regeneration", self.regens, lambda r: r.summary()),
+            ("Procedures", self.procedures, lambda r: r.summary()),
         ]
         for title, rows, text in sections:
             lines.append(f"{title}:" + ("" if rows else " (none)"))
@@ -451,7 +504,8 @@ def validate(doc: dict, slug: str | None = None, base: dict | None = None) -> li
             errors.append(f"{where}: a kwp-tp20 module has `address` (and no tx/rx)")
         elif m["protocol"] != "kwp-tp20" and ("tx" not in m or "address" in m):
             errors.append(f"{where}: a {m['protocol']} module has `tx` (and optionally `rx`), no `address`")
-    for table in ("identifier", "output", "routine", "security_access", "block_field", "service_interval", "regen"):
+    for table in ("identifier", "output", "routine", "security_access", "block_field", "service_interval", "regen",
+                  "procedure"):
         number = {"identifier": "did", "output": "did", "routine": "rid", "service_interval": "did"}.get(table)
         seen: set[tuple] = set()
         names: set[str] = set()
@@ -479,6 +533,8 @@ def validate(doc: dict, slug: str | None = None, base: dict | None = None) -> li
                     errors.append(f"{where}: `reset_routine` is more than FFFF")
             if table == "regen":
                 _check_regen(where, row, modules.get(row["module"]), names, errors)
+            if table == "procedure":
+                _check_procedure(where, row, modules.get(row["module"]), names, errors)
             if table == "block_field" and not 1 <= row["group"] <= 255:
                 errors.append(f"{where}: `group` must be 1 to 255")
             if table == "block_field" and row["field"] < 1:
@@ -522,6 +578,36 @@ def _check_regen(where: str, row: dict, module: dict | None, names: set[str], er
         errors.append(f"{where}: `fuel_min_pct` must be 0 to 100")
     if row.get("drive_rpm_min", 0) > row.get("drive_rpm_max", float("inf")):
         errors.append(f"{where}: `drive_rpm_min` is above `drive_rpm_max`")
+
+
+def _check_procedure(where: str, row: dict, module: dict | None, names: set[str], errors: list[str]) -> None:
+    """The rules of a [[procedure]] row (ADR-0040), besides the key and type checks every row gets."""
+    if row["name"] in names:
+        errors.append(f"{where}: duplicate procedure name {row['name']!r}")
+    names.add(row["name"])
+    tp20 = bool(module) and module.get("protocol") == "kwp-tp20"
+    if module and module.get("protocol") == "obd":
+        errors.append(f"{where}: module {row['module']!r} is an obd module; a procedure goes to a uds or "
+                      "kwp-tp20 module")
+    elif "protocol" in row and row["protocol"] not in (("kwp", "uds") if tp20 else ("uds",)):
+        errors.append(f"{where}: `protocol` must be " + ("kwp or uds (inside TP2.0)" if tp20 else
+                                                          "uds (the module is reached by its request id)"))
+    for i, step in enumerate(row.get("steps", []), 1):
+        at = f"{where} step {i}"
+        if not isinstance(step, dict):
+            errors.append(f'{at}: a step is a table ({{ description = "...", request = "..." }})')
+            continue
+        if not isinstance(step.get("description"), str) or not step["description"].strip():
+            errors.append(f"{at}: missing `description`")
+        for key, value in step.items():
+            if key not in STEP_KEYS:
+                errors.append(f"{at}: unknown key `{key}` (a step has {', '.join(STEP_KEYS)})")
+            elif type(value) is not STEP_KEYS[key]:
+                errors.append(f"{at}: `{key}` must be {STEP_KEYS[key].__name__}")
+        if isinstance(step.get("request"), str) and not REQUESTS.fullmatch(step["request"].strip()):
+            errors.append(f'{at}: `request` is one or more requests as hex, separated by spaces (e.g. "1003 3101ABCD")')
+        if isinstance(step.get("wait_s"), float) and not 0 <= step["wait_s"] <= 600:
+            errors.append(f"{at}: `wait_s` must be 0 to 600 seconds")
 
 
 def _key(table: str, row: dict) -> tuple:
@@ -570,7 +656,7 @@ def parse(text: str, slug: str | None = None, local: str | None = None, local_fi
     return Profile(**doc["vehicle"], facts=rows["fact"], modules=rows["module"], identifiers=rows["identifier"],
                    outputs=rows["output"], routines=rows["routine"], security_access=rows["security_access"],
                    block_fields=rows["block_field"], service_intervals=rows["service_interval"], regens=rows["regen"],
-                   local_file=local_file if local is not None else "")
+                   procedures=rows["procedure"], local_file=local_file if local is not None else "")
 
 
 def _dir():
@@ -670,17 +756,22 @@ def _toml_string(text: str) -> str:
                          for c in text) + '"'
 
 
+def _toml_value(key: str, v) -> str:
+    if isinstance(v, list):          # a procedure's steps (ADR-0040): one inline table per line
+        return "[\n" + "".join("  { " + ", ".join(f"{k} = {_toml_value(k, x)}" for k, x in item.items()) + " },\n"
+                               for item in v) + "]"
+    return (("true" if v else "false") if isinstance(v, bool) else
+            _toml_string(v) if isinstance(v, str) else
+            f"0x{v:0{HEX_WIDTH[key]}X}" if key in HEX_WIDTH and v >= 0 else str(v))
+
+
 def row_text(table: str, row: dict) -> str:
     """One row as TOML, keys in the schema's order."""
     required, optional = SCHEMA[table]
     lines = [f"[[{table}]]"]
     for key in (*required, *optional, "source", "verified"):
         if key in row:
-            v = row[key]
-            shown = (("true" if v else "false") if isinstance(v, bool) else
-                     _toml_string(v) if isinstance(v, str) else
-                     f"0x{v:0{HEX_WIDTH[key]}X}" if key in HEX_WIDTH and v >= 0 else str(v))
-            lines.append(f"{key} = {shown}")
+            lines.append(f"{key} = {_toml_value(key, row[key])}")
     return "\n".join(lines) + "\n"
 
 

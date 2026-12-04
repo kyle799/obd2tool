@@ -86,6 +86,11 @@
 | `regen --parked`, `--hours H` | off; 2 h | As for `write-did` (no `--idle`: idling is allowed) |
 | `profile add-module/name-field/name-did/add-service/add-regen --verified` | off (`verified = false`) | Read from the car or confirmed by the owner |
 | `profile add-module/name-field/name-did/add-service/add-regen --source TEXT` | with `--verified`: `the car, <today's date>`; otherwise required | Where the finding comes from. These commands write only `$OBD2TOOL_DATA_DIR/vehicles/NAME.toml` (created if needed), never the packaged profiles; a row with the same key replaces the local one. Exit 2, nothing written, if the result would not be valid |
+| `procedure --vehicle NAME [ROW]` | the profile's only `[[procedure]]` row; with several, they are listed | A stationary maintenance procedure (ADR-0040): the row's procedure, source, conditions and steps, each with its requests and `[Enter first]` where the row pauses. No request in any step: says how to find them, sends nothing. Requests: the approval of the capability that covers them (`active-test` for UDS 31 and 2F, else `raw`; none when all are reads), the parked check, a run log (`runs/*-CAPABILITY.jsonl`), then the steps in order: Enter before a pausing step, the parked check again before a step that sends, each request (a refused one stops the procedure), the step's wait. The profile `sim-practice` only with `--sim` |
+| `procedure --dry-run` | off | Show the steps, the approval it would ask and the vehicle check; send nothing, ask nothing |
+| `procedure --idle`, `--parked`, `--hours H` | engine off; off; 2 h | As for `write-did` |
+| `profile add-module/name-field/name-did --verified` | off (`verified = false`) | Read from the car or confirmed by the owner |
+| `profile add-module/name-field/name-did --source TEXT` | with `--verified`: `the car, <today's date>`; otherwise required | Where the finding comes from. These three commands write only `$OBD2TOOL_DATA_DIR/vehicles/NAME.toml` (created if needed), never the packaged profiles; a row with the same key replaces the local one. Exit 2, nothing written, if the result would not be valid |
 | `did/write-did/io-control/routine --vehicle NAME` | off | Print what the profile says the identifier, output or routine is; what is sent is unchanged. An unknown NAME, or a local findings file that is not valid, exits 2 before the adapter is opened |
 | `plan FILE` | - | Check and show a plan file with its SHA-256 (ADR-0009); needs no adapter, sends nothing. Exit 0 valid, 1 not valid, 2 unreadable |
 | `ecus --save` | off | Also save the identity snapshot (contains the VIN; stays outside the repo) |
@@ -163,6 +168,21 @@ When a run needed any retry or recovery, it prints a per-module summary on stder
 `$OBD2TOOL_DATA_DIR/logs/YYYY-MM-DDTHHMMSS-tp20.jsonl` (one line per event with `ms` from the start, then
 `tp20_summary`). `--record` adds the same as `tp20` to the recording, and every recorded exchange now has
 `ms` (when it was sent, from the start) and `took_ms` (how long the adapter took).
+## Vehicle profile keys: `[[procedure]]` (ADR-0040)
+In `src/obd2tool/data/vehicles/NAME.toml` or the local findings file. Every row also has `source` and
+`verified`. `profile check` refuses a row that breaks a rule below.
+| Key | Default | Meaning |
+| `name` | required | Unique in the profile; what `procedure ... ROW` takes |
+| `module` | required | A `[[module]]` id of the profile (UDS request id, or a TP2.0 address); not an `obd` module |
+| `kind` | required | What it is for, e.g. `parking-brake`, `abs-bleed`, `abs-initialization`; printed |
+| `procedure` | required | The documented procedure, as the source gives it; printed |
+| `protocol` | `uds`; `kwp` on a TP2.0 module | On a TP2.0 module, `uds` means UDS inside TP2.0 (always under `raw`) |
+| `conditions`, `duration`, `notes` | none | Printed |
+| `steps` | none | An array of inline tables, in order: `{ description = "...", request = "1003 31010B01", wait_s = 2.0, pause = true }` |
+| step `description` | required | What the step does; printed, and the Enter prompt's text |
+| step `request` | none | Requests as hex, several separated by spaces, sent in order |
+| step `wait_s` | 0 | Seconds to wait after the step (0 to 600, a float); TesterPresent (UDS) or the channel test (TP2.0) keeps the session |
+| step `pause` | false | The owner presses Enter before the step (the work between two steps, e.g. changing the pads) |
 
 ## Makefile variables
 

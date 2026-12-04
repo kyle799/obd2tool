@@ -124,6 +124,14 @@
   snapshot, whose calibration IDs are also searched for), `fw compare` (length, differing regions, hex view,
   changed strings), `fw convert` (Intel HEX, S-record, binary, address ranges; plain ODX blocks out). Our
   own readers, no new dependency. Synthetic files only; no real firmware file has been read (F34).
+- Maintenance procedures (2026-12-03, ADR-0040): `[[procedure]]` profile rows (ordered steps, each a
+  description and, once known, its requests, a wait and an Enter pause) and `procedure --vehicle NAME [ROW]`:
+  the documented procedure with its source and steps; with requests in the row: the approval of the
+  capability that covers them, the parked check (again before every step that sends), the steps in order
+  with Enter where the row pauses, a refused step stops it, everything logged; `--dry-run`. Rows recorded
+  from public sources, unverified, without requests: Q5 "epb-pad-change" (module 53, basic settings 007,
+  006, 010); Ram "abs-bleed" and "abs-initialization" (ABS 747). The Q7 (4L) has a pedal parking brake
+  (fact). The practice car has a made-up parking brake (routines 0B01/0B02). Simulator only, both links.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
@@ -204,6 +212,7 @@ not tested against a car.
    near.
 6. Later, asked of the owner: the app's platform (Android phone or laptop).
 6a. Ram: find the service counters (F31).
+6b. Q5 and Ram: the brake procedures' requests (F34).
 7. CAN interface or the board's transceiver arrives: F29 (`make can ARGS=info`), then a listen-only
    `bus record` at each car's OBD port (F28: is normal traffic visible there?).
 8. In truck_computer: take the generated header (F6) and write `O` lines; the logger and dashboard read them.

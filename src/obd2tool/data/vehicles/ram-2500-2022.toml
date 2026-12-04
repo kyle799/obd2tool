@@ -266,3 +266,34 @@ pids = "8B, 7C, 78, 7A, 7B"
 source = "Stellantis TSB MC-11025642-0001 (manufacturer, static.nhtsa.gov/odi/tsbs/2025/MC-11025642-0001.pdf); ramforum.com thread 213559 (forum: AlfaOBD on a 2022 6.7, duration); conditions: Stellantis TSB MC-10217426-9999 for 2010-2012 6.7 trucks (manufacturer, static.nhtsa.gov/odi/tsbs/2015/MC-10217426-9999.pdf)"
 verified = false
 notes = "The start request is not known (status F33): capture AlfaOBD doing it. The gateway drops non-read requests at the OBD port: the bypass cable is needed for the start, not for the readings"
+
+# --- ABS bleed and initialization (ADR-0040), from public sources, 2026-12-03. None of it read from this
+# --- truck, and none of the sources names the 2022 2500.
+
+[[procedure]]
+name = "abs-bleed"
+module = "abs"
+kind = "abs-bleed"
+procedure = "Base brake bleed, then the scan tool's ABS bleed (ABS, Miscellaneous Functions: the tool cycles the hydraulic control unit's pump and valves while someone works the brake pedal as it says), then the base brake bleed again. A dealer did exactly this sequence after replacing an HCU and ABS module, followed by the ABS initialization. Owners say the HCU cannot be bled without a scan tool, and name wiTECH and AlfaOBD as tools that do it"
+conditions = "Check and clear the ABS module's codes first (forum, quoting service information)"
+steps = [
+  { description = "Bleed the base brakes (by hand or with a pressure bleeder)" },
+  { description = "Scan tool: ABS, Miscellaneous Functions, ABS bleed; follow the tool's prompts (brake pedal)", pause = true },
+  { description = "Bleed the base brakes again", pause = true },
+]
+source = "NHTSA investigation file INRD-PE22012-10693P1, dealer case note on a 2018 Ram 3500 (manufacturer case record: 'performed base bleed, ABS bleed and base bleed once again. Performed ABS initialization'); ramforum.com threads 222539 and 217992 (forum: scan tool needed for the HCU, ECU VIEW > ABS MISCELLANEOUS FUNCTIONS, wiTECH or AlfaOBD; read from search result summaries, the site refused the page fetch)"
+verified = false
+notes = "Request bytes: not known (status F34): record AlfaOBD or another tool running it. The gateway drops non-read requests at the OBD port: the bypass cable is needed. The ABS module's request id 747 is from opendbc, unverified"
+
+[[procedure]]
+name = "abs-initialization"
+module = "abs"
+kind = "abs-initialization"
+procedure = "wiTECH: 'ABS Initialization Routine', under the ABS tab in 'Miscellaneous Functions'; it initializes the ABS module and clears offsets. Published after an ABS software flash on 2019-2022 Ram 3500 and 4500/5500 with ESC; if the ABS is not initialized its indicator flashes continuously"
+conditions = "Vehicle temperature above 10 °C (50 °F); parked on level ground, wheels pointing straight ahead (manufacturer, for the 3500 and 4500/5500)"
+steps = [
+  { description = "Scan tool: ABS, Miscellaneous Functions, ABS Initialization Routine; follow the tool's prompts" },
+]
+source = "Stellantis TSB 08-222-24, 2024-10-11, 2019-2022 Ram 3500 pickup, 3500 and 4500/5500 cab chassis (manufacturer, static.nhtsa.gov/odi/tsbs/2024/MC-11008917-0001.pdf); NHTSA INRD-PE22012-10693P1 (dealer case note: initialization after an HCU and ABS module replacement)"
+verified = false
+notes = "Request bytes: not known (status F34). Whether the 2500 has the same routine: unverified (the bulletin does not list it)"

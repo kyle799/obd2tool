@@ -13,6 +13,7 @@ vehicle: what it answers teaches the commands, not any car.
 | TP2.0 `01` | Identification, two codes, measuring blocks 001, 002, 003 and 125, supported functions |
 | TP2.0 `17` | The same with one code; refuses reads until the `10 89` session, which the tool starts by itself |
 | Made-up regeneration (ADR-0036; profile `sim-practice`, `--sim` only) | Engine routines `0A01` (parked) and `0A02` (driving) start it, `31 02` stops it; while it runs PID 8B's soot trigger falls and PIDs 7C and 78 rise. Coolant 85 °C, fuel 50 % (PIDs 05, 2F) |
+| Made-up parking brake (ADR-0040; profile `sim-practice`, `--sim` only) | Engine routine `0B01` opens the made-up calipers, `0B02` closes them (refused when not open); identifier `0B00` reads 01 open, 00 closed |
 
 | Step | Command |
 |---|---|
@@ -30,6 +31,7 @@ vehicle: what it answers teaches the commands, not any car.
 | 9. The approvals in force; end them | `make sim ARGS="approvals"`, `make sim ARGS="approvals --revoke"` |
 | 10. What was done | `ls ~/.local/share/obd2tool/sim/runs/`, `make sim ARGS="provenance show"` |
 | 10a. A regeneration: plan, then start; Ctrl-C sends the stop | `make sim ARGS="regen --vehicle sim-practice practice-parked --dry-run"`, then without `--dry-run`; over the simulated bus: `make sim ARGS="--can sim regen --vehicle sim-practice practice-parked"` |
+| 10b. A parking brake procedure: steps, then run them; Enter before closing | `make sim ARGS="procedure --vehicle sim-practice --dry-run"`, then without `--dry-run`; over the simulated bus: `make sim ARGS="--can sim procedure --vehicle sim-practice"` |
 | 11. Name a measuring block field and see it (under any profile name: the practice car's own profile, `sim-practice`, has no TP2.0 module) | `make sim ARGS='profile add-module audi-q7-2009 engine "Practice engine" --tp20 01 --source practice'`, `make sim ARGS='profile name-field audi-q7-2009 --tp20 01 1 1 "Practice speed" --source practice'`, `make sim ARGS="blocks --tp20 01 1 --vehicle audi-q7-2009"` |
 
 - Practice data is kept apart: approvals, run logs, snapshots, logs, the provenance register and the local
@@ -179,6 +181,20 @@ car yet (status F33): today `regen` shows the readings, the conditions and the d
 | Driving regeneration | Only a row with `mode = "driving"` starts while the vehicle moves (ADR-0036); the targets (speed, rpm) show `IN BAND` or `not now`. |
 | What was done | `~/.local/share/obd2tool/runs/*.jsonl`: the requests, the answers, every round of readings |
 
+## Maintenance procedures: parking brake, ABS bleed (ADR-0040)
+
+No request is known for any car yet (status F34): today `procedure` shows the documented procedure, its
+conditions and its steps. The Q7 (4L) has a pedal parking brake: no electronic step for a rear pad change.
+
+| Want to | Do |
+|---|---|
+| See a vehicle's procedures | `make profile ARGS="show NAME"` (section "Procedures"); `make run ARGS="procedure --vehicle audi-q5-2011"`, `ARGS="procedure --vehicle ram-2500-2022 abs-bleed"` |
+| Q5: find the requests | `make run ARGS="modules --tp20 53-53"` (does the module answer, KWP or UDS), then the basic settings groups 007, 006 and 010 by hand with `make run ARGS="send --tp20 53 HEX..."` under the `raw` approval (the KWP requests are status F17), or a `bus record` capture while VCDS or OBDeleven runs them; what worked goes in the row's steps with the source |
+| Ram: find the requests | With the bypass cable fitted and a CAN interface on the bus, `make can CAN=can0 ARGS="bus record --seconds 300"` while AlfaOBD (or another tool) runs the ABS bleed; find its requests to 747 in the capture; put them in the row's steps with the source |
+| Practise | `make sim ARGS="procedure --vehicle sim-practice --dry-run"`, then without `--dry-run`: answer `y` at the approval, press Enter at step 4 |
+| Run one, once the row has requests | `make run ARGS="procedure --vehicle NAME ROW --dry-run"` first; then without `--dry-run`: parked check (engine off unless `--idle`), the approval, the steps in order with Enter where the row pauses; a refused request stops it, Ctrl-C stops at the current step |
+| What was done | `~/.local/share/obd2tool/runs/*.jsonl`: every step's requests and answers, and where it stopped |
+
 ## Recording what was found (ADR-0022)
 
 Findings go to a private file per vehicle, `~/.local/share/obd2tool/vehicles/NAME.toml` (printed as
@@ -239,6 +255,10 @@ A recording is read by a person before it is copied into `tests/fixtures/`, with
 | `regen`: "The vehicle is moving" | The row is a parked one | Stop; only `mode = "driving"` rows start while moving |
 | `regen`: Ram start gets no answer, readings work | The gateway drops non-read requests at the OBD port | The bypass cable (docs/access-methods.md) |
 | `regen`: "made up for the simulator: use it with --sim only" | `sim-practice` named on a real link | Use the vehicle's own profile |
+| `procedure`: "No request is known for this procedure" | No step of the row has a `request` (status F34) | See "Maintenance procedures" above for how to find them |
+| `procedure`: "Step N: the module did not accept ..." | The module refused (code shown) or did not answer; the steps after it were not run | Read the refusal code; on the Ram, the bypass cable. The run log says which steps ran |
+| `procedure`: "The engine is running" | The parked check wants the engine off | Switch it off, or `--idle` if the procedure needs it |
+| `procedure`: "has no maintenance procedures" | The profile has no `[[procedure]]` row (the Q7: pedal parking brake) | - |
 | `service-reset`: no answer on the Ram, while `service` reads fine | The gateway drops changes at the OBD port | The bypass cable or an authorized unlock (docs/access-methods.md) |
 | `service-reset`: "The new value is N bytes; the module holds M" | The row's `reset_write` has the wrong length | Fix the row (`profile add-service` again with the right bytes) |
 | `service-reset`: read back OK but the dash still shows the old value | The identifier is a copy; the counter lives elsewhere (the cluster) or needs a routine | Undo with the printed command; keep looking with sweeps |
