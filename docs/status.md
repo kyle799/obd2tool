@@ -84,12 +84,12 @@
   `coding`, or starts the row's routine under `active-test`). Simulator only; no row exists for any car.
 - `send` and the `raw` approval (2026-12-03, ADR-0031): any OBD, UDS or KWP2000 request the owner types, to
   any module, over either link, programming included; shown and decoded first, parked check, logged.
-  `service-reset --value`. Simulator only.
+  `service-reset --value`; `send --at` for the owner's own adapter commands (ADR-0032). Simulator only.
 - Plan format (2026-12-02, ADR-0009 proposed): `plan.py` validates a plan, computes its SHA-256 and checks a
   confirmation against plan, target identity, session and age; `plan FILE` shows one. For programming (W2)
   only; no W2 capability is registered and no runner exists.
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 647 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
+- 648 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).

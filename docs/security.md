@@ -14,7 +14,7 @@ is typed at a terminal, or told to an agent, which records it with the owner's w
 `clear-codes` (OBD 04, UDS 14 FF FF FF, KWP 14 FF 00; ADR-0012) `coding` (UDS 2E to identifiers outside
 F180-F19F; ADR-0014) and `active-test` (UDS 2F, and 31 outside E200-E2FF and FF00-FFFF; ADR-0015).
 `raw` (ADR-0031): any non-empty OBD, UDS or KWP2000 request the owner types with `send`, programming
-included; each request is printed with its name and "read"/"CHANGE"/"PROGRAMMING" first, the vehicle must be
+included, and ELM327 adapter commands with `send --at` (ADR-0032); each request is printed with its name and "read"/"CHANGE"/"PROGRAMMING" first, the vehicle must be
 stopped, and every request and answer is logged. The guards are there to prevent accidents, not to limit
 the owner. A hashed plan (`plan.py`, ADR-0009, proposed) is for a programming runner, which is not built. Each
 restricted or prohibited operation, with its reason: [restricted-operations.md](restricted-operations.md).

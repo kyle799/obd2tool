@@ -90,8 +90,8 @@ class Elm327Link(ObdLink):
         if not _ok(self.at("ATSP0")):
             raise LinkError("Adapter didn't accept ATSP0")
 
-    def at(self, cmd: str, timeout: float = 2.0) -> list[str]:
-        safety.check_at_command(cmd)
+    def at(self, cmd: str, timeout: float = 2.0, grant: safety.Grant | None = None) -> list[str]:
+        safety.check_at_command(cmd, grant)
         if not cmd.upper().startswith("AT"):
             cmd = "AT" + cmd
         return self.t.request(cmd, timeout=timeout)

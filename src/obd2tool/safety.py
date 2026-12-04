@@ -238,11 +238,14 @@ def check_kwp_request(payload: bytes, grant: Grant | None = None) -> None:
     raise WriteBlocked(f"Refused KWP2000 service {name}: {reason}. Not a read, and no approved capability covers it.")
 
 
-def check_at_command(cmd: str) -> None:
+def check_at_command(cmd: str, grant: Grant | None = None) -> None:
     body = cmd.replace(" ", "").upper()
     if body.startswith("AT"):
         body = body[2:]
     if body in READ_ONLY_AT or any(p.fullmatch(body) for p in READ_ONLY_AT_PATTERNS):
+        return
+    # ADR-0032: the owner's own adapter commands (send --at), under the `raw` approval.
+    if body and grant is not None and grant.capability == "raw" and time.time() < grant.expires:
         return
     raise WriteBlocked(f"Refused adapter command AT{body}: not on the read-only list (ADR-0002).")
 
@@ -261,6 +264,13 @@ def describe(protocol: str, payload: bytes) -> str:
     programming requests and memory erase."""
     if not payload:
         return "empty"
+    if protocol == "at":
+        text = payload.decode("ascii", "replace")
+        try:
+            check_at_command(text)
+            return "read: adapter session setting or query"
+        except WriteBlocked:
+            return "CHANGE: adapter setting; it may be kept in the adapter's memory (RO-11)"
     names = {"obd": OBD_NAMES, "uds": UDS_NAMES, "kwp": KWP_NAMES}[protocol]
     name = names.get(payload[0], "service not known to this tool")
     try:

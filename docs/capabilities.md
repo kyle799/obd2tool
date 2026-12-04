@@ -94,7 +94,7 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | Engine swap integration | Not researched | Auth + review | RO-9 |
 | Replacement-module mileage or hours initialization | Unsupported: not built | Auth (+ review if not established) | RO-12 |
 | Service counter reset | Supported (simulator) for UDS counters with a profile row: `service-reset` (ADR-0030); no counter known for any car; VW/Audi KWP adaptation not built | Auth | RO-13 |
-| Adapter configuration writes | Unsupported: refused by `safety.py` | Auth | RO-11 |
+| Adapter configuration writes | Supported by hand: `send --at` (ADR-0032) | Auth: `raw` | RO-11 |
 | Any request by hand, programming included (`send`) | Supported (simulator; both links) | Auth: the `raw` approval (ADR-0031) | any |
 
 ## Prohibited

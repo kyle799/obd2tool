@@ -110,6 +110,7 @@ For finding out what the normal traffic on a bus means. Recording only receives.
 | Change something by hand | `make run ARGS="send --tx 7E0 1003 2E060001"`: the requests in order, here an extended session then a write. Asks for `raw` once per session; the old value of a written identifier is printed with an undo |
 | VW/Audi KWP2000, or UDS inside TP2.0 | `send --tp20 01 HEX...`, `send --tp20 01 --uds HEX...` |
 | An OBD-II broadcast | `send --obd 04` (the first byte is the service) |
+| Change the adapter's own settings | `send --at "ATPP 0C SV 08"` (ADR-0032). Unplug the adapter or `send --at ATZ` before the next command |
 | Approve `raw` through an agent | Tell the agent; it runs `approve raw --owner-said "..."` (ADR-0013) |
 | Flash a module | `send` takes 34/36/37 like anything else (the owner, 2026-12-03). Stable supply, a full backup, and the manufacturer's sequence; a failure part way can leave the module unable to start |
 

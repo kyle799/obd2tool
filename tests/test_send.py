@@ -36,11 +36,30 @@ def test_raw_grant_covers_any_request(protocol, payload):
     check(raw())
 
 
-def test_raw_grant_does_not_cover_an_empty_request_or_adapter_commands():
+def test_raw_grant_covers_adapter_commands_but_not_an_empty_request():
     with pytest.raises(WriteBlocked):
         safety.check_uds_request(b"", raw())
-    with pytest.raises(WriteBlocked):
-        safety.check_at_command("ATPP 0C SV 08")
+    for g in (None, raw("coding"), raw(expires=1.0)):
+        with pytest.raises(WriteBlocked):
+            safety.check_at_command("ATPP 0C SV 08", g)
+    safety.check_at_command("ATPP 0C SV 08", raw())
+    assert safety.describe("at", b"ATPP0CSV08").startswith("CHANGE: adapter setting")
+    assert safety.describe("at", b"ATRV").startswith("read")
+
+
+def test_send_at(data, monkeypatch, capsys):
+    asked = answer(monkeypatch, "n")
+    assert cli.main(["--sim", "send", "--at", "ATRV", "@1"]) == 0
+    out = capsys.readouterr().out
+    assert asked == [] and "< 12.4V" in out and "< SIMULATED ADAPTER" in out
+    assert cli.main(["--sim", "send", "--at", "ATPP 0C SV 08"]) == 2
+    assert len(asked) == 1
+    asked = answer(monkeypatch, "y")
+    assert cli.main(["--sim", "send", "--at", "ATPP 0C SV 08"]) == 0
+    assert "> ATPP 0C SV 08\n< OK" in capsys.readouterr().out
+    assert log_records(data)[-1] == {**log_records(data)[-1], "sent": "ATPP 0C SV 08"}
+    assert cli.main(["--sim", "--can", "sim", "send", "--at", "ATRV"]) == 2
+    assert "raw CAN link has no adapter commands" in capsys.readouterr().err
 
 
 def test_describe_names_reads_changes_and_programming():

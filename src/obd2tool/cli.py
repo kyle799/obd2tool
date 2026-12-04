@@ -728,8 +728,11 @@ def cmd_send(s: Session) -> None:
     straight out; anything else needs the `raw` approval once per session, never while the vehicle moves,
     and is logged with what came back. Each request is shown and decoded first."""
     a = s.args
+    if a.at:
+        return _send_at(s)
     if sum(bool(x) for x in (a.tx, a.tp20, a.obd)) != 1:
-        raise Obd2ToolError("Give one of --tx ID (UDS to one module), --tp20 ADDR (VW/Audi) or --obd (broadcast).")
+        raise Obd2ToolError("Give one of --tx ID (UDS to one module), --tp20 ADDR (VW/Audi), --obd (broadcast) "
+                            "or --at (adapter commands).")
     try:
         payloads = [bytes.fromhex(h) for h in a.requests]
     except ValueError:
@@ -782,6 +785,36 @@ def cmd_send(s: Session) -> None:
         if log:
             log.close()
             print(f"Run log: {log.path}", file=sys.stderr)
+
+
+def _send_at(s: Session) -> None:
+    """The owner's own ELM327 commands (ADR-0032). Session settings and queries go at once; anything else
+    (programmable parameters, baud rate, saved protocol) needs the `raw` approval and is logged."""
+    if not isinstance(s.link, Elm327Link):
+        raise Obd2ToolError("--at is for an ELM327 adapter; the raw CAN link has no adapter commands.")
+    if any((s.args.tx, s.args.tp20, s.args.obd)):
+        raise Obd2ToolError("--at sends adapter commands only; don't combine it with --tx, --tp20 or --obd.")
+    cmds = [c if c.upper().startswith("AT") else "AT" + c for c in s.args.requests]
+    print("To the adapter:")
+    for c in cmds:
+        print(f"  {c:24} {safety.describe('at', c.encode())}")
+    grant = log = None
+    if any(safety.describe("at", c.encode()).startswith("CHANGE") for c in cmds):
+        grant = approvals.Approvals().require("raw", _vehicle(s), hours=s.args.hours)
+        log = writes.run_log("raw")
+        log.write({"capability": "raw", "approval": grant.source, "to": "adapter", "requests": cmds})
+    try:
+        for c in cmds:
+            lines = s.link.at(c, timeout=5.0, grant=grant)
+            print(f"> {c}\n< {' | '.join(lines) or '(no answer)'}")
+            if log:
+                log.write({"sent": c, "answers": lines})
+    finally:
+        if log:
+            log.close()
+            print(f"Run log: {log.path}", file=sys.stderr)
+    print("The adapter's settings may now differ from what this tool expects: unplug it or send ATZ before "
+          "the next command.")
 
 
 def _send_each(payloads, protocol, send, log) -> None:
@@ -1055,6 +1088,7 @@ def build_parser() -> argparse.ArgumentParser:
     snd.add_argument("--tp20", metavar="ADDR", help="VW/Audi: KWP2000 to this TP2.0 address")
     snd.add_argument("--uds", action="store_true", help="with --tp20: UDS inside the TP2.0 channel")
     snd.add_argument("--obd", action="store_true", help="an OBD-II broadcast: the first byte is the service")
+    snd.add_argument("--at", action="store_true", help="ELM327 adapter commands, e.g. \"ATPP 0C SV 08\" (ADR-0032)")
     snd.add_argument("--timeout-ms", type=int, help="how long to wait for an answer (UDS)")
     sv = sub.add_parser("service", help="read the service counters the vehicle's profile lists (oil life, ...)")
     sr = sub.add_parser("service-reset", help="reset one service counter as its profile row says (needs approval)")
