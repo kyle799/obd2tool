@@ -15,7 +15,7 @@
 | `--baud N` | try 38400, 115200, 9600, 230400, 500000 | Baud rate; the first that answers `ATI` with "ELM" is used |
 | `--replay FILE` | none | Use a transcript instead of an adapter |
 | `--sim` | off | Practice: the built-in made-up car (`sim.practice_car()`) instead of an adapter, new on every run. The data directory becomes its `sim` subfolder (approvals, run logs, snapshots, logs, provenance register, local findings files), and the first line on stderr says it is the simulator. Not with `--replay` or `--port` (exit 2) |
-| `--record FILE` | none | Record the session to FILE, VIN redacted |
+| `--record FILE` | none | Record the session to FILE, VIN redacted; with the time of each exchange and the TP2.0 report (ADR-0038) |
 | `--can INTERFACE` | none | The raw CAN link (ADR-0028): a SocketCAN interface (`can0`) instead of an ELM327 adapter. With `--sim`: the practice car on a simulated bus (any name, e.g. `sim`). Not with `--replay`, `--port` or `--record` (exit 2). The bit rate is set on the interface, outside the tool |
 | `--can-29bit` | off | With `--can`: OBD-II broadcasts on 29-bit ids (18DB33F1) instead of 7DF |
 | `baseline [--label NAME] [--uds11/--uds29/--tp20 RANGE]` | OBD ids only | `info`, `ecus --save`, `pids`, `dtc`, `modules --save` in one run; the snapshots go into the provenance register under NAME. Reads only |
@@ -125,6 +125,29 @@ In `src/obd2tool/data/vehicles/NAME.toml` or the local findings file (`profile a
 | `blocks` | none | Measuring block groups to show, decimal, comma-separated (TP2.0 modules only); field names from `[[block_field]]` |
 | `drive_speed_min_kmh`, `drive_rpm_min`, `drive_rpm_max` | none | Driving rows only: targets shown live as `IN BAND` or `not now` |
 | `notes` | none | Printed |
+
+## VW TP2.0 timing (`tp20.Timing`, ADR-0038)
+
+Not command-line options: one dataclass in `src/obd2tool/tp20.py`, so every time and count is in one
+place. The module's A1 answer replaces the block size, T1 and T3 for its channel.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `setup_ms` | 40 | Adapter listen window after the setup request and after A0. Longer lets the module's repeated setup answers delay A0 past the point where it gives up (Q7, 200 ms: no answer) |
+| `setup_tries` | 2 | Channel setups per open; a refusal (D6-D8) is not repeated |
+| `ack_timeout_ms` | 100 | How long to wait for the module's ACK until its A1 gives its T1 |
+| `module_t1_ms` | 100 | How long the module waits for our ACK: the T1 our A0 sends (`8A`); the listen window stays inside it |
+| `window_min_ms`, `window_max_ms`, `window_share` | 40, 150, 0.7 | Data listen window: `window_share` of the module's T1, within min and max (70 ms for 100 ms) |
+| `ack_retries` | 2 | Times a read's block is sent again without an ACK (the Q7's modules repeat theirs twice) |
+| `polls` | 40 | Channel tests (A3) while a module works on an answer, per message |
+| `keepalive_s` | 0.5 | A channel test after this long without traffic |
+| `keepalive_tries` | 2 | Channel tests without an answer before the channel counts as lost |
+| `read_resends` | 1 | Times a read is sent again on a new channel after the channel failed; changes: never |
+
+When a run needed any retry or recovery, it prints a per-module summary on stderr and writes
+`$OBD2TOOL_DATA_DIR/logs/YYYY-MM-DDTHHMMSS-tp20.jsonl` (one line per event with `ms` from the start, then
+`tp20_summary`). `--record` adds the same as `tp20` to the recording, and every recorded exchange now has
+`ms` (when it was sent, from the start) and `took_ms` (how long the adapter took).
 
 ## Makefile variables
 

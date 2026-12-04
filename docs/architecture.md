@@ -19,7 +19,10 @@ Module reads (ADR-0008): `ObdLink.uds(target, payload)` sends one UDS request to
 addressing: `ATSH` request id, `ATCRA` answer id, flow control from the request id with `ATFCSH`/`ATFCSD`/
 `ATFCSM1`); `uds_scan` accepts any answer matching a pattern, for discovery. VW TP2.0 (`tp20.py`) uses raw
 frames (`ATCAF0`) through `Elm327Link._raw_frames`, which only tp20.py calls. Settings are sent only when they
-change and put back to the OBD-II defaults before the next broadcast request.
+change and put back to the OBD-II defaults before the next broadcast request. A `Tp20` channel recovers by
+itself (ADR-0038): setup retries, a read's block sent again without an ACK, a new channel and the read
+sent again once after lost frames or a closed channel; never a change. Its `tp20.Report` (on the link)
+counts what that took; `cli.Session.close` prints it, logs it and adds it to the recording.
 
 The raw CAN link (ADR-0028): `CanLink` implements the same private methods on a `CanBus`. It pads requests
 to 8 bytes, answers a first frame with flow control `30 00 00` on the physical id, waits for the module's

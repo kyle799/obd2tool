@@ -6,6 +6,7 @@ answer can't be parsed.
 """
 
 import json
+import time
 from pathlib import Path
 
 from obd2tool.elm327 import check_lines, parse_frame
@@ -21,23 +22,31 @@ class RecordingTransport:
     def __init__(self, inner: Transport):
         self.inner = inner
         self.exchanges: list[dict] = []
+        self.start = time.monotonic()
 
     def request(self, cmd: str, timeout: float = 5.0) -> list[str]:
+        sent = time.monotonic()
         lines = self.inner.request(cmd, timeout)
-        self.exchanges.append({"cmd": cmd, "lines": list(lines)})
+        done = time.monotonic()
+        # When each command left (ms from the start) and how long the adapter took to answer (ADR-0038):
+        # the timings a TP2.0 session needs are read from these.
+        self.exchanges.append({"cmd": cmd, "lines": list(lines), "ms": round((sent - self.start) * 1000),
+                               "took_ms": round((done - sent) * 1000)})
         return lines
 
     def close(self) -> None:
         self.inner.close()
 
-    def save(self, path: str | Path, description: str) -> None:
+    def save(self, path: str | Path, description: str, extra: dict | None = None) -> None:
+        """Write the transcript; `extra` adds sections (the TP2.0 report, ADR-0038)."""
         exchanges = [
-            {"cmd": ex["cmd"], "lines": redact_vin_lines(ex["lines"])}
+            {**ex, "lines": redact_vin_lines(ex["lines"])}
             if ex["cmd"].replace(" ", "").upper() in VIN_REQUESTS
             else ex
             for ex in self.exchanges
         ]
-        doc = {"description": description, "source": "recorded, VIN redacted", "exchanges": exchanges}
+        doc = {"description": description, "source": "recorded, VIN redacted", "exchanges": exchanges,
+               **(extra or {})}
         Path(path).write_text(json.dumps(doc, indent=1) + "\n")
 
 

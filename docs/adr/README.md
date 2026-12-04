@@ -58,3 +58,4 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0035](0035-service-06-test-results.md) | Service 06 test results: names and unit and scaling ids as data, PASS/FAIL against the limits | Accepted |
 | [0036](0036-dpf-regeneration.md) | DPF regeneration: `[[regen]]` rows in the vehicle profile, the `regen` command, and one exception to the moving rule (a driving row) | Accepted; amends ADR-0011 and ADR-0031 |
 | [0037](0037-bus-definitions-from-opendbc.md) | Bus message definitions imported from opendbc, unverified: `bus import-dbc` | Accepted; amends ADR-0029 |
+| [0038](0038-tp20-recovery.md) | VW TP2.0 recovery: setup retries, retransmission, reopening for reads (never changes), a report of what it took | Accepted |

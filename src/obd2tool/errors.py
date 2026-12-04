@@ -10,6 +10,11 @@ class LinkError(Obd2ToolError):
     """The adapter or the bus reported an error."""
 
 
+class UnknownOutcome(LinkError):
+    """A change was sent, then the link failed before its answer: whether it was carried out is unknown.
+    It is never sent again automatically (ADR-0038)."""
+
+
 class NotSupportedYet(Obd2ToolError):
     """Something this version deliberately doesn't handle yet."""
 

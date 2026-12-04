@@ -64,8 +64,23 @@ class Session:
         self.link = Elm327Link(self.recorder or transport)
 
     def close(self) -> None:
+        report = getattr(self.link, "tp20_report", None)
+        tp20_report = report.to_dict() if report is not None and report.any() else None
+        if tp20_report:      # ADR-0038: what the TP2.0 channels needed, for the next visit
+            print("TP2.0 retries and recoveries this run:", file=sys.stderr)
+            for line in report.summary():
+                print(line, file=sys.stderr)
+            log = JsonlLog(data_dir() / "logs" / f"{time.strftime('%Y-%m-%dT%H%M%S')}-tp20.jsonl")
+            try:
+                for event in tp20_report["events"]:
+                    log.write({"tp20": event})
+                log.write({"tp20_summary": tp20_report["modules"]})
+            finally:
+                log.close()
+            print(f"TP2.0 log: {log.path}", file=sys.stderr)
         if self.recorder:
-            self.recorder.save(self.args.record, f"obd2tool {self.args.command}")
+            self.recorder.save(self.args.record, f"obd2tool {self.args.command}",
+                               {"tp20": tp20_report} if tp20_report else None)
             print(f"Recorded (VIN redacted) to {self.args.record}", file=sys.stderr)
         self.link.close()
 
