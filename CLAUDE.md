@@ -1,8 +1,10 @@
 # obd2tool
 
 Read README.md, then docs/status.md, docs/vehicles.md and ADR-0002 (read-only) before changing anything.
-ADR-0004 explains the layers and the data file format. Before any write or programming work: ADR-0007,
-ADR-0011 (approval), docs/restricted-operations.md, docs/access-methods.md and docs/roadmap.md.
+ADR-0004 explains the layers and the data file format. ADR-0026 sets the scope: the whole vehicle platform,
+OBD-II port first, with the data and tests for what the truck_computer board will reach. Before any write
+or programming work: ADR-0007, ADR-0011 (approval), docs/restricted-operations.md, docs/access-methods.md
+and docs/roadmap.md.
 
 ## Rules
 - **Reads pass, changes need the owner's approval.** Every request goes through `src/obd2tool/safety.py`:
@@ -27,7 +29,8 @@ ADR-0011 (approval), docs/restricted-operations.md, docs/access-methods.md and d
 - Don't install toolchains on the host. Everything runs through the `Makefile` (container); the adapter goes
   in with `--device`.
 - The owner's `~/truck_computer` repo switches relays on a real truck: don't change it from here. Firmware
-  reuse goes through this repo's data files (ADR-0004).
+  reuse goes through this repo's data files (ADR-0004). Bus messages, capture analysis, simulator models and
+  tests for what its board does on a vehicle's CAN bus belong here (ADR-0026).
 - PID scaling changes in `data/*.toml` update `tests/test_pids.py`; a format change is a new ADR (the C
   generator depends on it).
 - Open-source code: check the license, pin the version, keep attribution, record it in ADR-0005 or a new

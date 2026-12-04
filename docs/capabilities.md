@@ -1,6 +1,7 @@
 # Capability matrix
 
-What the tool can do, by capability (ADR-0007). Two separate questions, two columns. Updated 2026-12-02.
+What the tool can do, by capability (ADR-0007). Two separate questions, two columns. Updated 2026-12-03.
+The owner's eight platform capabilities (ADR-0026) are the first table; the detail is in the tables after it.
 
 **Technical:** **Supported**: built and tested (against synthetic data unless a car is named).
 **Unsupported**: not built, or known not to work; the reason is given. **Not researched**: whether it can
@@ -12,6 +13,23 @@ on the X list; no authorization exists.
 
 A read that needs a new service or adapter command on the read allowlists also needs an ADR first; the
 "Next" column says so.
+
+## The platform's eight capabilities (ADR-0026)
+
+"Port" is what works through the OBD-II connector with the adapter. "Beyond the port" is what needs the
+truck_computer board's CAN access; this repo holds its data, simulator models and tests.
+
+| Capability | Port: state | Beyond the port: state | Still needed |
+|---|---|---|---|
+| Manufacturer trouble codes, read | Works on the Q7 (TP2.0) and the Ram (UDS, through the gateway), 2026-12-03 | - | Q7 engine and transmission don't open a channel (F25); Q5 and Jetta unread |
+| Manufacturer trouble codes, clear | Built (simulator): `clear-codes` | - | First car run (F15); the Ram needs the bypass cable or an authorized unlock |
+| Live telemetry to the home server | `live` and `log` work on the Q7 and Ram; no output in the server's format | Not built: C tables (F6) | Roadmap phase 11 |
+| Module discovery and communication | Works on the Q7 and Ram | Not built: raw CAN link | Roadmap phase 12 |
+| Comfort features (windows, lighting, climate) | UDS output tests built (simulator): `io-control`; VW/Audi KWP output tests not built | Not built: no bus message data or format | Output identifiers per car (F19); roadmap phase 13 |
+| Stationary maintenance (parking brake service, ABS bleeding) | UDS `routine` built (simulator); VW/Audi basic settings not built | - | Routine identifiers and basic-settings requests from the car or a cited source; which cars have an electronic parking brake is unread; roadmap phase 14 |
+| Service interval reset | Not built | - | VW/Audi adaptation requests and the cars' channels (F17) |
+| Module configuration backup and restore | UDS: `did`, `sweep` and `write-did` built (simulator); no backup store. VW/Audi coding read and write not built | - | Roadmap phase 7; security access per module (RO-3) |
+| Remote engine start | No diagnostic service starts an engine; the readings a start depends on are not identified for any car | Not built: data, simulator model, tests. The start runs on the truck_computer board | Roadmap phase 15 |
 
 ## Reads, analysis and infrastructure
 
@@ -49,7 +67,11 @@ A read that needs a new service or adapter command on the read allowlists also n
 | Session approvals, write guard, parked check, run log (W1) | Supported (simulator) | None | `approvals.py`, `safety.py`, `writes.py` | First car run |
 | Plan format, digest, confirmation check (W2) | Supported (synthetic plans; no capability registered) | None | `plan.py`, `plan FILE` | ADR-0009 accepted |
 | Write guard, runner, run log, backup store | Unsupported: not built | None to build (simulator only) | programming | Its ADR, after ADR-0009 |
-| C tables for the ESP32 | Unsupported: not built (F6) | None | generator | When truck_computer needs it |
+| C tables for the ESP32 | Unsupported: not built (F6) | None | generator | Roadmap phase 11 (ADR-0026) |
+| Telemetry output in the home server's format | Unsupported: not built | None | `live`, `log` | Roadmap phase 11 |
+| Raw CAN link (SocketCAN, the board) | Unsupported: not built | As the command sent over it | link | Roadmap phase 12; its ADR |
+| Bus captures and bus message definitions (normal traffic) | Unsupported: not built; no capture exists | None (offline) | data, analysis | Roadmap phase 13; format ADR after the first capture |
+| Remote start readings, sequence data and simulator model | Unsupported: not built | None | data, `sim.py` | Roadmap phase 15 |
 
 ## Writes (each needs its own ADR before it is built)
 

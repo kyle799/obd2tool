@@ -2,7 +2,7 @@
 
 Phases for ADR-0007. A phase starts once the ADRs it names are Accepted. A W1 change runs on a car with the
 owner's session approval (ADR-0011); programming (W2) needs a hashed plan and a confirmed run (ADR-0007
-section 3). Updated 2026-12-02.
+section 3). Updated 2026-12-03 (ADR-0026: the whole platform is in scope; phases 11-15 added).
 
 | Phase | What | Class | Needs | State |
 |---|---|---|---|---|
@@ -18,6 +18,11 @@ section 3). Updated 2026-12-02.
 | 8 | Firmware and calibration backups where authorized security access exists (RO-7) | R/W1 | ADR per make | Not started |
 | 9 | Calibration management and writes (RO-8): bench first | W2 | ADR; bench recovery proven | Not started |
 | 10 | Engine swap integration (RO-9) | W1/W2 | A project ADR per swap | Not started |
+| 11 | Telemetry: `live`/`log` output in the home server's format; C table generator for the board's poller (F6) | R | ADR-0026; the server's topic and line formats (truck_computer docs/server.md) | Not started |
+| 12 | Raw CAN link next to the ELM327 one (SocketCAN or the board), so every command runs over a CAN interface | R, then as the command | ADR-0026; an ADR for the link and what the guard checks on it | Not started |
+| 13 | Bus messages (normal traffic): capture format, offline decoding, per-vehicle message definitions; comfort features (windows, lighting, climate) as data with a simulator model | R (offline) | ADR-0026; an ADR for the format once the board's first listen-only capture exists | Not started |
+| 14 | Stationary maintenance procedures: parking brake service, ABS bleeding, per vehicle | W1 | ADR-0015 for UDS routines; an ADR for VW/Audi basic settings; identifiers from the car or a cited source | Not started; no routine identifier known for any car (F19) |
+| 15 | Remote start: the readings a start depends on, the bus messages and start sequence as data, a simulator model, tests. The start itself runs on the truck_computer board | R here | ADR-0026; captures from each car | Not started |
 
-Side tracks, any time: C table generator for the ESP32 (F6); K-line/J1850 if a car needs it (F1); EEC-IV
+Side tracks, any time: K-line/J1850 if a car needs it (F1); EEC-IV
 self-test for the Bronco II.

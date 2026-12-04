@@ -1,4 +1,4 @@
-# Status (2026-12-02)
+# Status (2026-12-03)
 
 ## Works
 - Library and CLI: `info`, `ecus`, `pids`, `live`, `dtc`, `log`, `ports`, with `--replay` and `--record`.
@@ -86,7 +86,7 @@
 | F3 | Low | Service 06 is allowed but not decoded; PID 1C (obd_standard) is still raw. Bit-field PIDs 01, 41, 03 done 2026-12-02 (ADR-0017), unverified on a car | Read PID 01 on a car and compare with another scan tool; service 06 needs its own format |
 | F4 | Low | `make run` device access from the container (group, SELinux) untested on this host | Test with the adapter |
 | F5 | Info | Manufacturer module diagnostics (Audi/VW KWP2000-over-TP2.0, UDS; Ram behind its gateway) not started; needs addressing commands that ADR-0002 doesn't allow yet | Propose an ADR after the generic OBD-II run on the Q7 |
-| F6 | Info | No C table generator for the ESP32 yet (ADR-0004) | When truck_computer needs it |
+| F6 | Medium | No C table generator for the ESP32 yet (ADR-0004); planned work since ADR-0026 | Roadmap phase 11 |
 | F13 | Info | ADR-0009 (plan format, now W2 only) is Proposed; `plan.py` is built and tested offline | Owner accepts or changes it before the W2 runner is designed |
 | F15 | Medium | `clear-codes` has only run on the simulator. The KWP2000 form (`14 FF 00`, answer `54 FF 00`) agrees with a TP2.0 module emulator built against real diagnostic software (domnulvlad/KWP1281-VWTP2.0_converter_ESP32, `responses.h`), but has not been sent to a car | First use on the Q7: one module with `--tp20`, then check with `module-dtc` |
 | F17 | Info | Still to build of the owner's list (2026-12-02): service resets, and the VW/Audi KWP side of coding, adaptations and output tests. Each needs an ADR, and requests from the car or a cited source | Researched 2026-12-02, see "VW/Audi KWP2000 research" below: not enough to build from. Needs a capture from the Q7 or a better source |
@@ -103,6 +103,8 @@
 | F11 | Medium | TP2.0 through an ELM327 depends on the adapter's timing (ATST, 100 ms default here); untested on hardware. Waiting answers are polled with channel tests (A3) | First run on the Q7: `modules --tp20 01-01`, then wider |
 | F12 | Low | VW module address names (01 engine, ...) aren't shown: no source was readable on 2026-12-02 | Add from a cited list, or from the car's gateway list (KWP 1A 9F, used by VAG Blocks) |
 | F9 | Info | Ram: researched 2026-12-02 (profile `ram-2500-2022`, docs/access-methods.md). Sourced but unverified on the truck: reads pass the gateway and actions are silently dropped; six module request ids; body modules answer on id - 0x280 (`modules --rx-offset`). Not found: the full module list (transmission, body, DEF), manufacturer identifiers for soot load or regen, the cable's pinout, 29-bit use, J1939 access, the platform code | First Ram session, reads only: `baseline --label ram`, `modules --uds11 740-76F --rx-offset=-280`, `modules --uds29 00-FF`, then the supported-PID list for the diesel PIDs |
+| F27 | Medium | ADR-0026 (2026-12-03) puts the whole platform in scope here. Not built: telemetry output in the home server's format, the raw CAN link, bus capture decoding and bus message data, comfort feature messages, maintenance procedures, the remote start data and simulator model | Roadmap phases 11-15; docs/capabilities.md, first table |
+| F28 | Medium | Nothing beyond the OBD-II port is known for any car: no bus capture exists, and whether normal traffic is visible at each car's port is unverified | The truck_computer board's listen-only capture at each car; then the format ADR |
 | F8 | Low | Identity snapshots and future backups hold the VIN and are only under `$OBD2TOOL_DATA_DIR`; there is no redaction for them, so they must never be copied into the repo | Redaction when one is first needed as a fixture |
 
 ## VW/Audi KWP2000 research (2026-12-02)

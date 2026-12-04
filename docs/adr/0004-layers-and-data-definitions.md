@@ -1,5 +1,5 @@
 # ADR-0004: Transport, link and decoding layers; parameter definitions as TOML data
-Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02); amended by ADR-0017 (bit fields) and ADR-0023 (flags on entries)
+Date: 2026-12-02   Status: Accepted (the owner, 2026-12-02); amended by ADR-0017 (bit fields), ADR-0023 (flags on entries) and ADR-0026 (raw CAN link and C tables are planned work)
 
 ## Context
 Today the car is reached through an ELM327 over USB. Later the truck_computer ESP32 board reads the same data

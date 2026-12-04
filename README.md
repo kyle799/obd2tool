@@ -15,6 +15,11 @@
 - **Planned** ([ADR-0007](docs/adr/0007-diagnostic-and-programming-architecture.md)): coding and adaptations,
   active tests, service resets, backups and calibration management; programming only through a hashed plan.
   See the [capability matrix](docs/capabilities.md) and the [roadmap](docs/roadmap.md).
+- **Scope** ([ADR-0026](docs/adr/0026-whole-vehicle-scope.md)): the whole vehicle platform. Trouble codes,
+  telemetry, module communication, comfort features, maintenance procedures, service resets, configuration
+  backup and restore, and the data and tests for remote start. Everything the OBD-II port allows is built
+  and tried here first; for what needs CAN access through the `truck_computer` board, the data, simulator
+  models and tests live here.
 - **Parameter definitions as data** (`src/obd2tool/data/*.toml`), simple enough to generate C tables from for
   ESP32 firmware later ([ADR-0004](docs/adr/0004-layers-and-data-definitions.md)); bit fields for readiness
   monitors and fuel system status ([ADR-0017](docs/adr/0017-bit-fields-in-parameter-data.md)).
