@@ -46,7 +46,7 @@ vehicle moves.
   `drive_speed_min_kmh`, `drive_rpm_min`, `drive_rpm_max` (driving rows only), `notes`; `source` and
   `verified` as on every row. The loader refuses a row that breaks these rules.
 - **`regen --vehicle NAME [ROW]`**:
-  - prints the row with its source, the procedure, and that the exhaust gets very hot (do it outdoors);
+  - prints the row with its source, and the procedure;
   - reads speed, rpm, coolant, fuel level, the row's PIDs and measuring blocks, and checks the conditions:
     each `ok`, `FAIL`, or `?` when no ECU reports the value (which counts as not met);
   - **no start request in the row:** says so, says how to find it (a bus capture of a scan tool through
@@ -84,8 +84,6 @@ vehicle moves.
   are refused at speed).
 - A wrong row sends what it says to a real engine computer: rows start unverified, the command says so,
   and `--dry-run` shows the plan first.
-- The exhaust and filter run very hot during a regeneration: the command and docs/operations.md say to do
-  it outdoors, away from anything that burns.
 - On the Ram the start is a change: the gateway drops it at the OBD port, so it needs the bypass cable
   (docs/access-methods.md). The readings pass the gateway.
 - Reading OBD PIDs between TP2.0 requests with one channel open has run on the simulator only; whether a

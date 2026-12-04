@@ -132,8 +132,7 @@ For finding out what the normal traffic on a bus means. Recording only receives.
 
 ## DPF regeneration (ADR-0036)
 
-**During a regeneration the exhaust and the filter are very hot. Do it outdoors, away from anything that
-burns (dry grass, leaves, fuel, a garage), with the owner at the vehicle.** No start request is known for any
+No start request is known for any
 car yet (status F33): today `regen` shows the readings, the conditions and the documented procedure.
 
 | Want to | Do |
@@ -143,7 +142,7 @@ car yet (status F33): today `regen` shows the readings, the conditions and the d
 | Ram: find the start request | With the bypass cable fitted and a CAN interface on the bus, `make can CAN=can0 ARGS="bus record --seconds 120"` while AlfaOBD starts "Particulate filter regeneration"; find its requests to 7E0 in the capture; put them in the row's `start`/`stop` with the source |
 | Jetta: find the start request | The Ross-Tech steps by hand with `make run ARGS="send --tp20 01 HEX..."` under the `raw` approval (the KWP requests are status F17); what worked goes in the row's `start` |
 | Start one, once the row has a start request | `make run ARGS="regen --vehicle NAME ROW --dry-run"` first; then without `--dry-run`: conditions checked (`--force` overrides), the approval, readings live; Ctrl-C sends the stop request |
-| Driving regeneration | Only a row with `mode = "driving"` starts while the vehicle moves (ADR-0036); the targets (speed, rpm) show `IN BAND` or `not now`. A second person runs the laptop, not the driver |
+| Driving regeneration | Only a row with `mode = "driving"` starts while the vehicle moves (ADR-0036); the targets (speed, rpm) show `IN BAND` or `not now`. |
 | What was done | `~/.local/share/obd2tool/runs/*.jsonl`: the requests, the answers, every round of readings |
 
 ## Recording what was found (ADR-0022)

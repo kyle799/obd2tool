@@ -150,7 +150,6 @@ def test_no_request_known_shows_procedure_readings_and_how_to_find_it_and_sends_
     asked = answer(monkeypatch, "y")
     code, out, _ = run(capsys, "ram-2500-2022")
     assert code == 0 and "forced stationary desoot" in out and "MC-11025642" in out and "UNVERIFIED" in out
-    assert "exhaust is very hot" in out
     assert "coolant_temp                   85 °C" in out and "dpf1_inlet_temp" in out
     assert "ok    coolant at least 60 °C" in out and "FAIL  engine running (now 0 rpm)" in out
     assert "not known yet: nothing is sent" in out and "bus record" in out and "bypass cable" in out

@@ -78,10 +78,7 @@ interface.
   timeout is then what releases it (unverified per module).
 - A `[[regen]]` row's start request is sent as written; a driving row's is sent at speed. Rows start
   unverified and the command says so; `--dry-run` shows the plan. Today no row has a start request.
-- During a regeneration the exhaust and the filter run very hot: outdoors only, away from anything that
-  burns (docs/operations.md).
-- `write-did` doesn't know what an identifier means: it can't tell a harmless option from one on the Never
-  list. That check is the owner's and the vehicle profile's.
+- `write-did` doesn't know what an identifier means: it can't tell a harmless option from a harmful one. That check is the owner's and the vehicle profile's.
 
 - The guard trusts that the ELM327 does what its datasheet says for allowed commands (a clone could
   misbehave).

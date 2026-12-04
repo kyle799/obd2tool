@@ -21,8 +21,6 @@ from obd2tool.link import Target
 from obd2tool.tp20 import Tp20
 
 PRACTICE_PROFILE = "sim-practice"     # made up: only with --sim
-HOT = ("During a regeneration the exhaust is very hot: do it outdoors, away from anything that burns "
-       "(dry grass, leaves, fuel, a garage).")
 # Always read: speed, rpm, coolant, fuel level (standard PIDs; the conditions use them).
 BASIC = {0x0D: "speed", 0x0C: "rpm", 0x05: "coolant", 0x2F: "fuel"}
 
@@ -210,7 +208,6 @@ def command(s) -> None:
     for label, text in (("duration", row.duration), ("also needed", row.conditions), ("notes", row.notes)):
         if text:
             print(f"  {label}: {text}")
-    print(HOT)
     start, stop = row.start_requests(), row.stop_requests()
     table = blocks.load_table() if row.blocks else None
     with contextlib.ExitStack() as stack:
