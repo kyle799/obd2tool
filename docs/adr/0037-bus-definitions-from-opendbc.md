@@ -1,5 +1,5 @@
 # ADR-0037: Bus message definitions imported from opendbc, unverified
-Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03: chose "Bus defs from opendbc")
+Date: 2026-12-03   Status: Accepted (the owner, 2026-12-03: chose "Bus defs from opendbc"); amended by ADR-0046 (senders and receivers kept)
 
 ## Context
 ADR-0029 set the bus definitions format and shipped only a made-up practice file; no fact about any car's

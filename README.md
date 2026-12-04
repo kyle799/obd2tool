@@ -72,13 +72,14 @@
                  ELM327 adapter ──OBD-II port──> vehicle ECUs (CAN)
 ```
 
-Status (2026-12-03): 933 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
+Status (2026-12-03): 945 tests pass against synthetic sessions and the simulator: generic OBD-II, ECU
 identification, and manufacturer reads (UDS module discovery, identification, DTCs; VW TP2.0 with KWP2000).
 First car run 2026-12-03 (2009 Audi Q7, read-only): generic OBD-II works; 27 VW TP2.0 modules answer and 12 identify themselves (ADR-0024); TP2.0 recovery from what the recordings show built on the simulator (ADR-0038, F25); the rest is open in docs/status.md. Only CAN is handled. ADR-0007 and
 ADR-0008 are Accepted. Built on the simulator only: `clear-codes`, `write-did`, `io-control` and `routine`, under a session
 approval the owner gives at a terminal or through an agent (ADR-0011 to ADR-0015). ADR-0009 (the plan format for programming) is Proposed; nothing programs.
 Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. Bus definitions for the Ram, the Jetta and the Q5 imported from opendbc 2026-12-03, unverified (ADR-0037). See [docs/status.md](docs/status.md). Offline firmware file analysis (`fw`) built 2026-12-03 on synthetic files (ADR-0042); CVN method per maker open (F34). `procedure` (brake procedures) built on the simulator 2026-12-03 (ADR-0040); no car's requests are known (F35). VW/Audi KWP2000 login, basic settings, adaptation, coding and output test requests recorded 2026-12-03 from one open-source tool (kw1281test), unverified; `send --tp20` names them (ADR-0044, F17).
 Bronco II EEC-IV self-test codes (`eec4`, ADR-0041) built offline 2026-12-03 from public sources; not used on the truck yet.
+`bus deps` (ADR-0046, 2026-12-03): which CAN messages a module sends and reads and what it loses when others are gone, for the Jetta engine going into the Bronco II; from opendbc, unverified, most Jetta senders inferred from message names; a made-up engine ECU on the simulated bus.
 Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. See [docs/status.md](docs/status.md).
 Configuration `backup`, `backup compare` and UDS `restore` built on the simulator 2026-12-03 (ADR-0034); KWP coding restore not built. `regen` built on the simulator 2026-12-03 (ADR-0036); no car's start request is known (F33). `visit` (one command per car visit, from the profile, ADR-0039) built on the simulator 2026-12-03; not yet run at a car. Built 2026-12-03 on synthetic data only (ADR-0026 to ADR-0029): the C tables, the telemetry lines, the raw CAN link and the bus capture, definition and start-check tools; none has run on a car or a CAN interface. See [docs/status.md](docs/status.md).
 
@@ -111,6 +112,7 @@ Configuration `backup`, `backup compare` and UDS `restore` built on the simulato
 | Log OBD readings as truck_computer log lines, and read them back | `make run ARGS="log --format truck"`, then `obd2tool telemetry decode FILE` |
 | Record bus traffic and find what a message means | `make can CAN=can0 ARGS="bus record --seconds 30"`, then `make bus ARGS="summary FILE"`, `ARGS="diff BEFORE AFTER"`; [docs/operations.md](docs/operations.md) "Bus traffic" |
 | Decode a capture with opendbc's published definitions (Ram, Jetta, Q5; unverified), or import another DBC file | `make bus ARGS="decode FILE --defs ram-2500-2022-opendbc"`; `make bus ARGS="import-dbc /data/FILE.dbc --source TEXT --out /data/bus/NAME.toml"` ([ADR-0037](docs/adr/0037-bus-definitions-from-opendbc.md)) |
+| See which CAN messages the Jetta's engine ECU sends and reads, and what it loses in the Bronco II without the Jetta's other modules | `make bus ARGS="deps vw-jetta-tdi-2013-opendbc --module Motor --missing ABS,KOMBI"`; practice: `make bus ARGS="deps sim-swap --module sim_engine"`; [docs/operations.md](docs/operations.md) "What an engine swap loses" ([ADR-0046](docs/adr/0046-bus-senders-and-receivers.md)) |
 | Check a remote start's conditions against a capture | `make bus ARGS="start-check FILE --defs NAME"` ([ADR-0029](docs/adr/0029-bus-captures-messages-and-start-conditions.md)) |
 | See and reset service counters (oil life, filters) | `make run ARGS="service --vehicle NAME"`, `ARGS="service-reset --vehicle NAME COUNTER"`; finding and recording them: [docs/operations.md](docs/operations.md) "Service intervals" ([ADR-0030](docs/adr/0030-service-intervals.md)) |
 | Watch a diesel's soot and DPF temperatures, check the regeneration conditions, start a regeneration (parked or while driving) | `make run ARGS="regen --vehicle ram-2500-2022 --watch"`; practice: `make sim ARGS="regen --vehicle sim-practice practice-parked --dry-run"`; outdoors only: [docs/operations.md](docs/operations.md) "DPF regeneration" ([ADR-0036](docs/adr/0036-dpf-regeneration.md)) |
@@ -169,9 +171,11 @@ src/obd2tool/
   telemetry.py              OBD readings as `O` lines of the truck_computer log (ADR-0027)
   buscap.py                 bus captures: candump log files, record (receive only), summary, diff (ADR-0029)
   busmsg.py                 bus message, command and start-condition definitions; a simulated body controller (ADR-0029)
+  busdeps.py                which module sends and reads what, what it loses without others; a made-up engine ECU (ADR-0046)
   buscli.py                 the `bus` command
-  dbc.py                    DBC import: messages and signals into the bus definitions format, every row unverified (ADR-0037)
-  data/bus/*.toml           bus definitions per vehicle: sim-practice.toml (made up); *-opendbc.toml imported from opendbc, unverified
+  dbc.py                    DBC import: messages, signals, senders and receivers into the bus definitions format, every row unverified (ADR-0037, ADR-0046)
+  data/bus/*.toml           bus definitions per vehicle: sim-practice.toml, sim-swap.toml (made up); *-opendbc.toml imported from opendbc, unverified
+  data/bus-senders/vw-pq.toml   message name -> sending module rules for vw_pq.dbc, inferred (ADR-0046)
   uds.py                    UDS reads on one module: identifiers, DTCs, negative responses
   tp20.py                   VW TP2.0 channel over the ELM327 in raw mode, with its frame guard; timing in one place,
                             retries and recovery, the report of what it took (ADR-0038)
@@ -196,7 +200,7 @@ src/obd2tool/
   transport/serial_port.py  USB serial, baud probing
   transport/fake.py         replays a transcript
   transport/recorder.py     records a transcript, VIN redacted, with times and the TP2.0 report
-tests/                      pytest; fixtures/ holds transcripts and make_synthetic.py; test_freeze_frame.py: service 02 on the practice car; test_tp20_faults.py: TP2.0 recovery
+tests/                      pytest; fixtures/ holds transcripts and make_synthetic.py; test_freeze_frame.py: service 02 on the practice car; test_tp20_faults.py: TP2.0 recovery; test_bus_deps.py: senders, receivers, `bus deps`, the made-up engine ECU
 docs/                       see Documentation
 ```
 

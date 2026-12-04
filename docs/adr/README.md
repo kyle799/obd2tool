@@ -49,7 +49,7 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0026](0026-whole-vehicle-scope.md) | The whole vehicle platform is in scope here: everything through the OBD-II port first, data and tests for what the truck_computer board will reach | Accepted; amended by ADR-0029 (bus format decided before the first capture) |
 | [0027](0027-c-tables-and-telemetry-lines.md) | Generated C tables for firmware, and OBD readings as `O` lines of the truck_computer log | Accepted |
 | [0028](0028-raw-can-link.md) | A raw CAN link next to the ELM327 one | Accepted |
-| [0029](0029-bus-captures-messages-and-start-conditions.md) | Bus captures, bus message definitions and start conditions | Accepted; amended by ADR-0037 (DBC import) |
+| [0029](0029-bus-captures-messages-and-start-conditions.md) | Bus captures, bus message definitions and start conditions | Accepted; amended by ADR-0037 (DBC import) and ADR-0046 (senders and receivers) |
 | [0030](0030-service-intervals.md) | Service intervals: counters named in the vehicle profile, read with `service`, reset the way the row says | Accepted; amended by ADR-0031 (`--value`) |
 | [0031](0031-guards-prevent-accidents.md) | The guards prevent accidents, they do not limit the owner: `send` and the `raw` approval | Accepted; amended by ADR-0032 (adapter commands) and ADR-0036 (driving regeneration while moving) |
 | [0032](0032-owner-adapter-commands.md) | The owner's own ELM327 adapter commands (`send --at`) under the `raw` approval | Accepted |
@@ -57,10 +57,11 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0034](0034-configuration-backup-and-restore.md) | Module configuration backup and restore: `backup`, `backup compare`, `restore` (UDS) through the `write-did` path | Accepted |
 | [0035](0035-service-06-test-results.md) | Service 06 test results: names and unit and scaling ids as data, PASS/FAIL against the limits | Accepted |
 | [0036](0036-dpf-regeneration.md) | DPF regeneration: `[[regen]]` rows in the vehicle profile, the `regen` command, and one exception to the moving rule (a driving row) | Accepted; amends ADR-0011 and ADR-0031 |
-| [0037](0037-bus-definitions-from-opendbc.md) | Bus message definitions imported from opendbc, unverified: `bus import-dbc` | Accepted; amends ADR-0029 |
+| [0037](0037-bus-definitions-from-opendbc.md) | Bus message definitions imported from opendbc, unverified: `bus import-dbc` | Accepted; amends ADR-0029; amended by ADR-0046 |
 | [0038](0038-tp20-recovery.md) | VW TP2.0 recovery: setup retries, retransmission, reopening for reads (never changes), a report of what it took | Accepted |
 | [0039](0039-car-visit.md) | One-command car visit: `visit --vehicle NAME` runs the profile's read-only baseline into one dated folder with a summary and what changed | Accepted; amends ADR-0019 (`sweep`, `backup_dids` on `[[module]]`) |
 | [0040](0040-maintenance-procedures.md) | Stationary maintenance procedures: `[[procedure]]` rows in the vehicle profile and the `procedure` command | Accepted |
 | [0041](0041-ford-eec4-self-test.md) | Ford EEC-IV self-test codes for the Bronco II: a code table as data (a new data file format), `eec4` decode, codes, howto | Accepted |
 | [0042](0042-offline-firmware-analysis.md) | Offline firmware and calibration file analysis: `fw info`, `fw compare`, `fw convert` | Accepted |
 | [0044](0044-vag-kwp-requests.md) | VW/Audi KWP2000 login, basic settings, adaptation, coding and output test requests as data, unverified (a new data file format); `send` names them | Accepted |
+| [0046](0046-bus-senders-and-receivers.md) | Senders and receivers in bus definitions (`sender`, `sender_inferred`, `receivers`), `bus deps` (what a module loses when others are gone), a made-up engine ECU on the simulated bus | Accepted; amends ADR-0029 and ADR-0037 |

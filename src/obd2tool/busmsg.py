@@ -3,8 +3,9 @@
 One TOML file per vehicle in `data/bus/NAME.toml` (or any path given). Three kinds of row, each with a
 `source` and `verified`, under the docs/vehicles.md rule:
 
-  [[message]]          a frame some module sends: id, name, bus, length, and its signals
-    [[message.signal]] name, start, width, byte_order, signed, scale, offset, unit, values
+  [[message]]          a frame some module sends: id, name, bus, length, sender (and sender_inferred), and
+                       its signals
+    [[message.signal]] name, start, width, byte_order, signed, scale, offset, unit, values, receivers
   [[command]]          a frame that operates something (a window, a lamp, the climate control): id, data,
                        repeat_ms, feature, and `sets`: the signal values it is expected to lead to
   [[start_condition]]  a signal value a remote start depends on (gear in park, hood closed, ...)
@@ -15,6 +16,11 @@ Bit numbering of a signal:
   byte_order "big":    the frame is one big-endian integer; `start` is the signal's most significant bit
                        counted from the top (byte 0 bit 7 is 0, byte 0 bit 0 is 7, byte 1 bit 7 is 8).
 Value = raw * scale + offset, or the text in `values` for that raw number.
+
+Senders and receivers (ADR-0046), both optional: `sender` is the module that transmits the message,
+`sender_inferred = true` when it was worked out from the message name rather than stated by the source;
+`receivers` lists the modules that read a signal. `deps` answers what a module sends, what it receives from
+whom, and what it loses when other modules are gone.
 
 This module only decodes, encodes and checks. Nothing here sends a frame: operating a feature over the
 bus is the truck_computer board's job (ADR-0026), from these same rows.
@@ -47,6 +53,7 @@ class Signal:
     unit: str = ""
     description: str = ""
     values: tuple = ()             # ((raw, text), ...)
+    receivers: tuple = ()          # module names that read it (ADR-0046)
 
     def raw(self, data: bytes) -> int | None:
         """None when the frame is too short to hold the signal."""
@@ -100,6 +107,15 @@ class Message:
     period_ms: int | None = None
     source: str = ""
     verified: bool = False
+    sender: str = ""               # the module that transmits it, "" unknown (ADR-0046)
+    sender_inferred: bool = False  # True: from the message name, not stated by the source
+
+    def receivers(self) -> tuple:
+        """Every module any of its signals names as a receiver, in order of first mention."""
+        out: list = []
+        for s in self.signals:
+            out += [r for r in s.receivers if r not in out]
+        return tuple(out)
 
     def decode(self, data: bytes) -> dict:
         out = {}
@@ -227,7 +243,11 @@ def parse(text: str, where: str = "bus definitions") -> BusDefs:
     for row in doc.get("message", []):
         _need(row, f"{where}: message", id=int, name=str, length=int)
         w = f"{where}: message {row['name']}"
-        _only(row, w, {"id", "name", "length", "bus", "period_ms", "source", "verified", "signal"})
+        _only(row, w, {"id", "name", "length", "bus", "period_ms", "sender", "sender_inferred", "source",
+                       "verified", "signal"})
+        if not isinstance(row.get("sender", ""), str) or not isinstance(row.get("sender_inferred", False), bool) \
+                or row.get("sender_inferred") and not row.get("sender"):
+            raise BadDefinition(f"{w}: `sender` is not text, or `sender_inferred` without a sender")
         if not 0 <= row["id"] <= 0x1FFFFFFF or not 1 <= row["length"] <= 8 or row["name"] in names:
             raise BadDefinition(f"{w}: bad id or length, or the name is used twice")
         names.add(row["name"])
@@ -236,8 +256,12 @@ def parse(text: str, where: str = "bus definitions") -> BusDefs:
             _need(sig, f"{w}: signal", name=str, start=int, width=int)
             ws = f"{w}.{sig['name']}"
             _only(sig, ws, {"name", "start", "width", "byte_order", "signed", "scale", "offset", "unit",
-                            "description", "values"})
+                            "description", "values", "receivers"})
             sig = dict(sig)
+            receivers = sig.pop("receivers", [])
+            if not isinstance(receivers, list) or not all(isinstance(r, str) and r for r in receivers):
+                raise BadDefinition(f"{ws}: `receivers` is a list of module names")
+            sig["receivers"] = tuple(receivers)
             values = sig.pop("values", {})
             try:
                 sig["values"] = tuple(sorted((int(k), str(v)) for k, v in values.items()))
@@ -252,7 +276,8 @@ def parse(text: str, where: str = "bus definitions") -> BusDefs:
             signal_names[s.name] = row["name"]
             signals.append(s)
         messages.append(Message(row["id"], row["name"], row["length"], tuple(signals), row.get("bus", ""),
-                                row.get("period_ms"), **_provenance(row, w)))
+                                row.get("period_ms"), **_provenance(row, w), sender=row.get("sender", ""),
+                                sender_inferred=row.get("sender_inferred", False)))
     if len({m.id for m in messages}) != len(messages):
         raise BadDefinition(f"{where}: two messages share an id")
     defs = BusDefs(doc["vehicle"], doc["source"], tuple(messages), (), (), {m.id: m for m in messages})
