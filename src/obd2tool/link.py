@@ -54,6 +54,13 @@ class ObdLink(ABC):
         safety.check_uds_request(payload, grant)
         return self._physical(target.tx, _rx_filter(target.rx), payload, timeout_ms).get(target.rx)
 
+    def kwp(self, target: Target, payload: bytes, timeout_ms: int | None = None,
+            grant: safety.Grant | None = None) -> bytes | None:
+        """Send one KWP2000 request on plain ISO-TP to one module (ADR-0049); return its answer, or None.
+        Refuses anything not on the KWP2000 read list."""
+        safety.check_kwp_request(payload, grant)
+        return self._physical(target.tx, _rx_filter(target.rx), payload, timeout_ms).get(target.rx)
+
     def uds_scan(self, tx: int, rx_filter: str, payload: bytes, timeout_ms: int) -> dict[int, bytes]:
         """Send one UDS request to `tx`; return every answer whose id matches `rx_filter` (hex digits,
         X for any digit), keyed by the answering id. Used for module discovery."""

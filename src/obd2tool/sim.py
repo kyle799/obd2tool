@@ -103,6 +103,9 @@ class UdsModule:
     # no frame (the bitmaps answer all zero). Service 04 erases it.
     freeze: dict[int, bytes] = field(default_factory=dict)
     parking_brake: ParkingBrake | None = None                  # ADR-0040
+    # ADR-0049: a module that speaks KWP2000 on plain ISO-TP: every physical request goes to this KWP
+    # logic (a UDS read gets serviceNotSupported), OBD broadcasts are still answered above.
+    kwp: "Tp20Module | None" = None
 
     def _service06(self, mid: int) -> bytes | None:
         if mid % 0x20 == 0:           # the support bitmap: listed MIDs, and bit 0 when more follow
@@ -164,6 +167,8 @@ class UdsModule:
         return None
 
     def handle(self, req: bytes) -> bytes | None:
+        if self.kwp is not None:
+            return self.kwp.kwp(req)
         sid = req[0]
         if sid == 0x3E:
             return None if len(req) > 1 and req[1] == 0x80 else b"\x7e\x00"

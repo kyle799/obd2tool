@@ -106,6 +106,7 @@ What has been read from each car (docs/vehicles.md). Everything here is unverifi
 
 | Vehicle | Generic OBD-II | Manufacturer access | Notes |
 |---|---|---|---|
+| KWP2000 on plain ISO-TP: identification, DTCs, measuring blocks; `probe` (how one module talks) | Built (simulator), ADR-0049 Proposed | None; reads only | `kwpisotp.py`, `--kwp-tx`, `probe` | The Q7 engine at 7E0 |
 | VW TP2.0 + UDS reads (identification, DTCs 19 02) | Supported (simulator), for modules that refuse KWP | None; reads only (ADR-0025) | `tp20.py` `UdsOverTp20`, `module-dtc --tp20`, `did --tp20` | Re-run on the Q7 |
 | 2009 Audi Q7 | Works (2026-12-03): engine 7E8, transmission 7E9 | TP2.0: 27 modules answer; KWP and UDS-inside-TP2.0 modules (ADR-0024, ADR-0025) | First car read 2026-12-03 |
 | 2011 Audi Q5 | Not researched (expected) | Not researched | |

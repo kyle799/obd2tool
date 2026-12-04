@@ -5,6 +5,8 @@
 - Manufacturer reads (2026-12-02, ADR-0008): `modules` (UDS discovery on 7E0-7E7, or `--uds11 RANGE`,
   `--uds29 RANGE`, `--tp20 RANGE`; reads the standard identification identifiers), `module-dtc` (UDS 19 02,
   or KWP 18 over TP2.0), `did`. Tested against the simulator (`sim.py`) only.
+- KWP2000 on plain ISO-TP and `probe` (2026-12-04, ADR-0049 Proposed): `--kwp-tx` on `module-dtc`, `blocks`,
+  `module-functions`; `probe --tx ID [--tp20 ADDR]` says how one module talks. Simulator only.
 - `ATM0` before `ATSP0`: the protocol search no longer saves to the adapter's EEPROM.
 - `compare OLD NEW` (2026-12-02): offline diff of two snapshots (reflash, module replaced, VIN changed; the
   VIN itself is never printed). `ecus` flags an ECU whose VIN disagrees with the others (provenance).
@@ -180,7 +182,7 @@
   run (7 bytes; 5 data bytes per transfer): real images need the raw CAN link. Nothing has run on a module
   (F37).
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 1009 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session and the simulator.
+- 1015 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session and the simulator.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -250,7 +252,7 @@ not tested against a car.
    Jetta for a while we'll get as much as we can from this, first"). Next visit: `git pull` and the local
    Q7 findings (25 TP2.0 modules, engine 7E0) onto the laptop; `visit --vehicle audi-q7-2009 --sweep`;
    which protocol the engine computer speaks (it answered no TP2.0 setup at 01 on 2026-12-03: UDS reads
-   at 7E0, TP2.0 01 again; KWP2000 on plain ISO-TP is not built); its identification (part number,
+   at 7E0, TP2.0 01 again: `probe --tx 7E0 --tp20 01 --save`, ADR-0049); its identification (part number,
    software, hardware) for the tuning work; `dtc` after the catalyst monitor reruns (the since-cleared
    counters).
 1. Adapter arrives (2026-12-03): F2, F4.

@@ -16,6 +16,7 @@ from obd2tool.canlink import CanLink
 from obd2tool.elm327 import Elm327Link
 from obd2tool.errors import LinkError, Obd2ToolError, WriteBlocked
 from obd2tool.link import Target
+from obd2tool.kwpisotp import KwpIsoTp
 from obd2tool.tp20 import Tp20, UdsOverTp20
 from obd2tool.logfile import JsonlLog, data_dir, set_practice
 from obd2tool.pids import Catalog, load_catalog
@@ -409,9 +410,24 @@ def cmd_modules(s: Session) -> None:
         print(f"Saved to {path} (may contain the VIN: keep it out of the repo)", file=sys.stderr)
 
 
+def _kwp_module(s: Session):
+    """(name, channel) of the KWP2000 module the command names: `--tp20 ADDR` (a TP2.0 channel) or
+    `--kwp-tx ID` (plain ISO-TP, ADR-0049); None when neither is given."""
+    a = s.args
+    if getattr(a, "tp20", None):
+        return f"tp20 {a.tp20}", Tp20(s.link, int(a.tp20, 16))
+    if getattr(a, "kwp_tx", None):
+        tx = int(a.kwp_tx, 16)
+        target = Target(tx, int(a.kwp_rx, 16)) if a.kwp_rx else Target.from_tx(tx)
+        return f"kwp {target}", KwpIsoTp(s.link, target)
+    return None
+
+
 def cmd_module_dtc(s: Session) -> None:
-    if s.args.tp20:
-        with Tp20(s.link, int(s.args.tp20, 16)) as ch:
+    module = _kwp_module(s)
+    if module:
+        where, channel = module
+        with channel as ch:
             try:
                 codes = kwp.with_session(ch, kwp.read_dtcs)
             except kwp.KwpNegative as e:
@@ -420,14 +436,14 @@ def cmd_module_dtc(s: Session) -> None:
                 codes = None  # no KWP: read the codes as UDS inside the channel (ADR-0025)
                 uds_codes = uds.read_dtcs(UdsOverTp20(ch), None)
         if codes is None:
-            _print_uds_codes(f"tp20 {s.args.tp20} (UDS)", uds_codes, s.args.all)
+            _print_uds_codes(f"{where} (UDS)", uds_codes, s.args.all)
             return
-        print(f"tp20 {s.args.tp20}: {len(codes)} code(s)")
+        print(f"{where}: {len(codes)} code(s)")
         for c in codes:
             print(f"  {c.text()}")
         return
     if not s.args.tx:
-        raise Obd2ToolError("Give --tx (UDS) or --tp20 (VW/Audi).")
+        raise Obd2ToolError("Give --tx (UDS), --tp20 (VW/Audi) or --kwp-tx (KWP2000 on plain ISO-TP).")
     target = _target(s)
     if s.args.extended:
         uds.extended_session(s.link, target)
@@ -450,14 +466,86 @@ def _print_uds_codes(name: str, codes: list, show_all: bool) -> None:
 
 def cmd_module_functions(s: Session) -> None:
     """What one VW/Audi module says it supports (KWP2000 31 B8 00 00, ADR-0016)."""
-    with Tp20(s.link, int(s.args.tp20, 16)) as ch:
+    where, channel = _need_kwp_module(s)
+    with channel as ch:
         data = kwp.with_session(ch, kwp.supported_functions)
-    print(f"tp20 {s.args.tp20}: {data.hex(' ').upper() or '(empty)'}")
+    print(f"{where}: {data.hex(' ').upper() or '(empty)'}")
     if len(data) % 2 == 0:
         for i in range(0, len(data), 2):
             code = int.from_bytes(data[i : i + 2], "big")
             print(f"  {code:04X}  {kwp.FUNCTION_NAMES.get(code, '(not named)')}")
     print("The layout and names come from an emulator's source, not a car: compare with what the module does.")
+
+
+PROBE_DIDS = (0xF187, 0xF189, 0xF191, 0xF197)
+
+
+def _probe_try(read) -> tuple[str, str]:
+    """(outcome, detail) of one probe read: answered, refused (it answered with a negative response, so it
+    speaks that protocol) or no answer."""
+    try:
+        value = read()
+    except (uds.NegativeResponse, kwp.KwpNegative) as e:
+        return "refused", str(e)
+    except LinkError as e:
+        return "no answer", str(e)
+    if value is None:
+        return "no answer", ""
+    return "answered", value if isinstance(value, str) else json.dumps(value)
+
+
+def cmd_probe(s: Session) -> None:
+    """How one module talks (ADR-0049): UDS on ISO-TP, KWP2000 on ISO-TP, and with --tp20 KWP2000 and UDS
+    inside a TP2.0 channel. Identification reads only."""
+    a = s.args
+    target = _target(s)
+    rows: list[tuple[str, str, str]] = []
+    rows.append(("UDS testerPresent 3E 00", *_probe_try(
+        lambda: None if s.link.uds(target, b"\x3e\x00") is None else "answered")))
+    for did in PROBE_DIDS:
+        rows.append((f"UDS 22 {did:04X}", *_probe_try(
+            lambda did=did: (lambda v: None if v is None else uds.text(v))(uds.read_did(s.link, target, did)))))
+    ch = KwpIsoTp(s.link, target)
+    rows.append(("KWP2000 1A 9B (identification)", *_probe_try(lambda: kwp.with_session(ch, kwp.identify))))
+    if a.tp20:
+        name = f"TP2.0 {a.tp20}"
+        try:
+            with Tp20(s.link, int(a.tp20, 16)) as tp:
+                rows.append((f"{name} channel setup", "answered", ""))
+                rows.append((f"{name} KWP2000 1A 9B", *_probe_try(lambda: kwp.with_session(tp, kwp.identify))))
+                rows.append((f"{name} UDS 22 F187", *_probe_try(
+                    lambda: (lambda v: None if v is None else uds.text(v))(
+                        uds.read_did(UdsOverTp20(tp), None, 0xF187)))))
+        except LinkError as e:
+            rows.append((f"{name} channel setup", "no answer", str(e)))
+    print(f"Probe of {target}" + (f" and TP2.0 {a.tp20}" if a.tp20 else "") + ". Identification reads only.")
+    for label, outcome, detail in rows:
+        print(f"  {label:34} {outcome:10} {detail}".rstrip())
+    speaks = []
+    if any(o != "no answer" for lab, o, _ in rows if lab.startswith("UDS")):
+        speaks.append("UDS on ISO-TP" if any(o == "answered" for lab, o, _ in rows if lab.startswith("UDS 22"))
+                      else "something on ISO-TP (UDS reads refused)")
+    if any(o == "answered" for lab, o, _ in rows if lab.startswith("KWP2000")):
+        speaks.append(f"KWP2000 on ISO-TP (module-dtc, blocks: --kwp-tx {target.tx:X})")
+    if a.tp20 and any(o == "answered" for lab, o, _ in rows if lab.startswith("TP2.0") and "setup" not in lab):
+        speaks.append(f"TP2.0 at {a.tp20}")
+    print("Answers: " + ("; ".join(speaks) if speaks else "none"))
+    if a.save:
+        path = data_dir() / "snapshots" / f"{time.strftime('%Y-%m-%dT%H%M%S')}-probe.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"kind": "probe", "taken": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                                    "target": str(target), "tp20": a.tp20, "adapter": s.link.describe(),
+                                    "rows": [{"request": r[0], "outcome": r[1], "detail": r[2]} for r in rows]},
+                                   indent=1) + "\n")
+        s.saved.append(path)
+        print(f"Saved to {path} (may contain the VIN: keep it out of the repo)", file=sys.stderr)
+
+
+def _need_kwp_module(s: Session):
+    module = _kwp_module(s)
+    if not module:
+        raise Obd2ToolError("Give --tp20 ADDR (a TP2.0 module) or --kwp-tx ID (KWP2000 on plain ISO-TP).")
+    return module
 
 
 def cmd_blocks(s: Session) -> None:
@@ -466,25 +554,26 @@ def cmd_blocks(s: Session) -> None:
     only, it changes nothing that is sent."""
     table = blocks.load_table()
     profile = getattr(s.args, "profile", None)
-    if profile and not profile.tp20_module(int(s.args.tp20, 16)):
+    if profile and s.args.tp20 and not profile.tp20_module(int(s.args.tp20, 16)):
         print(f"Profile {profile.slug}: no kwp-tp20 module at address {s.args.tp20}; the fields are not named.")
     bad = [g for g in s.args.groups if not 0 <= g <= 255]
     if bad:
         raise Obd2ToolError(f"Measuring block groups are 0 to 255, not {bad[0]}.")
     n = 0
-    with Tp20(s.link, int(s.args.tp20, 16)) as ch:
+    where, channel = _need_kwp_module(s)
+    with channel as ch:
         while s.args.count == 0 or n < s.args.count:
             for group in s.args.groups:
                 try:
                     fields = kwp.with_session(ch, lambda c: kwp.read_block(c, group))
                 except kwp.KwpNegative as e:
-                    print(f"tp20 {s.args.tp20} group {group:03d}: refused: {e}")
+                    print(f"{where} group {group:03d}: refused: {e}")
                     continue
-                print(f"tp20 {s.args.tp20} group {group:03d}:" + ("" if fields else " (empty)"))
+                print(f"{where} group {group:03d}:" + ("" if fields else " (empty)"))
                 for i, v in enumerate(table.decode_block(fields), 1):
                     mark = (f"formula from {table.credit(v.source)}, unverified on a car"
                             + ("; SOURCES DISAGREE: " + v.formula.disputed if v.formula.disputed else "")) if v.decoded else ""
-                    named = profile.block_field(int(s.args.tp20, 16), group, i) if profile else None
+                    named = profile.block_field(int(s.args.tp20, 16), group, i) if profile and s.args.tp20 else None
                     name = f"= {named.label()}  " if named else ""
                     print(f"  {i}  id {v.formula_id:<3d}  {v.text():24}  {name}{mark}".rstrip())
             n += 1
@@ -1177,7 +1266,7 @@ def cmd_ports(_args: argparse.Namespace) -> None:
 WRITE_COMMANDS = {"clear-codes": cmd_clear_codes, "write-did": cmd_write_did, "approve": cmd_approve,
                   "io-control": cmd_io_control, "routine": cmd_routine, "service-reset": cmd_service_reset,
                   "send": cmd_send, "restore": cmd_restore}
-COMMANDS = {**WRITE_COMMANDS, "baseline": cmd_baseline, "module-functions": cmd_module_functions, "modules": cmd_modules, "module-dtc": cmd_module_dtc, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
+COMMANDS = {**WRITE_COMMANDS, "baseline": cmd_baseline, "module-functions": cmd_module_functions, "modules": cmd_modules, "module-dtc": cmd_module_dtc, "probe": cmd_probe, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
 COMMANDS["blocks"] = cmd_blocks
 COMMANDS["service"] = cmd_service     # ADR-0030
 COMMANDS["obd-tests"] = cmd_obd_tests   # ADR-0035
@@ -1219,18 +1308,29 @@ def build_parser() -> argparse.ArgumentParser:
     mdtc.add_argument("--tx", help="UDS request id, e.g. 7E0 or 18DA10F1")
     mdtc.add_argument("--rx", help="UDS answer id (default: tx + 8, or the 29-bit pair)")
     mdtc.add_argument("--tp20", metavar="ADDR", help="VW/Audi TP2.0 address instead, e.g. 01")
+    mdtc.add_argument("--kwp-tx", metavar="ID", help="KWP2000 on plain ISO-TP to this request id instead, e.g. 7E0 (ADR-0049)")
+    mdtc.add_argument("--kwp-rx", metavar="ID", help="with --kwp-tx: the answer id (default: tx + 8)")
     bl = sub.add_parser("baseline", help="first visit in one go (reads only): info, ecus, pids, dtc, modules; saves and registers")
     bl.add_argument("--label", help="name for the vehicle in the provenance register, e.g. q7")
     bl.add_argument("--uds11", metavar="RANGE", help="as for `modules`")
     bl.add_argument("--uds29", metavar="RANGE", help="as for `modules`")
     bl.add_argument("--tp20", metavar="RANGE", help="as for `modules` (VW/Audi only)")
     mf = sub.add_parser("module-functions", help="what one VW/Audi TP2.0 module says it supports (31 B8 00 00)")
-    mf.add_argument("--tp20", metavar="ADDR", required=True)
+    mf.add_argument("--tp20", metavar="ADDR")
+    mf.add_argument("--kwp-tx", metavar="ID", help="KWP2000 on plain ISO-TP to this request id instead, e.g. 7E0 (ADR-0049)")
+    mf.add_argument("--kwp-rx", metavar="ID", help="with --kwp-tx: the answer id (default: tx + 8)")
     blk = sub.add_parser("blocks", help="VW/Audi measuring blocks of one TP2.0 module, decoded (KWP 21 nn; reads only)")
-    blk.add_argument("--tp20", metavar="ADDR", required=True, help="module address, hex, e.g. 01")
+    blk.add_argument("--tp20", metavar="ADDR", help="module address, hex, e.g. 01")
+    blk.add_argument("--kwp-tx", metavar="ID", help="KWP2000 on plain ISO-TP to this request id instead, e.g. 7E0 (ADR-0049)")
+    blk.add_argument("--kwp-rx", metavar="ID", help="with --kwp-tx: the answer id (default: tx + 8)")
     blk.add_argument("groups", metavar="GROUP", nargs="+", type=int, help="group numbers, decimal, 0 to 255")
     blk.add_argument("--count", type=int, default=1, help="read the groups N times (default 1; 0: until Ctrl-C)")
     blk.add_argument("--interval", type=float, default=1.0, help="seconds between rounds (default 1)")
+    prb = sub.add_parser("probe", help="how one module talks: UDS or KWP2000 on ISO-TP, or TP2.0 (identification reads only)")
+    prb.add_argument("--tx", required=True, help="request id, e.g. 7E0")
+    prb.add_argument("--rx", help="answer id (default: tx + 8)")
+    prb.add_argument("--tp20", metavar="ADDR", help="also try this VW/Audi TP2.0 address, e.g. 01")
+    prb.add_argument("--save", action="store_true", help="also save the results under $OBD2TOOL_DATA_DIR/snapshots")
     didp = sub.add_parser("did", help="read UDS data identifiers from one module")
     didp.add_argument("--tx")
     didp.add_argument("--tp20", metavar="ADDR", help="a VW/Audi module that answers UDS inside TP2.0 (ADR-0025)")

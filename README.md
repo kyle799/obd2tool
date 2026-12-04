@@ -190,6 +190,7 @@ src/obd2tool/
   tp20.py                   VW TP2.0 channel over the ELM327 in raw mode, with its frame guard; timing in one place,
                             retries and recovery, the report of what it took (ADR-0038)
   kwp.py                    KWP2000 reads over TP2.0: identification, DTCs, measuring blocks
+  kwpisotp.py               KWP2000 on plain ISO-TP (`--kwp-tx`, ADR-0049), the shape of a TP2.0 channel
   discovery.py              module scans (UDS 11/29-bit, TP2.0) and identification
   sim.py                    simulated ELM327 with simulated UDS and TP2.0 modules (tests); practice_car() for --sim (made-up freeze frame, service 06, regeneration);
                             Faults: TP2.0 trouble injected on purpose, seeded (ADR-0038); Bootloader: a made-up module to
