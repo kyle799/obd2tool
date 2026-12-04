@@ -1,0 +1,1098 @@
+# Bus messages of the Ram HD platform, imported from opendbc (github.com/commaai/opendbc, MIT, Copyright (c) 2020 Comma.ai, Inc.)
+# at commit 8bbfd0aadb05de414e01632c0378d71f822ae69f, file opendbc/dbc/chrysler_ram_hd_generated.dbc. opendbc builds that file with its generator
+# (opendbc/dbc/generator/generator.py) from generator/chrysler/chrysler_ram_hd.dbc and _stellantis_common.dbc,
+# moving ids 571 -> 570 and 678 -> 629 (generator/chrysler/_stellantis_common_ram.py).
+#
+# What opendbc says it covers: platform RAM_HD_5TH_GEN, listed as "Ram 2500 2020-24" and "Ram 3500 2019-22"
+# (opendbc/car/chrysler/values.py), on its pt bus, through comma's Ram harness. opendbc names no engine.
+# The owner's truck is a 2022 Ram 2500 with the 6.7 Cummins: inside the listed years. That these messages are on
+# this truck, on which of its buses, and whether any reach the OBD-II port past the security gateway: unverified.
+# opendbc's comments on id 678 are not moved to 629 by its generator, so they are not here.
+# Imported with `obd2tool bus import-dbc` (ADR-0037): 23 messages, 146 signals.
+# Every row is unverified: a published definition, not read from this vehicle. Re-import rather
+# than edit; findings from the car go in a local file first (ADR-0022).
+
+vehicle = "ram-2500-2022"
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+
+[[message]]
+id = 0x102
+name = "STEERING"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "STEERING.STEERING_ANGLE"
+  start = 2
+  width = 14
+  byte_order = "big"
+  scale = 0.5
+  offset = -2048.0
+  unit = "deg"
+
+  [[message.signal]]
+  name = "STEERING.STEERING_RATE"
+  start = 18
+  width = 14
+  byte_order = "big"
+  scale = 0.5
+  offset = -2048.0
+  unit = "deg/s"
+
+  [[message.signal]]
+  name = "STEERING.STEERING_ANGLE_HP"
+  description = "Steering angle high precision"
+  start = 48
+  width = 4
+  scale = 0.1
+  offset = -0.4
+  unit = "deg"
+
+  [[message.signal]]
+  name = "STEERING.COUNTER"
+  start = 48
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "STEERING.CHECKSUM"
+  start = 56
+  width = 8
+  byte_order = "big"
+
+[[message]]
+id = 0x108
+name = "ECM_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "ECM_1.ENGINE_RPM"
+  start = 0
+  width = 16
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "ECM_1.ENGINE_TORQUE"
+  description = "Effective engine torque"
+  start = 19
+  width = 13
+  byte_order = "big"
+  scale = 0.25
+  offset = -500.0
+  unit = "Nm"
+
+  [[message.signal]]
+  name = "ECM_1.EXPECTED_ENGINE_TORQUE"
+  description = "Expected Engine Torque based on target engine speed"
+  start = 35
+  width = 13
+  byte_order = "big"
+  scale = 0.25
+  offset = -500.0
+  unit = "Nm"
+
+  [[message.signal]]
+  name = "ECM_1.COUNTER"
+  start = 48
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "ECM_1.CHECKSUM"
+  start = 56
+  width = 8
+  byte_order = "big"
+
+[[message]]
+id = 0x10C
+name = "ESP_2"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "ESP_2.ESC_TORQUE_REQ"
+  start = 3
+  width = 13
+  byte_order = "big"
+  scale = 0.25
+  offset = -500.0
+  unit = "Nm"
+
+  [[message.signal]]
+  name = "ESP_2.ACC_TORQUE_REQ_ENABLE"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "ESP_2.ESC_TORQUE_REQ_MAX"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "ESP_2.ESC_TORQUE_REQ_MIN"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "ESP_2.ACC_TORQUE_REQ"
+  start = 19
+  width = 13
+  byte_order = "big"
+  scale = 0.25
+  offset = -500.0
+  unit = "Nm"
+
+  [[message.signal]]
+  name = "ESP_2.TCS_ACTIVE"
+  start = 21
+  width = 1
+
+  [[message.signal]]
+  name = "ESP_2.ACC_TORQUE_REQ_MAX"
+  start = 22
+  width = 1
+
+  [[message.signal]]
+  name = "ESP_2.ACC_BRK_PREP"
+  start = 40
+  width = 1
+
+  [[message.signal]]
+  name = "ESP_2.DISABLE_FUEL_SHUTOFF"
+  start = 47
+  width = 1
+
+  [[message.signal]]
+  name = "ESP_2.DAS_REQ_ACTIVE"
+  start = 48
+  width = 3
+
+  [[message.signal]]
+  name = "ESP_2.COLLISION_BRK_PREP"
+  start = 51
+  width = 1
+
+  [[message.signal]]
+  name = "ESP_2.COUNTER"
+  start = 48
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "ESP_2.CHECKSUM"
+  start = 56
+  width = 8
+  byte_order = "big"
+
+[[message]]
+id = 0x118
+name = "ECM_TRQ"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "ECM_TRQ.ENGINE_TORQ_MAX"
+  start = 3
+  width = 13
+  byte_order = "big"
+  scale = 0.25
+  offset = -500.0
+  unit = "NM"
+
+  [[message.signal]]
+  name = "ECM_TRQ.ENGINE_TORQ_MIN"
+  start = 19
+  width = 13
+  byte_order = "big"
+  scale = 0.25
+  offset = -500.0
+  unit = "NM"
+
+[[message]]
+id = 0x11C
+name = "ESP_8"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "ESP_8.BRK_PRESSURE"
+  start = 4
+  width = 12
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "ESP_8.Vehicle_Stopped"
+  start = 0
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "ESP_8.BRAKE_PEDAL"
+  start = 20
+  width = 12
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "ESP_8.Vehicle_Speed"
+  start = 32
+  width = 16
+  byte_order = "big"
+  scale = 0.0078125
+  unit = "km/h"
+
+  [[message.signal]]
+  name = "ESP_8.COUNTER"
+  start = 48
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "ESP_8.CHECKSUM"
+  start = 56
+  width = 8
+  byte_order = "big"
+
+[[message]]
+id = 0x120
+name = "ECM_2"
+bus = "opendbc pt"
+length = 7
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "ECM_2.ACC_TORQUE_REQ_ENABLE"
+  start = 5
+  width = 1
+
+  [[message.signal]]
+  name = "ECM_2.ESC_TORQUE_REQ_ENABLE"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "ECM_2.TCM_TORQUE_REQ_ENABLE"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "ECM_2.Accelerator_Position"
+  start = 16
+  width = 8
+  scale = 0.4
+  unit = "%"
+
+  [[message.signal]]
+  name = "ECM_2.CRUISE_OVERRIDE"
+  start = 31
+  width = 1
+
+  [[message.signal]]
+  name = "ECM_2.COUNTER"
+  start = 40
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "ECM_2.CHECKSUM"
+  start = 48
+  width = 8
+  byte_order = "big"
+
+[[message]]
+id = 0x140
+name = "ESP_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "ESP_1.Brake_State"
+  start = 0
+  width = 2
+
+  [[message.signal]]
+  name = "ESP_1.Brake_Pedal_State"
+  start = 2
+  width = 2
+
+  [[message.signal]]
+  name = "ESP_1.ACC_Engaged"
+  start = 8
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "ESP_1.ACC_Enabled"
+  start = 16
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "ESP_1.Vehicle_Speed"
+  start = 38
+  width = 10
+  byte_order = "big"
+  scale = 0.5
+  unit = "km/h"
+
+  [[message.signal]]
+  name = "ESP_1.ACC_OFF_REQ"
+  start = 32
+  width = 2
+  byte_order = "big"
+  values = { 0 = "NONE", 1 = "TEMPORARY", 2 = "PERMANENT" }
+
+  [[message.signal]]
+  name = "ESP_1.COUNTER"
+  start = 48
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "ESP_1.CHECKSUM"
+  start = 56
+  width = 8
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "ESP_1.BRAKE_PRESSED_ACC"
+  start = 1
+  width = 1
+  byte_order = "big"
+
+[[message]]
+id = 0x158
+name = "ESP_6"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "ESP_6.WHEEL_SPEED_FL"
+  start = 2
+  width = 14
+  byte_order = "big"
+  scale = 0.5
+  unit = "rpm"
+
+  [[message.signal]]
+  name = "ESP_6.WHEEL_SPEED_FR"
+  start = 18
+  width = 14
+  byte_order = "big"
+  scale = 0.5
+  unit = "rpm"
+
+  [[message.signal]]
+  name = "ESP_6.WHEEL_SPEED_RL"
+  start = 34
+  width = 14
+  byte_order = "big"
+  scale = 0.5
+  unit = "rpm"
+
+  [[message.signal]]
+  name = "ESP_6.WHEEL_MOVING_1"
+  start = 33
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "ESP_6.WHEEL_SPEED_RR"
+  start = 50
+  width = 14
+  byte_order = "big"
+  scale = 0.5
+  unit = "rpm"
+
+  [[message.signal]]
+  name = "ESP_6.WHEEL_MOVING_2"
+  start = 49
+  width = 1
+  byte_order = "big"
+
+[[message]]
+id = 0x170
+name = "Transmission_Status"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "Transmission_Status.Gear_State"
+  start = 2
+  width = 3
+  values = { 0 = "P", 1 = "R", 2 = "N", 4 = "D" }
+
+  [[message.signal]]
+  name = "Transmission_Status.COUNTER"
+  start = 48
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "Transmission_Status.CHECKSUM"
+  start = 56
+  width = 8
+  byte_order = "big"
+
+[[message]]
+id = 0x1D0
+name = "ORC_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "ORC_1.SEATBELT_DRIVER_UNLATCHED"
+  start = 10
+  width = 1
+  byte_order = "big"
+
+[[message]]
+id = 0x1F4
+name = "DAS_3"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "DAS_3.ENGINE_TORQUE_REQUEST"
+  start = 3
+  width = 13
+  byte_order = "big"
+  scale = 0.25
+  offset = -500.0
+  unit = "Nm"
+
+  [[message.signal]]
+  name = "DAS_3.ENGINE_TORQUE_REQUEST_MAX"
+  start = 0
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_3.ACC_STANDSTILL"
+  start = 2
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_3.ACC_GO"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "DAS_3.ACC_DECEL"
+  start = 20
+  width = 12
+  byte_order = "big"
+  scale = 0.004885
+  offset = -16.0
+  unit = "m/s2"
+
+  [[message.signal]]
+  name = "DAS_3.ACC_AVAILABLE"
+  start = 19
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_3.ACC_ACTIVE"
+  start = 18
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_3.DISABLE_FUEL_SHUTOFF"
+  start = 23
+  width = 1
+
+  [[message.signal]]
+  name = "DAS_3.GR_MAX_REQ"
+  start = 32
+  width = 4
+
+  [[message.signal]]
+  name = "DAS_3.ACC_DECEL_REQ"
+  start = 36
+  width = 3
+
+  [[message.signal]]
+  name = "DAS_3.ACC_FAULTED"
+  start = 46
+  width = 2
+
+  [[message.signal]]
+  name = "DAS_3.COLLISION_BRK_PREP"
+  start = 48
+  width = 1
+
+  [[message.signal]]
+  name = "DAS_3.ACC_BRK_PREP"
+  start = 49
+  width = 1
+
+  [[message.signal]]
+  name = "DAS_3.COUNTER"
+  start = 48
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_3.CHECKSUM"
+  start = 56
+  width = 8
+  byte_order = "big"
+
+[[message]]
+id = 0x1F5
+name = "DAS_4"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "DAS_4.ACC_SET_SPEED_KPH"
+  start = 8
+  width = 8
+  byte_order = "big"
+  unit = "km/h"
+
+  [[message.signal]]
+  name = "DAS_4.ACC_SET_SPEED_MPH"
+  start = 16
+  width = 8
+  byte_order = "big"
+  unit = "mph"
+
+  [[message.signal]]
+  name = "DAS_4.ACC_DISTANCE_CONFIG_1"
+  start = 6
+  width = 2
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_4.ACC_DISTANCE_CONFIG_2"
+  start = 46
+  width = 2
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_4.SPEED_DIGITAL"
+  start = 56
+  width = 8
+  byte_order = "big"
+  unit = "mph"
+
+  [[message.signal]]
+  name = "DAS_4.ACC_STATE"
+  start = 33
+  width = 3
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_4.FCW_OFF"
+  start = 30
+  width = 2
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_4.FCW_ERROR"
+  start = 28
+  width = 2
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_4.FCW_BRAKE_ENABLED"
+  start = 26
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_4.FCW_BRAKE_DISABLED"
+  start = 40
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_4.ACC_FAULTED"
+  start = 53
+  width = 1
+  byte_order = "big"
+
+[[message]]
+id = 0x220
+name = "EPS_2"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "EPS_2.LKAS_STATE"
+  start = 16
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "EPS_2.COLUMN_TORQUE"
+  start = 5
+  width = 11
+  byte_order = "big"
+  offset = -1024.0
+
+  [[message.signal]]
+  name = "EPS_2.TORQUE_OVERLAY_STATUS"
+  start = 1
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "EPS_2.EPS_TORQUE_MOTOR_RAW"
+  start = 20
+  width = 12
+  byte_order = "big"
+  offset = -2048.0
+
+  [[message.signal]]
+  name = "EPS_2.EPS_TORQUE_MOTOR"
+  start = 37
+  width = 11
+  byte_order = "big"
+  offset = -1024.0
+
+  [[message.signal]]
+  name = "EPS_2.LKAS_TEMPORARY_FAULT"
+  start = 33
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "EPS_2.AUTO_PARK_HAS_CONTROL_2"
+  start = 52
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "EPS_2.COUNTER"
+  start = 48
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "EPS_2.CHECKSUM"
+  start = 56
+  width = 8
+  byte_order = "big"
+
+[[message]]
+id = 0x221
+name = "EPS_3"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "EPS_3.DASM_FAULT"
+  start = 37
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "EPS_3.Activation_Status"
+  start = 48
+  width = 3
+
+  [[message.signal]]
+  name = "EPS_3.Driver_Override"
+  start = 36
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "EPS_3.Hands_on_Wheel"
+  start = 52
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "EPS_3.COUNTER"
+  start = 48
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "EPS_3.CHECKSUM"
+  start = 56
+  width = 8
+  byte_order = "big"
+
+[[message]]
+id = 0x22F
+name = "ECM_5"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "ECM_5.Accelerator_Position"
+  start = 0
+  width = 8
+  scale = 0.4
+  unit = "%"
+
+  [[message.signal]]
+  name = "ECM_5.COUNTER"
+  start = 48
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "ECM_5.CHECKSUM"
+  start = 56
+  width = 8
+  byte_order = "big"
+
+[[message]]
+id = 0x23A
+name = "CRUISE_BUTTONS"
+bus = "opendbc pt"
+length = 3
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "CRUISE_BUTTONS.ACC_Cancel"
+  start = 0
+  width = 1
+
+  [[message.signal]]
+  name = "CRUISE_BUTTONS.ACC_Distance_Dec"
+  start = 1
+  width = 1
+
+  [[message.signal]]
+  name = "CRUISE_BUTTONS.ACC_Accel"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "CRUISE_BUTTONS.ACC_Decel"
+  start = 3
+  width = 1
+
+  [[message.signal]]
+  name = "CRUISE_BUTTONS.ACC_Resume"
+  start = 3
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "CRUISE_BUTTONS.Cruise_OnOff"
+  start = 6
+  width = 1
+
+  [[message.signal]]
+  name = "CRUISE_BUTTONS.ACC_OnOff"
+  start = 7
+  width = 1
+
+  [[message.signal]]
+  name = "CRUISE_BUTTONS.ACC_Distance_Inc"
+  start = 8
+  width = 1
+
+  [[message.signal]]
+  name = "CRUISE_BUTTONS.COUNTER"
+  start = 8
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "CRUISE_BUTTONS.CHECKSUM"
+  start = 16
+  width = 8
+  byte_order = "big"
+
+[[message]]
+id = 0x271
+name = "DAS_5"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "DAS_5.FCW_STATE"
+  start = 2
+  width = 1
+
+  [[message.signal]]
+  name = "DAS_5.FCW_DISTANCE"
+  start = 3
+  width = 2
+
+  [[message.signal]]
+  name = "DAS_5.ACCFCW_MESSAGE"
+  start = 12
+  width = 4
+
+  [[message.signal]]
+  name = "DAS_5.SET_SPEED_KPH"
+  start = 24
+  width = 8
+  unit = "km/h"
+
+  [[message.signal]]
+  name = "DAS_5.WHEEL_TORQUE_REQUEST"
+  start = 33
+  width = 15
+  byte_order = "big"
+  offset = -7767.0
+  unit = "Nm"
+
+  [[message.signal]]
+  name = "DAS_5.WHEEL_TORQUE_REQUEST_ACTIVE"
+  start = 39
+  width = 1
+
+  [[message.signal]]
+  name = "DAS_5.COUNTER"
+  start = 48
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_5.CHECKSUM"
+  start = 56
+  width = 8
+  byte_order = "big"
+
+[[message]]
+id = 0x275
+name = "DAS_6"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "DAS_6.LKAS_ICON_COLOR"
+  start = 6
+  width = 2
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_6.LKAS_LANE_LINES"
+  start = 20
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_6.LKAS_ALERTS"
+  start = 28
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_6.CAR_MODEL"
+  start = 8
+  width = 8
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "DAS_6.AUTO_HIGH_BEAM_ON"
+  start = 47
+  width = 1
+
+  [[message.signal]]
+  name = "DAS_6.LKAS_DISABLED"
+  start = 56
+  width = 1
+
+[[message]]
+id = 0x276
+name = "LKAS_COMMAND"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "LKAS_COMMAND.STEERING_TORQUE"
+  start = 13
+  width = 11
+  byte_order = "big"
+  offset = -1024.0
+
+  [[message.signal]]
+  name = "LKAS_COMMAND.LKAS_CONTROL_BIT"
+  start = 24
+  width = 3
+
+  [[message.signal]]
+  name = "LKAS_COMMAND.DASM_FAULT"
+  start = 52
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "LKAS_COMMAND.COUNTER"
+  start = 48
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "LKAS_COMMAND.CHECKSUM"
+  start = 56
+  width = 8
+  byte_order = "big"
+
+[[message]]
+id = 0x29D
+name = "EPB_1"
+bus = "opendbc pt"
+length = 3
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "EPB_1.PARKING_BRAKE_STATUS"
+  start = 12
+  width = 3
+  byte_order = "big"
+  values = { 0 = "OFF", 1 = "APPLIED", 2 = "APPLYING", 3 = "RELEASING" }
+
+  [[message.signal]]
+  name = "EPB_1.COUNTER"
+  start = 8
+  width = 4
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "EPB_1.CHECKSUM"
+  start = 16
+  width = 8
+  byte_order = "big"
+
+[[message]]
+id = 0x2D0
+name = "BSM_1"
+bus = "opendbc pt"
+length = 6
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "BSM_1.RIGHT_STATUS"
+  start = 2
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "BSM_1.LEFT_STATUS"
+  start = 5
+  width = 1
+  byte_order = "big"
+
+[[message]]
+id = 0x318
+name = "STEERING_LEVERS"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "STEERING_LEVERS.TURN_SIGNALS"
+  start = 0
+  width = 2
+
+  [[message.signal]]
+  name = "STEERING_LEVERS.HIGH_BEAM_PRESSED"
+  start = 5
+  width = 1
+  byte_order = "big"
+
+[[message]]
+id = 0x334
+name = "BCM_1"
+bus = "opendbc pt"
+length = 8
+source = "opendbc@8bbfd0aadb05de414e01632c0378d71f822ae69f opendbc/dbc/chrysler_ram_hd_generated.dbc (built by opendbc's generator), MIT"
+verified = false
+
+  [[message.signal]]
+  name = "BCM_1.DOOR_OPEN_FL"
+  start = 22
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "BCM_1.DOOR_OPEN_FR"
+  start = 21
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "BCM_1.DOOR_OPEN_RL"
+  start = 20
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "BCM_1.DOOR_OPEN_RR"
+  start = 19
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "BCM_1.DOOR_OPEN_TRUNK"
+  start = 17
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "BCM_1.PARKING_BRAKE_SWITCH"
+  start = 16
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "BCM_1.TURN_LIGHT_LEFT"
+  start = 24
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "BCM_1.TURN_LIGHT_RIGHT"
+  start = 25
+  width = 1
+  byte_order = "big"
+
+  [[message.signal]]
+  name = "BCM_1.HIGH_BEAM_DISPLAY"
+  start = 61
+  width = 1
+  byte_order = "big"

@@ -44,7 +44,7 @@ A connection method never widens what may be sent.
 | Local findings (`vehicles/<slug>.toml`) | `~/.local/share/obd2tool`, outside the repo; same checks as the profiles (no `vin` key, no VIN-shaped values); read by a person before rows are moved into the repo |
 | Bus captures (`bus record`) | `~/.local/share/obd2tool/captures`, outside the repo; a bus can carry the VIN and anything else the car broadcasts; not redacted. Never committed |
 | Truck-format logs (`log --format truck`) | `~/.local/share/obd2tool/logs/*-obd.csv`; raw PID answers, no VIN, no location |
-| Bus definitions (`data/bus/*.toml`) | In the public repo: message ids, signals and command frames with their sources. Only the made-up practice file so far |
+| Bus definitions (`data/bus/*.toml`) | In the public repo: message ids, signals and command frames with their sources. The made-up practice file, and messages and signals imported from opendbc (MIT, ADR-0037) for the Ram, the Jetta and the Q5: published definitions, no data from the owner's vehicles |
 | ECU snapshots (`ecus --save`) | `~/.local/share/obd2tool/snapshots`; contain the VIN, calibration IDs and CVNs; not redacted (status F8) |
 
 ## Exposure

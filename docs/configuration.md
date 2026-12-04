@@ -101,6 +101,7 @@
 | `bus decode FILE --defs NAME\|FILE [--all]` | the last value of each signal | Offline: signal values from a definitions file (a packaged name, or a path to a `.toml`) |
 | `bus start-check FILE --defs NAME\|FILE` | - | Offline: the start conditions against the last values in the capture. Exit 0 only if every one holds; 1 otherwise, also when a signal is missing or no condition is defined |
 | `bus defs [NAME]`, `bus check` | - | Offline: list or show the packaged definitions (every row with its source); validate them all (exit 1 if one is bad) |
+| `bus import-dbc FILE --source TEXT --out FILE [--vehicle NAME] [--bus NAME] [--note LINE]...` | vehicle: the `--out` file name without `.toml`; bus: none; no notes | Offline (ADR-0037): the messages and signals of a DBC file into a definitions file. `--source` goes on every row, every row is `verified = false`; `--bus` on every message; each `--note` is a header comment line. Signal names become `MESSAGE.SIGNAL`. Multiplexed, float and out-of-range signals and messages over 8 bytes are skipped and listed in the header. Never writes commands or start conditions. Exit 2 on a bad DBC line or a missing file |
 
 ## Vehicle profile keys: `[[regen]]` (ADR-0036)
 

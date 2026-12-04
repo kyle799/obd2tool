@@ -3,15 +3,17 @@ them with a definitions file, and check a remote start's conditions against one.
 
 import sys
 import time
+from pathlib import Path
 
-from obd2tool import buscap, busmsg
+from obd2tool import buscap, busmsg, dbc
 from obd2tool.canbus import SimBus, SocketCanBus
 from obd2tool.errors import Obd2ToolError
 from obd2tool.logfile import data_dir
 
 
 def add_parser(sub) -> None:
-    p = sub.add_parser("bus", help="normal CAN traffic: record (receive only), summary, diff, decode, start-check")
+    p = sub.add_parser("bus", help="normal CAN traffic: record (receive only), summary, diff, decode, "
+                       "start-check, import-dbc")
     a = p.add_subparsers(dest="action", required=True)
     rec = a.add_parser("record", help="write what the bus carries to a candump log; never sends (needs --can)")
     rec.add_argument("--seconds", type=float, default=10.0, help="how long (default 10)")
@@ -31,6 +33,15 @@ def add_parser(sub) -> None:
     df = a.add_parser("defs", help="list the packaged definitions files, or show one with every row's source")
     df.add_argument("name", nargs="?")
     a.add_parser("check", help="validate every packaged definitions file; exit 1 if one is not valid")
+    imp = a.add_parser("import-dbc", help="messages and signals of a DBC file into a definitions file, every row "
+                       "unverified (ADR-0037)")
+    imp.add_argument("file", help="the .dbc file")
+    imp.add_argument("--source", required=True, help="where the file is from, written on every row "
+                     "(e.g. opendbc@COMMIT opendbc/dbc/vw_pq.dbc)")
+    imp.add_argument("--out", required=True, metavar="FILE", help="the .toml to write")
+    imp.add_argument("--vehicle", help="the file's vehicle name (default: the --out file name)")
+    imp.add_argument("--bus", default="", help="the `bus` of every message (default: none)")
+    imp.add_argument("--note", action="append", default=[], help="a header comment line (repeat for more)")
 
 
 def _id(can_id: int) -> str:
@@ -163,9 +174,19 @@ def _check(_args) -> int:
     return 1 if bad else 0
 
 
+def _import_dbc(args) -> int:
+    vehicle = args.vehicle or Path(args.out).stem
+    text, skipped = dbc.to_toml(dbc.read(args.file), vehicle, args.source, args.bus, tuple(args.note))
+    Path(args.out).write_text(text, encoding="utf-8")
+    d = busmsg.parse(text, args.out)
+    print(f"{len(d.messages)} messages, {sum(len(m.signals) for m in d.messages)} signals written to {args.out}; "
+          f"{len(skipped)} skipped (listed in its header)")
+    return 0
+
+
 def command(args) -> int:
     actions = {"record": _record, "summary": _summary, "diff": _diff, "decode": _decode,
-               "start-check": _start_check, "defs": _defs, "check": _check}
+               "start-check": _start_check, "defs": _defs, "check": _check, "import-dbc": _import_dbc}
     try:
         return actions[args.action](args)
     except (Obd2ToolError, OSError, ValueError) as e:

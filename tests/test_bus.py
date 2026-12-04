@@ -114,7 +114,7 @@ def test_bad_definitions_are_refused(text, why):
 
 
 def test_packaged_file_is_marked_synthetic_and_unverified(defs):
-    assert busmsg.names() == ["sim-practice"]
+    assert "sim-practice" in busmsg.names()
     assert "synthetic" in defs.source
     rows = [*defs.messages, *defs.commands, *defs.start_conditions]
     assert rows and all(r.source == "synthetic" and not r.verified for r in rows)
