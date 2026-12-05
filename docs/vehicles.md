@@ -166,6 +166,20 @@ Read from the car (readings log): six cylinders, spark ignition; OBD at 7E8 and 
 | Transmission: ZF 6HP19 (code 0AT) with the 3.6 FSI; scans show software 4L0 910 156 A/B/C, hardware 0AT 927 156 | sites.google.com/view/pumapowertuning/automatic; the scans above | Forum and wiki, low |
 | Open source: dspl1236/VAGFlasher (MIT) lists MED9.1 over TP2.0, read-only and provisional, never tested on an engine computer; bri3d/VW_Flash (BSD-2) does not cover MED9; no open MED9.1 3.6 definitions found | github.com | Open source, low |
 
+## 2019 Volvo XC90 T5 (2026-12-04, public sources, all unverified on the car)
+
+The owner's: a T5, with a check engine light, rough idle or misfire, power loss and hard starts
+(2026-12-04). The XC90 from 2016 on is Volvo's SPA platform.
+
+| Fact | Source | Rating |
+|---|---|---|
+| US 2019 engines: T5 (2.0 turbo, 250 hp), T6 (turbo and supercharger, 316 hp), T8 plug-in hybrid; all 8-speed automatic | kbb.com 2019 XC90 specs; carvana.com | Retailer, medium |
+| Generic OBD-II on CAN pins 6/14 at 500 kbit/s, 11-bit ids: 7DF and 7E0, answers 7E8; captured from 2016 and 2017 XC90s with ELM327-class adapters | github.com/OBDb/Volvo-XC90 (test cases, command_support.yaml) | Open source, medium |
+| Volvo module reads on 29-bit ids, tester 0x0E80: request `1C000000 \| 0E80 << 13 \| module`, answer `1C000000 \| module << 13 \| 0E80`; set with `ATCP1D` and a 3-byte `ATSH` (ADR-0050) | OBDb Volvo-XC90 (every row fits); meatpiHQ/wican-fw Volvo XC60 profile; python-doipclient issue 2 (tester 0E80 on SPA over DoIP) | Open source, medium |
+| Engine (ECM) 0x1630 (1DD01630 / 1EC60E80), also 7E0/7E8; transmission 0x1632 (answer 1EC64E80), also 7E1; 0x1631 probably the brakes (wheel speeds); 0x1801 the cluster; 0x1A01 the central module (CEM); 0x1A11 climate | OBDb Volvo-XC90; martti/polestar-diag (CEM 0x1A01 on the Polestar 2, another platform) | Open source, medium; module names partly inference |
+| Volvo's own diagnostics (VIDA) on SPA run over Ethernet on pins 3/11/12/13 (DoIP) with the VOE adapter; service functions need it | Volvo bulletins SMB 00-337 (2017) and TJ 34165 (2018) on static.nhtsa.gov; volvotechinfo.com/vida | Manufacturer |
+| No security gateway on the OBD port found for 2019; one forum post says a firewall came in 2022 | forum.d5t5.com post 948; diag.net | Forum, low |
+
 ## Readings log
 
 | Date | Vehicle | Protocol (`info`) | ECUs answering | Notes |

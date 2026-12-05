@@ -13,6 +13,11 @@ from obd2tool import safety
 from obd2tool.errors import NotSupportedYet
 
 
+VOLVO_TESTER = 0x0E80
+VOLVO_MODULE_MASK = 0x1FFF
+VOLVO_REQUEST_BASE = 0x1C000000 | (VOLVO_TESTER << 13)    # 1DD00000
+
+
 @dataclass(frozen=True)
 class Target:
     """One module reached by physical addressing: requests go to `tx`, answers come from `rx`."""
@@ -30,11 +35,23 @@ class Target:
 
     @classmethod
     def from_tx(cls, tx: int) -> "Target":
-        """The usual answer id: tx + 8 for 11-bit ids (ISO 15765-4), swapped target and source bytes for
-        29-bit normal fixed addressing (18 DA tt F1 -> 18 DA F1 tt)."""
+        """The usual answer id: tx + 8 for 11-bit ids (ISO 15765-4); Volvo's pair for a Volvo request id
+        (1DD0xxxx, ADR-0050); swapped target and source bytes for 29-bit normal fixed addressing
+        (18 DA tt F1 -> 18 DA F1 tt)."""
         if tx <= 0x7FF:
             return cls(tx, tx + 8)
+        if tx & ~VOLVO_MODULE_MASK == VOLVO_REQUEST_BASE:
+            return cls.volvo(tx & VOLVO_MODULE_MASK)
         return cls(tx, (tx & 0xFFFF0000) | ((tx & 0xFF) << 8) | ((tx >> 8) & 0xFF))
+
+    @classmethod
+    def volvo(cls, module: int) -> "Target":
+        """Volvo SPA addressing (ADR-0050; public sources, unverified on a car): the tester is 0x0E80 and
+        each module has a 13-bit number. Request 1C000000 | tester << 13 | module, answer
+        1C000000 | module << 13 | tester. Engine 0x1630: 1DD01630 / 1EC60E80."""
+        if not 0 <= module <= VOLVO_MODULE_MASK:
+            raise ValueError(f"Volvo module number {module:X} is above {VOLVO_MODULE_MASK:X}")
+        return cls(VOLVO_REQUEST_BASE | module, 0x1C000000 | (module << 13) | VOLVO_TESTER)
 
 
 class ObdLink(ABC):

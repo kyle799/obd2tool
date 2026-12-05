@@ -182,7 +182,10 @@
   run (7 bytes; 5 data bytes per transfer): real images need the raw CAN link. Nothing has run on a module
   (F37).
 - The guard (reads and granted changes) with tests; VIN redaction with tests.
-- 1015 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session and the simulator.
+- Volvo 29-bit module addressing (2026-12-04, ADR-0050), simulator only: `Target.volvo`, `modules --volvo`,
+  `--tx 1DD0xxxx` on the UDS commands; the ELM327 link switches between 11 and 29-bit ids in RAM (`ATTP`,
+  only with memory off) and sends 29-bit headers as `ATCP` plus a 3-byte `ATSH`.
+- 1041 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session and the simulator.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -249,6 +252,10 @@ not tested against a car.
 | 2009 Q7: KWP2000 or UDS per module | Not found | Read it from the car (`modules`) |
 
 ## Next steps
+00. **2026-12-05, first: the owner's 2019 XC90 T5** (check engine light, rough idle or misfire, power loss,
+    hard starts). Generic OBD-II first: `dtc`, `obd-tests` (misfire counts per cylinder, catalyst),
+    `live` at idle, `ecus --save`. Then Volvo's own: `modules --volvo --save`, `module-dtc --tx 1DD01630`
+    (ADR-0050; whether the vLinker takes `ATTP`/`ATCP` is checked then). Results in docs/vehicles.md.
 0. **The Q7 comes first for engine computer work** (the owner, 2026-12-04: "I won't be able to get to the
    Jetta for a while we'll get as much as we can from this, first"). Next visit: `git pull` and the local
    Q7 findings (25 TP2.0 modules, engine 7E0) onto the laptop; `visit --vehicle audi-q7-2009 --sweep`;

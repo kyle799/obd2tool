@@ -255,6 +255,11 @@ Thank you to the projects this tool uses or learns from:
 - The Jeep JL community's UDS module spreadsheet and rstellhorn/jeep-jl-powernet-scripts (no license; facts
   read only), and ScanGauge's 6.7 Cummins X-Gauge list: unverified starting points for the Ram's body
   modules, two output tests and DPF identifiers.
+- [OBDb Volvo-XC90](https://github.com/OBDb/Volvo-XC90) (CC BY-SA 4.0),
+  [WiCAN firmware](https://github.com/meatpiHQ/wican-fw) (GPL-3.0, reference only),
+  [polestar-diag](https://github.com/martti/polestar-diag) and
+  [python-doipclient](https://github.com/jacobschaer/python-doipclient) issue 2: Volvo's 29-bit id pattern
+  and module numbers (facts only, no code or data rows; ADR-0050).
 - [OVMS3](https://github.com/openvehicles/Open-Vehicle-Monitoring-System-3): the reference for embedded vehicle
   drivers and VW TP2.0 (its TP2.0 poller, for how a transfer is aborted and a channel closed, ADR-0038).
 - [isotp-c](https://github.com/SimonCahill/isotp-c) (and the original

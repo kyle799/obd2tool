@@ -72,6 +72,13 @@ READ_ONLY_AT_PATTERNS = [
     re.compile(r"FCSH[0-9A-F]{8}"),      # flow control header, 29-bit
     re.compile(r"FCSD30[0-9A-F]{4}"),    # flow control data: only "continue to send" (0x30), BS, STmin
     re.compile(r"ST[0-9A-F]{2}"),        # response timeout, x 4 ms
+    # ADR-0050: Volvo's 29-bit ids on a car whose OBD-II runs on 11-bit ids. CP sets the top five bits of a
+    # 29-bit header (the rest come from a 3-byte SH); TP switches to another CAN protocol in RAM. The link
+    # sends TP only with memory off (ATM0), so nothing is saved to the adapter's EEPROM (TP saves a protocol
+    # only with memory on, datasheet "TP h").
+    re.compile(r"CP[01][0-9A-F]"),       # 29-bit priority bits, 00-1F
+    re.compile(r"SH[0-9A-F]{6}"),        # 29-bit CAN header, low three bytes (with CP)
+    re.compile(r"TP[6-9]"),              # CAN protocols: 11/29-bit, 500/250 kbaud
 ]
 
 # ISO 14229 (UDS) services that only read, and for 0x19 and 0x3E the sub-functions allowed.

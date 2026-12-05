@@ -2,6 +2,7 @@
 
 - UDS on 11-bit ids: TesterPresent (3E 00) to each request id in a range; any answer from 0x7XX is a module.
 - UDS on 29-bit ids (normal fixed addressing): 18 DA tt F1 for each target address tt.
+- UDS on Volvo's 29-bit ids (ADR-0050): 1DD0xxxx for each module number, answer 1C000000 | module << 13 | 0E80.
 - VW TP2.0: a channel setup to each address; a module that accepts is there.
 The scans send to ids outside the OBD-II range, so each is chosen explicitly (docs/operations.md).
 """
@@ -51,6 +52,22 @@ def scan_uds29(link: ObdLink, addresses=range(0x100)) -> list[Target]:
         for rx, msg in sorted(answers.items()):
             if msg[:1] == b"\x7e" or msg[:2] == b"\x7f\x3e":
                 found.append(Target(tx, rx))
+    return found
+
+
+# Volvo module number ranges seen in public sources (ADR-0050, unverified on a car): engine, brakes,
+# transmission and hybrid parts at 16xx, the cluster at 18xx, the central module and climate at 1Axx.
+VOLVO_RANGES = (range(0x1600, 0x1700), range(0x1800, 0x1900), range(0x1A00, 0x1B00))
+
+
+def scan_volvo(link: ObdLink, modules=None) -> list[Target]:
+    found = []
+    for number in modules if modules is not None else (n for r in VOLVO_RANGES for n in r):
+        t = Target.volvo(number)
+        answers = link.uds_scan(t.tx, f"{t.rx:08X}", b"\x3e\x00", SCAN_TIMEOUT_MS)
+        msg = answers.get(t.rx, b"")
+        if msg[:1] == b"\x7e" or msg[:2] == b"\x7f\x3e":
+            found.append(t)
     return found
 
 

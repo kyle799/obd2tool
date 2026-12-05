@@ -309,12 +309,18 @@ class Faults:
 
 
 class SimElm327:
-    def __init__(self, uds: list[UdsModule] = (), tp20: list[Tp20Module] = (), faults: Faults | None = None):
+    def __init__(self, uds: list[UdsModule] = (), tp20: list[Tp20Module] = (), faults: Faults | None = None,
+                 protocol: str = "6"):
         self.uds = list(uds)
+        # ADR-0050: the protocol the search finds, and the one in use (ATTP). A module only hears and answers
+        # ids of the protocol's length; the priority bits (ATCP) and a 3-byte ATSH make a 29-bit header.
+        self.obd_protocol = protocol
+        self.protocol = protocol
+        self.cp = 0x18
         self.tp20 = {m.address: m for m in tp20}
         self.faults = faults
         self.sent: list[str] = []
-        self.header = 0x7DF
+        self.header = 0x18DB33F1 if protocol in ("7", "9") else 0x7DF
         self.cra: str | None = None
         self.caf = True
         # TP2.0 state of the open channel
@@ -363,11 +369,15 @@ class SimElm327:
 
     def _at(self, body: str) -> list[str]:
         if body == "Z":
-            self.__init__(self.uds, self.tp20.values(), self.faults)
+            self.__init__(self.uds, self.tp20.values(), self.faults, self.obd_protocol)
             self.sent = []
             return ["ELM327 v1.5"]
         if body == "DPN":
-            return ["A6"]
+            return [f"A{self.protocol}"]
+        if body.startswith("TP"):
+            self.protocol = body[2:]
+        elif body.startswith("CP"):
+            self.cp = int(body[2:], 16)
         if body in ("I",):
             return ["ELM327 v1.5"]
         if body == "@1":
@@ -375,7 +385,8 @@ class SimElm327:
         if body == "RV":
             return ["12.4V"]
         if body.startswith("SH"):
-            self.header = int(body[2:], 16)
+            value = int(body[2:], 16)
+            self.header = (self.cp << 24) | value if len(body) == 8 else value
         elif body == "CRA":
             self.cra = None
         elif body.startswith("CRA"):
@@ -402,9 +413,12 @@ class SimElm327:
 
     def _isotp(self, req: bytes) -> list[str]:
         out = []
+        bits29 = self.protocol in ("7", "9")
+        if (self.header > 0x7FF) != bits29:
+            return out
         if self.header in (0x7DF, 0x18DB33F1):
             for m in self.uds:
-                answer = m.handle_obd(req) if m.obd else None
+                answer = m.handle_obd(req) if m.obd and (m.rx > 0x7FF) == bits29 else None
                 if answer is not None:
                     out += [self._line(m.rx, f, True) for f in _frames(m.rx, answer)]
             return out
@@ -848,4 +862,8 @@ def practice_car() -> SimElm327:
     # ADR-0043: a made-up module with a bootloader, for `flash` and `fw read` practice. At 6E0/6E8, outside
     # the 7XX ids the module scans try, so it never shows up in `modules` or `baseline`.
     boot = Bootloader(0x6E0, 0x6E8)
-    return SimElm327([engine, gateway, boot], [tp_engine, tp_body])
+    # ADR-0050: a made-up module on Volvo's 29-bit ids (module 1630: request 1DD01630, answer 1EC60E80), for
+    # `modules --volvo` and `did --tx 1DD01630` practice. The car's OBD-II stays on 11-bit ids.
+    volvo = UdsModule(0x1DD01630, 0x1EC60E80, dtcs=[(bytes.fromhex("030000"), 0x2F)],
+                      dids={0xF187: b"SIM-VOLVO-ENGINE-01", 0xF197: b"SIM PRACTICE VOLVO MODULE"})
+    return SimElm327([engine, gateway, boot, volvo], [tp_engine, tp_body])

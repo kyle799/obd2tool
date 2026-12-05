@@ -361,6 +361,11 @@ def _hex_range(text: str) -> range:
     return range(int(lo, 16), int(hi or lo, 16) + 1)
 
 
+def _hex_ranges(text: str) -> list[int]:
+    """'1600-16FF,1801' -> every number in the comma-separated ranges."""
+    return [n for part in text.split(",") if part for n in _hex_range(part)]
+
+
 def _target(s: Session) -> Target:
     tx = int(s.args.tx, 16)
     return Target(tx, int(s.args.rx, 16)) if s.args.rx else Target.from_tx(tx)
@@ -378,7 +383,8 @@ def cmd_modules(s: Session) -> None:
     a = s.args
     dids = [d for d in uds.load_dids() if d.default]
     found: list[discovery.Module] = []
-    if not (a.uds11 or a.uds29 or a.tp20):
+    volvo = getattr(a, "volvo", None)
+    if not (a.uds11 or a.uds29 or a.tp20 or volvo):
         print(f"UDS, 11-bit, OBD request ids 7E0-7E7 (wider: --uds11 700-7FF; --uds29; --tp20 for VW/Audi)")
         found += discovery.identify_uds(s.link, discovery.scan_uds11(s.link), dids)
     if a.uds11:
@@ -388,6 +394,9 @@ def cmd_modules(s: Session) -> None:
     if a.uds29:
         print(f"UDS, 29-bit, target addresses {a.uds29}")
         found += discovery.identify_uds(s.link, discovery.scan_uds29(s.link, _hex_range(a.uds29)), dids)
+    if volvo:
+        print(f"Volvo, 29-bit, module numbers {volvo}")
+        found += discovery.identify_uds(s.link, discovery.scan_volvo(s.link, _hex_ranges(volvo)), dids)
     if a.tp20:
         print(f"VW TP2.0, addresses {a.tp20}")
         found += discovery.scan_tp20(s.link, _hex_range(a.tp20))
@@ -1309,6 +1318,9 @@ def build_parser() -> argparse.ArgumentParser:
                       "e.g. --rx-offset=-280 (Stellantis body modules)")
     mods.add_argument("--uds29", metavar="RANGE", help="29-bit UDS target addresses to try, e.g. 00-FF")
     mods.add_argument("--tp20", metavar="RANGE", help="VW/Audi TP2.0 addresses to try, e.g. 01-7F")
+    mods.add_argument("--volvo", metavar="RANGES", nargs="?", const="1600-16FF,1800-18FF,1A00-1AFF",
+                      help="Volvo module numbers to try (ADR-0050), e.g. 1630 or 1600-16FF,1A01 "
+                           "(default: 1600-16FF,1800-18FF,1A00-1AFF)")
     mods.add_argument("--save", action="store_true", help="also save a snapshot under $OBD2TOOL_DATA_DIR/snapshots")
     mdtc = sub.add_parser("module-dtc", help="trouble codes of one module (UDS 19 02, or KWP 18 over TP2.0)")
     mdtc.add_argument("--tx", help="UDS request id, e.g. 7E0 or 18DA10F1")

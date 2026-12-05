@@ -28,6 +28,9 @@ PROTOCOLS = {
     "C": "User2 CAN",
 }
 CAN_PROTOCOLS = {"6", "7", "8", "9"}
+BITS29 = {"7", "9"}
+# The same bit rate with the other id length (ADR-0050).
+OTHER_IDS = {"6": "7", "7": "6", "8": "9", "9": "8"}
 
 # Lines the ELM327 prints instead of data. "NO DATA" means no ECU answered; the rest are errors.
 NO_DATA = "NO DATA"
@@ -79,7 +82,8 @@ class Elm327Link(ObdLink):
 
     def __init__(self, transport: Transport):
         self.t = transport
-        self.protocol: str | None = None
+        self.protocol: str | None = None       # the CAN protocol in use now
+        self.obd_protocol: str | None = None   # the one the search found, for OBD-II broadcasts
         # Session settings sent so far (header, receive filter, flow control, formatting, timeout), so
         # each is only sent when it changes. Empty means the adapter's defaults.
         self._settings: dict[str, str] = {}
@@ -113,7 +117,32 @@ class Elm327Link(ObdLink):
             raise LinkError(f"Adapter reported an unknown protocol: {dpn!r}")
         if code not in CAN_PROTOCOLS:
             raise NotSupportedYet(f"Protocol {PROTOCOLS[code]} isn't handled yet; only CAN (6-9) is.")
+        self.protocol = self.obd_protocol = code
+
+    def _ids(self, bits29: bool) -> None:
+        """Switch to the protocol with this id length at the same bit rate, in RAM (ATTP, ADR-0050): Volvo's
+        modules answer 29-bit ids on cars whose OBD-II runs on 11-bit ids."""
+        if (self.protocol in BITS29) == bits29:
+            return
+        if not self.memory_off:
+            raise LinkError("The adapter refused ATM0, so switching between 11 and 29-bit ids could save "
+                            "the protocol to its memory; not switching.")
+        code = OTHER_IDS[self.protocol]
+        lines = self.at(f"ATTP{code}")
+        if not _ok(lines):
+            raise LinkError(f"Adapter didn't accept ATTP{code}: {lines}")
         self.protocol = code
+        # The header the adapter keeps is the other length's now: send one before the next request.
+        self._settings["sh"] = "unknown"
+
+    def _header(self, can_id: int) -> None:
+        """11-bit: ATSH with three digits. 29-bit: the top five bits with ATCP and the rest with a 3-byte
+        ATSH, the form the published Volvo examples use (ADR-0050)."""
+        if can_id <= 0x7FF:
+            self._set("sh", f"ATSH{can_id:03X}")
+            return
+        self._set("cp", f"ATCP{can_id >> 24:02X}")
+        self._set("sh", f"ATSH{can_id & 0xFFFFFF:06X}")
 
     def _set(self, key: str, cmd: str) -> None:
         if self._settings.get(key) == cmd:
@@ -125,12 +154,15 @@ class Elm327Link(ObdLink):
 
     def _broadcast_settings(self) -> None:
         """Back to the OBD-II defaults after talking to single modules."""
+        if self.protocol != self.obd_protocol:
+            self._ids(self.obd_protocol in BITS29)
         if not self._settings:
             return
-        header = "ATSH18DB33F1" if self.protocol in ("7", "9") else "ATSH7DF"
-        for key, cmd in (("caf", "ATCAF1"), ("fcsm", "ATFCSM0"), ("cra", "ATCRA"), ("sh", header),
-                         ("st", "ATST32"), ("at", "ATAT1"), ("v", "ATV0")):
-            if key in self._settings:
+        bits29 = self.protocol in BITS29
+        for key, cmd in (("caf", "ATCAF1"), ("fcsm", "ATFCSM0"), ("cra", "ATCRA"), ("cp", "ATCP18"),
+                         ("sh", "ATSHDB33F1" if bits29 else "ATSH7DF"), ("st", "ATST32"), ("at", "ATAT1"),
+                         ("v", "ATV0")):
+            if key in self._settings or (key == "sh" and "cp" in self._settings):
                 self._set(key, cmd)
         self._settings.clear()
 
@@ -144,10 +176,11 @@ class Elm327Link(ObdLink):
         sent from `tx` too, so multi-frame answers from non-OBD id pairs arrive (datasheet p. 61)."""
         self._connect()
         width = 8 if tx > 0x7FF else 3
+        self._ids(tx > 0x7FF)
         self._set("caf", "ATCAF1")
         if "v" in self._settings:
             self._set("v", "ATV0")
-        self._set("sh", f"ATSH{tx:0{width}X}")
+        self._header(tx)
         self._set("cra", f"ATCRA{rx_filter}")
         self._set("fcsh", f"ATFCSH{tx:0{width}X}")
         self._set("fcsd", "ATFCSD300000")
@@ -160,13 +193,14 @@ class Elm327Link(ObdLink):
         """Send one CAN frame exactly as given (no PCI byte, CAF0) and return the frames that arrive
         before the timeout. Only tp20.py calls this, after its own guard (tests/test_safety.py)."""
         self._connect()
+        self._ids(False)
         self._set("caf", "ATCAF0")
         # Adaptive timing off: after fast OBD answers the adapter waits less than ATST allows, and a
         # module reached through the gateway answers later than that (Q7, 2026-12-03: no answer).
         self._set("at", "ATAT0")
         # Frames at their own length: TP2.0 modules ignore a setup frame padded to 8 bytes.
         self._set("v", "ATV1")
-        self._set("sh", f"ATSH{send_id:03X}")
+        self._header(send_id)
         self._set("cra", f"ATCRA{rx_filter}")
         self._timeout(timeout_ms)
         lines = check_lines(self.t.request(frame.hex(" ").upper(), timeout=5.0))
