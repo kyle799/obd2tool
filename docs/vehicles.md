@@ -171,6 +171,10 @@ Read from the car (readings log): six cylinders, spark ignition; OBD at 7E8 and 
 The owner's: a T5, with a check engine light, rough idle or misfire, power loss and hard starts
 (2026-12-04). The XC90 from 2016 on is Volvo's SPA platform.
 
+The owner's own measurement, before this tool (reported 2026-12-04): **0 compression on cylinder 4**; it
+"misses really bad". Earlier issues were fixed by the owner. The next visit starts fresh: whether it runs,
+then the readings.
+
 | Fact | Source | Rating |
 |---|---|---|
 | US 2019 engines: T5 (2.0 turbo, 250 hp), T6 (turbo and supercharger, 316 hp), T8 plug-in hybrid; all 8-speed automatic | kbb.com 2019 XC90 specs; carvana.com | Retailer, medium |
