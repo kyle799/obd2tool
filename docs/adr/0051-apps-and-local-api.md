@@ -53,8 +53,12 @@ The owner's answers to the options put to them:
 4. **Later stages, each with its own ADR first, not built here:**
    - the phone as the Bluetooth bridge: the phone app passes the ELM327's bytes to the workstation (a relay
      transport under `src/obd2tool/transport/`), so the guards, approvals and logs stay on the workstation;
-   - username and password accounts for people the owner invites, on the relay, and how it is exposed (the
-     Cloudflare tunnel);
+   - **the connection runs over the tailnet first** (the owner, 2026-12-05: "We can use the tail net to
+     connect until we need to go over the Internet"). The phone and the laptop reach the workstation at its
+     tailnet address, and nothing is published on the internet. That needs a rule in the tailnet policy
+     (`~/tailscale/policy.hujson`, the owner's OK);
+   - username and password accounts for people the owner invites, and exposure over the internet (the
+     Cloudflare tunnel), come when the connection has to leave the tailnet;
    - whose approvals govern a change on an invited person's car.
 5. Open-source parts, with their licenses: Flutter and flutter_lints (BSD-3-Clause, the app);
    cirruslabs/docker-images-flutter (MIT, build image only); cage (MIT, the kiosk, installed from Fedora's
