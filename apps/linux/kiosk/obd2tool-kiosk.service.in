@@ -1,0 +1,26 @@
+# The app full screen in cage, on tty1, as @USER@ (ADR-0051). The unit follows cage's own example.
+[Unit]
+Description=obd2tool app in cage
+After=systemd-user-sessions.service plymouth-quit-wait.service dbus.socket systemd-logind.service
+After=getty@tty1.service obd2tool-serve.service
+Wants=dbus.socket systemd-logind.service
+Conflicts=getty@tty1.service
+ConditionPathExists=/dev/tty1
+
+[Service]
+Type=simple
+User=@USER@
+EnvironmentFile=-/etc/obd2tool/kiosk.env
+ExecStart=/usr/bin/cage -s -- /opt/obd2tool-app/obd2tool_app
+Restart=always
+RestartSec=2
+UtmpIdentifier=tty1
+UtmpMode=user
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+PAMName=obd2tool-kiosk

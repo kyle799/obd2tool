@@ -1,0 +1,5 @@
+# /etc/pam.d/obd2tool-kiosk: a logind session for the kiosk service, so cage gets the seat (cage's example).
+auth       required   pam_unix.so nullok
+account    required   pam_unix.so
+session    required   pam_unix.so
+session    required   pam_systemd.so

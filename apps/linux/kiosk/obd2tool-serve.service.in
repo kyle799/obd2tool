@@ -1,0 +1,14 @@
+# `make serve` (ADR-0051), started again whenever it exits (the app's "Find adapter").
+[Unit]
+Description=obd2tool serve (the app's local API)
+Requires=docker.service
+After=docker.service network.target
+
+[Service]
+User=@USER@
+WorkingDirectory=@REPO@
+ExecStartPre=-/usr/bin/docker rm -f obd2tool-serve
+ExecStart=/usr/bin/make serve
+ExecStop=/usr/bin/docker stop obd2tool-serve
+Restart=always
+RestartSec=2

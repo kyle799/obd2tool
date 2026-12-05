@@ -185,7 +185,12 @@
 - Volvo 29-bit module addressing (2026-12-04, ADR-0050), simulator only: `Target.volvo`, `modules --volvo`,
   `--tx 1DD0xxxx` on the UDS commands; the ELM327 link switches between 11 and 29-bit ids in RAM (`ATTP`,
   only with memory off) and sends 29-bit headers as `ATCP` plus a 3-byte `ATSH`.
-- 1041 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session and the simulator.
+- The app (2026-12-05, ADR-0051 Proposed, branch `apps`): `obd2tool serve`, the local API that runs the
+  tool's own read commands; the Flutter app's Linux build (a scan screen: adapter state, `info`, `dtc`,
+  `ecus`, `obd-tests`, `live`, `visit`, output, Stop, Find adapter, a Battle Station button); the laptop's
+  kiosk boot entry (cage, `apps/linux/kiosk/install.sh`). Tested on the practice car and in the app's
+  widget tests. Not yet installed on the laptop (F40).
+- 1061 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session and the simulator.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).
@@ -229,6 +234,7 @@
 | F37 | Medium | The programming runner and the backup store (ADR-0043) have run on the simulator only. Needed for a real module, none known yet (first target: the 2013 Jetta TDI engine computer, researched separately): its security access key algorithm and level, from a cited source, into `keys.py`; its flash files as raw images with their addresses (VW/Audi ship FRF containers, which are encrypted and not opened, ADR-0042), and the data format identifier (compressed or encrypted transfer); the erase record, pre-check and check routines and what their status bytes mean; maxNumberOfBlockLength and timing (erase and check times, P2*); whether it supports RequestUpload or ReadMemoryByAddress for a backup at all, and which ranges make a complete one; its identity identifiers before and after; how it behaves after an interrupted transfer (recovery). An ELM327 can't send the usual 4-byte address requests | Per module, from a cited source or a capture of the maker's tool: the facts above into docs/vehicles.md and a plan; a key algorithm in `keys.py` with its source and a test; then `fw read` on a bench ECU of that type before any `flash` |
 | F38 | Medium | Ram remote start (2026-12-03): owners report enabling the factory remote start in the body computer's configuration (JScan/AlfaOBD), plus a programmed fob and a hood switch; the identifier and bit are not published, the body computer's address on this truck is unconfirmed, and whether it has the hood switch is unknown. 2026-12-04 on the truck (docs/vehicles.md readings log): the plain OBD port answers reads through the gateway, `620/504` answers 56 identifiers (backed up, `0100-014F` and `0200-0207`), and the port passes no bus traffic. Next, with a bypass: record a key start, then back up `620/504` before and after the change and compare (docs/operations.md). The owner's 12+8 cable needs the dash apart; a cable to the connector behind the headlight switch is being looked at |
 | F39 | Medium | Q7 engine and transmission (2026-12-04): they answer only OBD-II broadcasts through the OBD port. Physical requests to 7E0 (even `01 00`) and TP2.0 setups at 01 and 02 get nothing, engine running or off, while 03 and 24 other modules answer. Identified by service 09 instead: engine calibration `03H906032DAQ3234` (the 03H906032 family public sources tie to Bosch MED9.1, unconfirmed for DA), transmission `4L0910156E`. Open: whether another tool (VCDS) reaches 01 on this car, and whether these two use the K-line (pin 7), which the tool does not speak (a new ADR) |
+| F40 | Medium | The app (ADR-0051, Proposed): the kiosk installer and the kiosk units have not run on a machine yet (checked by ShellCheck, and the boot entry script on a copy of an entry). The phone apps do nothing yet. The relay (the phone as the Bluetooth bridge), the invited accounts and whose approvals govern an invited person's car each need an ADR. iOS needs a Mac with Xcode and BLE adapters | On the laptop: `sudo dnf install cage`, the bundle, `sudo apps/linux/kiosk/install.sh`, boot the entry, run `dtc` on a car. Then the relay ADR |
 | F8 | Low | Identity snapshots and module backups (`backup`) hold the VIN and are only under `$OBD2TOOL_DATA_DIR`; there is no redaction for them, so they must never be copied into the repo | Redaction when one is first needed as a fixture |
 
 ## VW/Audi KWP2000 research (2026-12-02, updated 2026-12-03)
@@ -275,7 +281,8 @@ not tested against a car.
 4. First `clear-codes` on a car (F15).
 5. Coding and adaptations, then active tests and service resets (F17). Programming: the runner is built
    (ADR-0043); next the first real module's facts (F37).
-6. Later, asked of the owner: the app's platform (Android phone or laptop).
+6. The app (ADR-0051): the owner picked Flutter for Linux, Android and iOS, the laptop first (2026-12-05).
+   Install the kiosk on the laptop (F40); then the relay and invited accounts, each with its ADR first.
 6a. Ram: find the service counters (F31).
 6b. Q5 and Ram: the brake procedures' requests (F35).
 7. CAN interface or the board's transceiver arrives: F29 (`make can ARGS=info`), then a listen-only

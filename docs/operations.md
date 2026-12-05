@@ -351,10 +351,34 @@ to do; it records your words with `approve` and runs the change (ADR-0013).
 A recording is read by a person before it is copied into `tests/fixtures/`, with the car named in its
 `description`.
 
+## The app and the laptop kiosk (ADR-0051)
+
+The obd2tool app is a full-screen scan screen. It runs the tool's own read commands (`info`, `dtc`, `ecus`,
+`obd-tests`, `live`, `visit`) through `obd2tool serve`, a local API on 127.0.0.1:8765. Changes and approvals
+still happen at a terminal.
+
+| Step | Command |
+|---|---|
+| Try it on the practice car | `make serve SIM=1`, then in another terminal `make app-linux` and `apps/obd2tool_app/build/linux/x64/release/bundle/obd2tool_app` |
+| With the adapter | Plug it in, then `make serve` (it takes the adapter in `/dev/serial/by-id/`, or `DEVICE=`) |
+| App tests | `make app-test` |
+| Install the kiosk boot on the laptop (Fedora) | `sudo dnf install cage`, `make app-linux` (or copy the bundle into `apps/obd2tool_app/build/linux/x64/release/bundle/`), then `sudo apps/linux/kiosk/install.sh` |
+| Boot into it | Reboot and pick "obd2tool kiosk (KERNEL)" in the boot menu. The normal entry stays the default |
+| Try it without rebooting | `sudo systemctl isolate obd2tool-kiosk.target`; back with `sudo systemctl isolate graphical.target` |
+| Leave the kiosk | Ctrl+Alt+F2 for a text login, then `sudo systemctl isolate graphical.target`, or reboot |
+| Battle Station button | `OBD2TOOL_BS_URL=https://...` in `/etc/obd2tool/kiosk.env`, then `sudo systemctl restart obd2tool-kiosk` |
+| After rebuilding the app | `sudo apps/linux/kiosk/install.sh` again (it copies the bundle to `/opt/obd2tool-app`) |
+| Remove it all | `sudo apps/linux/kiosk/install.sh --remove` |
+
 ## Troubleshooting
 
 | Symptom | Likely cause | Do |
 |---|---|---|
+| App: "obd2tool serve is not running at http://127.0.0.1:8765" | The server is not started, or is still building its image | `make serve`; in the kiosk: `journalctl -u obd2tool-serve -e` |
+| App: "No adapter" | The adapter was plugged in after the server started | Plug it in, then **Find adapter** (the server restarts and looks again) |
+| App: "a run is still going: stop it first" | One run at a time: there is one adapter | **Stop**, or wait for it to finish |
+| Kiosk entry missing from the boot menu | Installed before the current kernel, or the plugin is missing | `sudo /usr/local/libexec/obd2tool-kiosk-entry add $(uname -r)` |
+| Kiosk boots to a black screen or a text console | cage or the app failed | Ctrl+Alt+F2, log in, `journalctl -u obd2tool-kiosk -e` |
 | `flash`/`fw read`: "This link sends a request of 7 bytes at most" | An ELM327 sends one CAN frame; the plan's addresses, erase record or 34 are longer | The raw CAN link (`make can`); or, for a small module, a plan with `--alfid 22` and an erase without a record |
 | `flash`: "the module's F189 differ from the plan's" | Another module, or already flashed | Check with `did --tx ID F187 F189`; `--force` if it is meant |
 | `flash`: "no stored backup of this module" | No `fw read` of it, or one taken before its identity changed, or not covering the blocks | `fw read --plan FILE`; `--force` if it is meant |

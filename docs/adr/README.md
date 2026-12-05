@@ -71,3 +71,4 @@ Date: YYYY-MM-DD   Status: Proposed | Accepted (the owner, YYYY-MM-DD) | Superse
 | [0048](0048-bus-record-through-the-adapter.md) | `bus record --elm`: recording the bus through the ELM327's silent monitor mode (`ATCSM1`, `ATMA` on the adapter read list), restarted after a buffer overflow | Accepted |
 | [0049](0049-kwp2000-on-plain-isotp.md) | KWP2000 on plain ISO-TP (`--kwp-tx` on `module-dtc`, `blocks`, `module-functions`) and `probe`: how one module talks, identification reads only | Accepted |
 | [0050](0050-volvo-29-bit-addressing.md) | Volvo's 29-bit module addressing through the ELM327 (`ATCP`, 3-byte `ATSH`, `ATTP6`-`9` on the adapter read list) and `modules --volvo` | Accepted |
+| [0051](0051-apps-and-local-api.md) | The obd2tool app (Flutter, Linux first), its local API `obd2tool serve` (the tool's own read commands, local only), and a kiosk boot entry on the laptop; phone bridge and invited accounts are later ADRs | Proposed |

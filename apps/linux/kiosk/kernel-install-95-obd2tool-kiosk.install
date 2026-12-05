@@ -1,0 +1,5 @@
+#!/bin/sh
+# kernel-install plugin (ADR-0051): each new kernel gets its kiosk boot entry, each removed one loses it.
+# Installed as /etc/kernel/install.d/95-obd2tool-kiosk.install by apps/linux/kiosk/install.sh.
+COMMAND="$1"; VERSION="$2"
+exec /usr/local/libexec/obd2tool-kiosk-entry "$COMMAND" "$VERSION"

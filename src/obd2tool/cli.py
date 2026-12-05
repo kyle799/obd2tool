@@ -1513,6 +1513,9 @@ def build_parser() -> argparse.ArgumentParser:
                             help="jsonl (default): decoded values; truck: raw `O` lines of the truck_computer log")
     gc = sub.add_parser("gen-c", help="C header with the PID tables and a decoder, for firmware (offline)")
     gc.add_argument("--out", metavar="FILE", help="write here instead of standard output")
+    sv2 = sub.add_parser("serve", help="local HTTP API for the obd2tool app, reads only (ADR-0051)")
+    sv2.add_argument("--host", dest="serve_host", default="127.0.0.1", help="address to listen on (default 127.0.0.1)")
+    sv2.add_argument("--port", dest="serve_port", type=int, default=8765, help="TCP port (default 8765)")
     tl = sub.add_parser("telemetry", help="decode the `O` lines of a truck_computer log file (offline)")
     tl.add_argument("action", choices=("decode",))
     tl.add_argument("file")
@@ -1543,6 +1546,9 @@ def _dispatch(args: argparse.Namespace) -> int:
     if args.command == "ports":
         cmd_ports(args)
         return 0
+    if args.command == "serve":               # ADR-0051: each run is its own `python -m obd2tool`
+        from obd2tool import serve
+        return serve.main(["--host", args.serve_host, "--port", str(args.serve_port), *(["--sim"] if args.sim else [])])
     if args.command == "compare":
         return cmd_compare(args)
     if args.command == "backup" and args.action == "compare":

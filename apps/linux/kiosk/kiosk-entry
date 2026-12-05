@@ -1,0 +1,22 @@
+#!/bin/sh
+# obd2tool-kiosk-entry add|remove VERSION (ADR-0051): a copy of the kernel's boot entry (BLS) that boots
+# into obd2tool-kiosk.target. The normal entry is untouched and stays the default.
+# ENTRIES can point elsewhere for a test.
+set -eu
+ENTRIES="${ENTRIES:-/boot/loader/entries}"
+ARG="systemd.unit=obd2tool-kiosk.target"
+COMMAND="$1"; VERSION="$2"
+case "$COMMAND" in
+  add)
+    src=""
+    for f in "$ENTRIES"/*-"$VERSION".conf; do [ -f "$f" ] && src="$f" && break; done
+    [ -n "$src" ] || { echo "obd2tool-kiosk-entry: no boot entry for $VERSION in $ENTRIES" >&2; exit 0; }
+    dst="${src%.conf}-obd2tool-kiosk.conf"
+    sed -e "s/^title .*/title obd2tool kiosk ($VERSION)/" \
+        -e "/^options /{/$ARG/!s/\$/ $ARG/}" \
+        -e "s/ rhgb//; s/ quiet//" "$src" > "$dst"
+    echo "obd2tool-kiosk-entry: $dst" ;;
+  remove)
+    rm -f "$ENTRIES"/*-"$VERSION"-obd2tool-kiosk.conf ;;
+  *) ;;
+esac

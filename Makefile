@@ -10,7 +10,7 @@ SIM_ARGS = $(if $(filter undefined file,$(origin ARGS)),baseline --label practic
 # `make eec4` with no ARGS: how to run the Bronco II's self-test.
 EEC4_ARGS = $(if $(filter undefined file,$(origin ARGS)),howto,$(ARGS))
 
-.PHONY: build test run sim can bus fw eec4 gen-c compare provenance profile shell ports
+.PHONY: build test run sim can bus fw eec4 gen-c compare provenance profile shell ports serve app-image app-test app-linux kiosk-lint
 
 build:
 	docker build -q -t $(IMAGE) . >/dev/null
@@ -92,3 +92,35 @@ shell: build
 
 ports:
 	@ls -l /dev/serial/by-id/ 2>/dev/null || echo "No USB serial devices."
+
+# make serve [SIM=1] [SERVE_PORT=8765]   The app's local API (ADR-0051): reads only, on 127.0.0.1 only.
+# Takes the adapter if one is plugged in; without one it still starts (the app shows "No adapter").
+# The kiosk's service runs this and starts it again when it exits (the app's "Find adapter").
+SERVE_PORT ?= 8765
+serve: build
+	@mkdir -p $(DATA_DIR)
+	$(DOCKER_RUN) --name obd2tool-serve -p 127.0.0.1:$(SERVE_PORT):8765 --user $(shell id -u):$(shell id -g) \
+	  --label battle_station.name="obd2tool serve" \
+	  --label battle_station.description="Local API for the obd2tool app (reads only, this machine only)" \
+	  $(if $(and $(DEVICE),$(if $(SIM),,y)),--device $(realpath $(DEVICE)):/dev/obd --group-add $(shell stat -c %g $(realpath $(DEVICE))) -e OBD2TOOL_PORT=/dev/obd) \
+	  -v $(DATA_DIR):/data:Z -e OBD2TOOL_DATA_DIR=/data \
+	  $(IMAGE) python -m obd2tool $(if $(SIM),--sim) serve --host 0.0.0.0 --port 8765
+
+# The app (ADR-0051): Flutter in its own build image; the package cache lives in a Docker volume.
+APP_IMAGE ?= obd2tool-app-dev
+APP_RUN = docker run --rm -v $(CURDIR):/work:Z -v obd2tool-pub-cache:/pub-cache -e PUB_CACHE=/pub-cache $(APP_IMAGE)
+APP_OWN = chown -R $(shell id -u):$(shell id -g) /work/apps/obd2tool_app
+app-image:
+	docker build -q -t $(APP_IMAGE) apps >/dev/null
+
+app-test: app-image
+	$(APP_RUN) sh -c 'flutter pub get >/dev/null && flutter analyze && flutter test; s=$$?; $(APP_OWN); exit $$s'
+
+# make app-linux   The Linux build: apps/obd2tool_app/build/linux/x64/release/bundle/obd2tool_app
+app-linux: app-image
+	$(APP_RUN) sh -c 'flutter pub get >/dev/null && flutter build linux --release; s=$$?; $(APP_OWN); exit $$s'
+
+# make kiosk-lint   ShellCheck on the kiosk scripts (its own image; GPL-3.0, a dev tool only, ADR-0051)
+kiosk-lint:
+	docker run --rm -v $(CURDIR)/apps/linux/kiosk:/m:ro,Z koalaman/shellcheck:v0.10.0 \
+	  /m/install.sh /m/kiosk-entry /m/kernel-install-95-obd2tool-kiosk.install

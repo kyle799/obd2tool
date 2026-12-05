@@ -60,11 +60,19 @@ A connection method never widens what may be sent.
 
 ## Exposure
 
-None: a local CLI, no network service. The adapter is reached over USB only. `make can` runs the container
+A local CLI. Its one network service is `obd2tool serve` (ADR-0051), the app's API, when it runs: on
+127.0.0.1:8765 only (`make serve` publishes the container's port on 127.0.0.1), the tool's own read commands
+only (`serve.COMMANDS`), each going through `safety.py` as at a terminal. It has no login: any process on the
+machine can run those reads while it runs. Requests must name a local Host (a web page can't reach it by DNS
+rebinding) and a POST must be `application/json` (a web page on another origin can't send one without a
+preflight, which the server never answers). The adapter is reached over USB only. `make can` runs the container
 with the host's network, because a SocketCAN interface belongs to it; the tool opens nothing but that
 interface.
 
 ## Known weaknesses
+
+- `obd2tool serve` trusts every local process (see Exposure). The kiosk runs it whenever that boot entry is
+  used. Taking it off the machine (the phone relay, invited accounts) is a later ADR, with a login first.
 
 - Under `raw` a mistyped request is sent as typed (ADR-0031); the printout before sending and the run log
   are the only protection, and a failed flash may leave a module that will not start.

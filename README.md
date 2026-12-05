@@ -25,6 +25,9 @@
   backup and restore, and the data and tests for remote start. Everything the OBD-II port allows is built
   and tried here first; for what needs CAN access through the `truck_computer` board, the data, simulator
   models and tests live here.
+- **The app** ([ADR-0051](docs/adr/0051-apps-and-local-api.md), Proposed): one Flutter app for Linux, Android
+  and iOS (`apps/obd2tool_app`), Linux first. It runs the tool's read commands through `obd2tool serve`, a
+  local API. On the laptop it can boot full screen from its own boot menu entry (`apps/linux/kiosk`).
 - **Parameter definitions as data** (`src/obd2tool/data/*.toml`), simple enough to generate C tables from for
   ESP32 firmware later ([ADR-0004](docs/adr/0004-layers-and-data-definitions.md)); bit fields for readiness
   monitors and fuel system status ([ADR-0017](docs/adr/0017-bit-fields-in-parameter-data.md)).
@@ -97,6 +100,7 @@ Configuration `backup`, `backup compare` and UDS `restore` built on the simulato
 | Practise without an adapter | `make sim` (a made-up car; data in `~/.local/share/obd2tool/sim/`), then `make sim ARGS="clear-codes"` etc.; [docs/operations.md](docs/operations.md) |
 | Read a car: the whole baseline from its profile, one folder per visit, what changed since the last | `make run ARGS="visit --vehicle NAME"` (`ARGS="visit --vehicle NAME --list"` shows the plan; practice: `make sim ARGS="visit --vehicle sim-practice"`); [docs/operations.md](docs/operations.md) ([ADR-0039](docs/adr/0039-car-visit.md)) |
 | Read a car without a profile | `make run ARGS="baseline --label q7"` (or step by step from `info`) |
+| Use the app (a scan screen), or boot the laptop straight into it | `make serve` (`SIM=1` for the practice car), `make app-linux`; the kiosk: `sudo apps/linux/kiosk/install.sh`; [docs/operations.md](docs/operations.md) ([ADR-0051](docs/adr/0051-apps-and-local-api.md)) |
 | See what's known about each vehicle | [docs/vehicles.md](docs/vehicles.md) |
 | Add or fix a PID definition | `src/obd2tool/data/sae_j1979_service01.toml` (format in [ADR-0004](docs/adr/0004-layers-and-data-definitions.md)) |
 | Know what may be sent to a car | [ADR-0002](docs/adr/0002-read-only-by-default.md), `src/obd2tool/safety.py` |
@@ -210,11 +214,15 @@ src/obd2tool/
   plan.py                   plan format (1, and 2 for programming runs), validation, SHA-256 digest, confirmation check (ADR-0009, ADR-0043); offline
   flash.py                  the UDS programming runner (`flash`), the firmware backup store (`fw read`), `plan --new` (ADR-0043)
   keys.py                   security access key algorithms by name; only `sim` (made up) so far (ADR-0043)
+  serve.py                  `obd2tool serve`: the app's local API, the tool's own read commands one at a time (ADR-0051)
   logfile.py                JSONL logs under ~/.local/share/obd2tool/logs
   transport/serial_port.py  USB serial, baud probing
   transport/fake.py         replays a transcript
   transport/recorder.py     records a transcript, VIN redacted, with times and the TP2.0 report
 tests/                      pytest; fixtures/ holds transcripts and make_synthetic.py; test_freeze_frame.py: service 02 on the practice car; test_tp20_faults.py: TP2.0 recovery; test_bus_deps.py: senders, receivers, `bus deps`, the made-up engine ECU; test_flash.py: programming and firmware backups
+apps/Dockerfile             the app's build image (Flutter, pinned); `make app-test`, `make app-linux`
+apps/obd2tool_app/          the Flutter app (Linux, Android, iOS): lib/api.dart the API client, lib/main.dart the scan screen
+apps/linux/kiosk/           the laptop's kiosk boot: install.sh, the target and services, the boot entry script, the kernel-install plugin
 docs/                       see Documentation
 ```
 
@@ -299,5 +307,9 @@ Thank you to the projects this tool uses or learns from:
   [OBD-II PIDs](https://en.wikipedia.org/wiki/OBD-II_PIDs) table.
 - [x-engineer.org](https://x-engineer.org/?p=5052) "OBD Diagnostic Service (Mode) $02": the cross-check for the
   freeze frame request and answer layout.
+- [Flutter](https://github.com/flutter/flutter) and [lints](https://github.com/dart-lang/lints) (BSD-3-Clause): the app.
+- [Cirrus Labs' Flutter images](https://github.com/cirruslabs/docker-images-flutter) (MIT): the app's build image.
+- [cage](https://github.com/cage-kiosk/cage) (MIT): the laptop's kiosk, and the example its service follows.
+- [ShellCheck](https://github.com/koalaman/shellcheck) (GPL-3.0, a dev tool, run from its image): the kiosk scripts' lint.
 
 License: MIT ([LICENSE](LICENSE)).

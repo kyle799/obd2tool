@@ -1,0 +1,9 @@
+# The kiosk boot (ADR-0051): booted with `systemd.unit=obd2tool-kiosk.target` from its own boot menu entry.
+# No desktop and no display manager: the API and the app in cage on tty1. Ctrl+Alt+F2 gives a text login.
+[Unit]
+Description=obd2tool kiosk
+Requires=multi-user.target
+After=multi-user.target
+Wants=obd2tool-serve.service obd2tool-kiosk.service
+Conflicts=display-manager.service
+AllowIsolate=yes
