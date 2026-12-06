@@ -22,8 +22,8 @@ class FakeApi implements Api {
         'sim-practice'
       ]);
   @override
-  Future<int> start(String command, {String? vehicle, int? count}) async {
-    started.add({'command': command, 'vehicle': vehicle, 'count': count});
+  Future<int> start(String command, {String? vehicle, int? count, bool practice = false}) async {
+    started.add({'command': command, 'vehicle': vehicle, 'count': count, if (practice) 'practice': true});
     return 1;
   }
 
@@ -72,9 +72,17 @@ void main() {
     expect(find.text('Battle Station'), findsOneWidget);
   });
 
-  testWidgets('no adapter', (tester) async {
-    await tester.pumpWidget(Obd2ToolApp(home: ScanScreen(api: FakeApi(adapter: null))));
+  testWidgets('no adapter: only the practice car runs', (tester) async {
+    final api = FakeApi(adapter: null);
+    await tester.pumpWidget(Obd2ToolApp(home: ScanScreen(api: api)));
     await tester.pumpAndSettle();
     expect(find.text('No adapter'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('run-dtc')));
+    await tester.pump();
+    expect(api.started, isEmpty);
+    await tester.tap(find.byKey(const Key('practice')));
+    await tester.pump();
+    await runAndPoll(tester, 'dtc');
+    expect(api.started.single, {'command': 'dtc', 'vehicle': null, 'count': null, 'practice': true});
   });
 }

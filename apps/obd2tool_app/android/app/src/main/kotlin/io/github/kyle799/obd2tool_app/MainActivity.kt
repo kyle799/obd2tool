@@ -75,7 +75,8 @@ class MainActivity : FlutterActivity() {
         io.execute {
             try {
                 val adapter = (getSystemService(BLUETOOTH_SERVICE) as BluetoothManager).adapter
-                adapter.cancelDiscovery()
+                // Android 12+ wants BLUETOOTH_SCAN for this; a paired adapter connects without it.
+                try { adapter.cancelDiscovery() } catch (_: SecurityException) {}
                 val s = adapter.getRemoteDevice(address).createRfcommSocketToServiceRecord(spp)
                 s.connect()
                 socket = s

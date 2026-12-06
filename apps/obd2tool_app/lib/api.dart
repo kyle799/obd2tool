@@ -45,7 +45,7 @@ class ApiError implements Exception {
 abstract class Api {
   Future<Health> health();
   Future<Catalog> catalog();
-  Future<int> start(String command, {String? vehicle, int? count});
+  Future<int> start(String command, {String? vehicle, int? count, bool practice = false});
   Future<RunChunk> poll(int id, int from);
   Future<void> stop(int id);
   Future<void> restart();
@@ -85,9 +85,10 @@ class HttpApi implements Api {
   }
 
   @override
-  Future<int> start(String command, {String? vehicle, int? count}) async {
+  Future<int> start(String command, {String? vehicle, int? count, bool practice = false}) async {
     final j = await _call('POST', '/api/runs', {
       'command': command,
+      if (practice) 'practice': true,
       'vehicle': ?vehicle,
       'count': ?count,
     });

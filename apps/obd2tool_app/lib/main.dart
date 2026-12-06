@@ -56,6 +56,7 @@ class _ScanScreenState extends State<ScanScreen> {
   String? _error;
   String? _vehicle;
   int _liveCount = 30;
+  bool _practice = false;
   int? _runId;
   String? _runLabel;
   int _next = 0;
@@ -99,7 +100,9 @@ class _ScanScreenState extends State<ScanScreen> {
   Future<void> _run(CommandInfo cmd) async {
     try {
       final id = await widget.api.start(cmd.name,
-          vehicle: cmd.needsVehicle ? _vehicle : null, count: cmd.takesCount ? _liveCount : null);
+          vehicle: cmd.needsVehicle ? _vehicle : null,
+          count: cmd.takesCount ? _liveCount : null,
+          practice: _practice);
       setState(() {
         _runId = id;
         _runLabel = cmd.label;
@@ -221,6 +224,14 @@ class _ScanScreenState extends State<ScanScreen> {
     final catalog = _catalog;
     if (catalog == null) return const Center(child: Text('Waiting for obd2tool serve...'));
     return ListView(padding: const EdgeInsets.all(12), children: [
+      if (!(_health?.sim ?? false))
+        SwitchListTile(
+          key: const Key('practice'),
+          title: const Text('Practice car'),
+          subtitle: const Text('The built-in simulated car: no adapter, no vehicle'),
+          value: _practice,
+          onChanged: _running ? null : (v) => setState(() => _practice = v),
+        ),
       for (final cmd in catalog.commands)
         Card(
           child: Padding(
@@ -253,7 +264,9 @@ class _ScanScreenState extends State<ScanScreen> {
               const SizedBox(height: 8),
               FilledButton(
                 key: Key('run-${cmd.name}'),
-                onPressed: _running || _health == null ? null : () => _run(cmd),
+                onPressed: _running || _health == null || (_health!.adapter == null && !_practice && !_health!.sim)
+                    ? null
+                    : () => _run(cmd),
                 child: Text('Run ${cmd.label.toLowerCase()}'),
               ),
             ]),

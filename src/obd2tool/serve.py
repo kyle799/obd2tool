@@ -15,7 +15,8 @@ never answers). With the adapter at the relay (`socket://`), health also says wh
 Endpoints (JSON):
   GET  /api/health              version, sim, adapter (the port or null), busy
   GET  /api/commands            the commands the app can run, and the vehicle profiles
-  POST /api/runs                {"command": "dtc", "vehicle": "...", "count": 5}  -> {"id": 1}
+  POST /api/runs                {"command": "dtc", "vehicle": "...", "count": 5, "practice": false}  -> {"id": 1}
+                                "practice": true runs it on the built-in practice car (`--sim`), no adapter
   GET  /api/runs/ID?from=N      {"lines": [...], "next": N, "done": bool, "exit_code": int|null}
   POST /api/runs/ID/stop        Ctrl-C to the run (a visit keeps what it saved)
   POST /api/restart             the server exits; its service starts it again (to find a new adapter)
@@ -127,12 +128,12 @@ class Runner:
         with self.lock:
             return any(r.exit_code is None for r in self.runs.values())
 
-    def start(self, args: list[str]) -> Run:
+    def start(self, args: list[str], practice: bool = False) -> Run:
         with self.lock:
             if any(r.exit_code is None for r in self.runs.values()):
                 raise RuntimeError("a run is still going: stop it first")
             run_id = max(self.runs, default=0) + 1
-            full = [self.python, "-m", "obd2tool", *(["--sim"] if self.sim else []), *args]
+            full = [self.python, "-m", "obd2tool", *(["--sim"] if self.sim or practice else []), *args]
             proc = subprocess.Popen(full, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                     text=True, bufsize=1, env={**os.environ, "PYTHONUNBUFFERED": "1"})
             run = Run(run_id, args, proc)
@@ -252,16 +253,20 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as e:
                 self._send(400, {"error": str(e)})
                 return
+            practice = body.get("practice", False)
+            if not isinstance(practice, bool):
+                self._send(400, {"error": "practice must be true or false"})
+                return
             port = os.environ.get("OBD2TOOL_PORT") or ""
-            if is_url(port) and not self.runner.sim and adapter() is None:
+            if is_url(port) and not (self.runner.sim or practice) and adapter() is None:
                 self._send(409, {"error": "No phone is connected to the relay: connect on the app's Adapter tab"})
                 return
             try:
-                run = self.runner.start(args)
+                run = self.runner.start(args, practice=practice)
             except RuntimeError as e:
                 self._send(409, {"error": str(e)})
                 return
-            self._send(201, {"id": run.id, "command": args})
+            self._send(201, {"id": run.id, "command": args, "practice": practice or self.runner.sim})
         elif len(parts) == 4 and parts[:2] == ["api", "runs"] and parts[2].isdigit() and parts[3] == "stop":
             self._send(200, {"stopped": self.runner.stop(int(parts[2]))})
         elif parts == ["api", "restart"]:

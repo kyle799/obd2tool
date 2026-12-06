@@ -170,3 +170,19 @@ def test_no_run_without_a_phone_at_the_relay(monkeypatch, tmp_path):
         assert status == 409 and "No phone" in r["error"]
     finally:
         srv.shutdown()
+
+
+def test_practice_run_needs_no_phone(monkeypatch, tmp_path):
+    from obd2tool import relay
+    monkeypatch.setenv("OBD2TOOL_PORT", "socket://127.0.0.1:8767")
+    monkeypatch.setattr(relay, "state_path", lambda: tmp_path / "relay.json")
+    srv = serve.make_server("127.0.0.1", 0, serve.Runner(sim=False))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        assert call(srv, "POST", "/api/runs", {"command": "dtc", "practice": "yes"})[0] == 400
+        status, r = call(srv, "POST", "/api/runs", {"command": "dtc", "practice": True})
+        assert status == 201 and r["practice"] is True
+        code, lines = wait_done(srv, r["id"])
+        assert code == 0 and any("SIMULATOR" in ln for ln in lines)
+    finally:
+        srv.shutdown()
