@@ -5,9 +5,12 @@ The app asks for one of the tool's own read commands (`COMMANDS`); the server ru
 The command goes through `cli.py` and `safety.py` exactly as at a terminal: the API adds no request of
 its own and runs nothing outside `COMMANDS`. Changes and approvals stay at the terminal for now.
 
-Local only: it listens on 127.0.0.1 (in the container on 0.0.0.0, published by Docker on 127.0.0.1 only).
-Every request must name a local Host (no DNS rebinding) and a POST must send `application/json` (a web page
-cannot send that to another origin without a preflight, which this server never answers).
+It listens on 127.0.0.1 (in the container on 0.0.0.0, published by Docker on 127.0.0.1 only) and, for the
+phone (ADR-0052), also on the workstation's tailnet address (`--host` again). A request must come from
+this machine or a tailnet address (100.64.0.0/10, fd7a:115c:a1e0::/48), and its Host must be a local name,
+one of the addresses listened on, or a name given with `--allow-host` (no DNS rebinding). A POST must send
+`application/json` (a web page cannot send that to another origin without a preflight, which this server
+never answers). With the adapter at the relay (`socket://`), health also says whether a phone is there.
 
 Endpoints (JSON):
   GET  /api/health              version, sim, adapter (the port or null), busy
@@ -19,10 +22,12 @@ Endpoints (JSON):
 """
 
 import argparse
+import ipaddress
 import json
 import os
 import re
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -30,11 +35,12 @@ from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from obd2tool import __version__, profiles
-from obd2tool.transport.serial_port import list_ports
+from obd2tool import __version__, profiles, relay
+from obd2tool.transport.serial_port import is_url, list_ports
 
 DEFAULT_PORT = 8765
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]"}
+PEER_NETS = [ipaddress.ip_network(n) for n in ("127.0.0.0/8", "::1/128", "100.64.0.0/10", "fd7a:115c:a1e0::/48")]
 VEHICLE_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 
 
@@ -148,11 +154,29 @@ class Runner:
 
 
 def adapter() -> str | None:
-    return os.environ.get("OBD2TOOL_PORT") or next(iter(list_ports()), None)
+    """The adapter's port, or None. At the relay (ADR-0052): None unless a phone is connected."""
+    port = os.environ.get("OBD2TOOL_PORT") or next(iter(list_ports()), None)
+    if port and is_url(port):
+        state = relay.read_state()
+        if not state or not state.get("phone"):
+            return None
+        return f"phone: {state.get('adapter') or 'adapter'}"
+    return port
+
+
+def peer_allowed(addr: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(addr.split("%")[0])
+    except ValueError:
+        return False
+    if ip.version == 6 and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    return any(ip in net for net in PEER_NETS)
 
 
 class Handler(BaseHTTPRequestHandler):
     runner: Runner
+    hosts: frozenset = frozenset(LOCAL_HOSTS)
     server_version = f"obd2tool/{__version__}"
 
     def log_message(self, fmt, *args):       # quiet: the run log is the tool's own
@@ -173,10 +197,10 @@ class Handler(BaseHTTPRequestHandler):
             name = host[:host.find("]") + 1]
         else:
             name = host.split(":")[0]
-        return name in LOCAL_HOSTS
+        return name in self.hosts
 
     def _guard(self, post: bool) -> bool:
-        if not self._local_host():
+        if not peer_allowed(self.client_address[0]) or not self._local_host():
             self._send(403, {"error": "local requests only"})
             return False
         if post and (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
@@ -228,6 +252,10 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as e:
                 self._send(400, {"error": str(e)})
                 return
+            port = os.environ.get("OBD2TOOL_PORT") or ""
+            if is_url(port) and not self.runner.sim and adapter() is None:
+                self._send(409, {"error": "No phone is connected to the relay: connect on the app's Adapter tab"})
+                return
             try:
                 run = self.runner.start(args)
             except RuntimeError as e:
@@ -246,23 +274,43 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"error": "not found"})
 
 
-def make_server(host: str, port: int, runner: Runner) -> ThreadingHTTPServer:
-    handler = type("BoundHandler", (Handler,), {"runner": runner})
-    return ThreadingHTTPServer((host, port), handler)
+def make_server(host: str, port: int, runner: Runner, allow_hosts: tuple[str, ...] = ()) -> ThreadingHTTPServer:
+    hosts = {h.lower() for h in LOCAL_HOSTS | set(allow_hosts)}
+    hosts.add(f"[{host}]" if ":" in host else host)
+    handler = type("BoundHandler", (Handler,), {"runner": runner, "hosts": frozenset(hosts)})
+    cls = type("Server", (ThreadingHTTPServer,), {"address_family": socket.AF_INET6 if ":" in host else socket.AF_INET})
+    return cls((host, port), handler)
 
 
 def main(argv_: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="obd2tool-serve", description="Local HTTP API for the obd2tool app (ADR-0051)")
-    p.add_argument("--host", default="127.0.0.1", help="address to listen on (default 127.0.0.1)")
+    p.add_argument("--host", action="append", help="address to listen on; repeat for more (default 127.0.0.1)")
     p.add_argument("--port", type=int, default=DEFAULT_PORT)
+    p.add_argument("--allow-host", action="append", default=[], help="another name the app may use as Host "
+                   "(the workstation's tailnet name)")
     p.add_argument("--sim", action="store_true", help="every run uses the built-in practice car")
     a = p.parse_args(argv_)
-    server = make_server(a.host, a.port, Runner(sim=a.sim))
-    print(f"obd2tool serve: http://{a.host}:{a.port}/api/health  sim={a.sim}  adapter={adapter()}", flush=True)
+    runner = Runner(sim=a.sim)
+    hosts = [h for h in (a.host or ["127.0.0.1"]) if h]
+    names = tuple(a.allow_host) + tuple(hosts)
+    servers = [make_server(h, a.port, runner, names) for h in hosts]
+    for srv in servers:
+        print(f"obd2tool serve: http://{srv.server_address[0]}:{a.port}/api/health", flush=True)
+    print(f"  sim={a.sim}  adapter={adapter()}", flush=True)
+    done = threading.Event()
+
+    def run(srv):
+        srv.serve_forever()
+        done.set()                    # one stops (POST /api/restart): stop them all, exit, get restarted
+
+    for srv in servers:
+        threading.Thread(target=run, args=(srv,), daemon=True).start()
     try:
-        server.serve_forever()
+        done.wait()
     except KeyboardInterrupt:
         pass
+    for srv in servers:
+        srv.shutdown()
     return 0
 
 

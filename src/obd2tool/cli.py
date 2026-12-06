@@ -1514,8 +1514,15 @@ def build_parser() -> argparse.ArgumentParser:
     gc = sub.add_parser("gen-c", help="C header with the PID tables and a decoder, for firmware (offline)")
     gc.add_argument("--out", metavar="FILE", help="write here instead of standard output")
     sv2 = sub.add_parser("serve", help="local HTTP API for the obd2tool app, reads only (ADR-0051)")
-    sv2.add_argument("--host", dest="serve_host", default="127.0.0.1", help="address to listen on (default 127.0.0.1)")
+    sv2.add_argument("--host", dest="serve_host", action="append", help="address to listen on; repeat for more "
+                     "(default 127.0.0.1; the workstation's tailnet address for the phone, ADR-0052)")
     sv2.add_argument("--port", dest="serve_port", type=int, default=8765, help="TCP port (default 8765)")
+    sv2.add_argument("--allow-host", dest="serve_allow", action="append", default=[],
+                     help="another name the app may use as Host (the workstation's tailnet name)")
+    rl = sub.add_parser("relay", help="the phone's adapter link over the tailnet (ADR-0052)")
+    rl.add_argument("--phone-host", required=True, help="the address phones connect to (the tailnet address)")
+    rl.add_argument("--phone-port", type=int, default=8766, help="(default 8766)")
+    rl.add_argument("--tool-port", type=int, default=8767, help="on 127.0.0.1 (default 8767)")
     tl = sub.add_parser("telemetry", help="decode the `O` lines of a truck_computer log file (offline)")
     tl.add_argument("action", choices=("decode",))
     tl.add_argument("file")
@@ -1548,7 +1555,13 @@ def _dispatch(args: argparse.Namespace) -> int:
         return 0
     if args.command == "serve":               # ADR-0051: each run is its own `python -m obd2tool`
         from obd2tool import serve
-        return serve.main(["--host", args.serve_host, "--port", str(args.serve_port), *(["--sim"] if args.sim else [])])
+        return serve.main([*(x for h in (args.serve_host or ["127.0.0.1"]) for x in ("--host", h)),
+                           "--port", str(args.serve_port), *(x for h in args.serve_allow for x in ("--allow-host", h)),
+                           *(["--sim"] if args.sim else [])])
+    if args.command == "relay":               # ADR-0052
+        from obd2tool import relay
+        return relay.main(["--phone-host", args.phone_host, "--phone-port", str(args.phone_port),
+                           "--tool-port", str(args.tool_port)])
     if args.command == "compare":
         return cmd_compare(args)
     if args.command == "backup" and args.action == "compare":

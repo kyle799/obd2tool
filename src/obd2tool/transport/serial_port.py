@@ -19,9 +19,18 @@ class SerialTransport:
 
         self.port = port
         self.baud = baud
-        self._ser = serial.Serial(port, baud, timeout=0.1)
+        if is_url(port):     # socket://HOST:PORT: the phone relay (ADR-0052), or any pyserial URL
+            self._ser = serial.serial_for_url(port, baudrate=baud, timeout=0.1)
+        else:
+            self._ser = serial.Serial(port, baud, timeout=0.1)
 
     def request(self, cmd: str, timeout: float = 5.0) -> list[str]:
+        try:
+            return self._request(cmd, timeout)
+        except OSError as e:     # pyserial's SerialException too: the adapter, or the phone (ADR-0052), went away
+            raise LinkError(f"The adapter link failed after {cmd!r}: {e}") from e
+
+    def _request(self, cmd: str, timeout: float) -> list[str]:
         self._ser.reset_input_buffer()
         self._ser.write(cmd.encode("ascii") + b"\r")
         buf = bytearray()
@@ -80,8 +89,14 @@ class SerialTransport:
         self._ser.close()
 
 
+def is_url(port: str) -> bool:
+    return "://" in port
+
+
 def open_serial(port: str, baud: int | None = None) -> SerialTransport:
-    rates = (baud,) if baud else BAUD_CANDIDATES
+    # A URL has no baud rate of its own: one try, with time for the round trip through a phone (ADR-0052).
+    rates = (baud,) if baud else (BAUD_CANDIDATES[:1] if is_url(port) else BAUD_CANDIDATES)
+    ati_timeout = 5.0 if is_url(port) else 1.5
     last_error: Exception | None = None
     for rate in rates:
         try:
@@ -93,7 +108,7 @@ def open_serial(port: str, baud: int | None = None) -> SerialTransport:
         except LinkError:
             pass
         try:
-            if any("ELM" in ln.upper() for ln in t.request("ATI", timeout=1.5)):
+            if any("ELM" in ln.upper() for ln in t.request("ATI", timeout=ati_timeout)):
                 return t
         except LinkError as e:
             last_error = e

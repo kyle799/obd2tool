@@ -122,5 +122,51 @@ def test_cli_serve_options_do_not_touch_the_serial_port(monkeypatch):
     monkeypatch.setattr(serve, "main", lambda a: seen.setdefault("argv", a) and 0)
     assert cli.main(["--sim", "serve", "--host", "0.0.0.0", "--port", "9000"]) == 0
     assert seen["argv"] == ["--host", "0.0.0.0", "--port", "9000", "--sim"]
+    seen.clear()
+    assert cli.main(["serve", "--host", "127.0.0.1", "--host", "100.64.0.9", "--allow-host", "ws.example"]) == 0
+    assert seen["argv"] == ["--host", "127.0.0.1", "--host", "100.64.0.9", "--port", "8765",
+                            "--allow-host", "ws.example"]
     args = cli.build_parser().parse_args(["serve", "--port", "9000"])
     assert args.port is None and args.serve_port == 9000
+
+
+@pytest.mark.parametrize("addr,ok", [("127.0.0.1", True), ("::1", True), ("100.91.0.1", True),
+                                     ("::ffff:100.64.0.2", True), ("fd7a:115c:a1e0::5", True),
+                                     ("10.0.0.5", False), ("192.168.1.2", False), ("8.8.8.8", False),
+                                     ("100.128.0.1", False), ("nonsense", False)])
+def test_peers_are_this_machine_or_the_tailnet(addr, ok):
+    assert serve.peer_allowed(addr) is ok
+
+
+def test_allowed_host_names(server):
+    srv = serve.make_server("127.0.0.1", 0, serve.Runner(sim=True), ("ws.tailnet.example",))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        assert call(srv, "GET", "/api/health", host="ws.tailnet.example")[0] == 200
+        assert call(srv, "GET", "/api/health", host="other.example")[0] == 403
+    finally:
+        srv.shutdown()
+
+
+def test_adapter_at_the_relay_needs_a_phone(monkeypatch, tmp_path):
+    from obd2tool import relay
+    monkeypatch.setenv("OBD2TOOL_PORT", "socket://127.0.0.1:8767")
+    monkeypatch.setattr(relay, "state_path", lambda: tmp_path / "relay.json")
+    assert serve.adapter() is None
+    (tmp_path / "relay.json").write_text('{"phone": false}')
+    assert serve.adapter() is None
+    (tmp_path / "relay.json").write_text('{"phone": true, "adapter": "OBDII"}')
+    assert serve.adapter() == "phone: OBDII"
+
+
+def test_no_run_without_a_phone_at_the_relay(monkeypatch, tmp_path):
+    from obd2tool import relay
+    monkeypatch.setenv("OBD2TOOL_PORT", "socket://127.0.0.1:8767")
+    monkeypatch.setattr(relay, "state_path", lambda: tmp_path / "relay.json")
+    srv = serve.make_server("127.0.0.1", 0, serve.Runner(sim=False))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        status, r = call(srv, "POST", "/api/runs", {"command": "dtc"})
+        assert status == 409 and "No phone" in r["error"]
+    finally:
+        srv.shutdown()

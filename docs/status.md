@@ -190,6 +190,11 @@
   `ecus`, `obd-tests`, `live`, `visit`, output, Stop, Find adapter, a Battle Station button); the laptop's
   kiosk boot entry (cage, `apps/linux/kiosk/install.sh`). Tested on the practice car and in the app's
   widget tests. Not yet installed on the laptop (F40).
+- The phone relay (2026-12-05, ADR-0052 Accepted): `obd2tool relay` and `serve` on the workstation's tailnet
+  address (`make relay-up`, running on the workstation since 2026-12-05), `--port socket://` in the tool,
+  the Android Adapter tab (Bluetooth Classic through the app's own Kotlin, no plugin: the maintained one,
+  flutter_blue_classic, is GPL-3.0) and Scan tab. Tested with a fake phone playing the practice car through
+  the running relay over the tailnet address; not yet with a real phone or adapter (F41).
 - 1061 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session and the simulator.
 
 ## Not done
@@ -235,6 +240,7 @@
 | F38 | Medium | Ram remote start (2026-12-03): owners report enabling the factory remote start in the body computer's configuration (JScan/AlfaOBD), plus a programmed fob and a hood switch; the identifier and bit are not published, the body computer's address on this truck is unconfirmed, and whether it has the hood switch is unknown. 2026-12-04 on the truck (docs/vehicles.md readings log): the plain OBD port answers reads through the gateway, `620/504` answers 56 identifiers (backed up, `0100-014F` and `0200-0207`), and the port passes no bus traffic. Next, with a bypass: record a key start, then back up `620/504` before and after the change and compare (docs/operations.md). The owner's 12+8 cable needs the dash apart; a cable to the connector behind the headlight switch is being looked at |
 | F39 | Medium | Q7 engine and transmission (2026-12-04): they answer only OBD-II broadcasts through the OBD port. Physical requests to 7E0 (even `01 00`) and TP2.0 setups at 01 and 02 get nothing, engine running or off, while 03 and 24 other modules answer. Identified by service 09 instead: engine calibration `03H906032DAQ3234` (the 03H906032 family public sources tie to Bosch MED9.1, unconfirmed for DA), transmission `4L0910156E`. Open: whether another tool (VCDS) reaches 01 on this car, and whether these two use the K-line (pin 7), which the tool does not speak (a new ADR) |
 | F40 | Medium | The app (ADR-0051, Proposed): the kiosk installer and the kiosk units have not run on a machine yet (checked by ShellCheck, and the boot entry script on a copy of an entry). The phone apps do nothing yet. The relay (the phone as the Bluetooth bridge), the invited accounts and whose approvals govern an invited person's car each need an ADR. iOS needs a Mac with Xcode and BLE adapters | On the laptop: `sudo dnf install cage`, the bundle, `sudo apps/linux/kiosk/install.sh`, boot the entry, run `dtc` on a car. Then the relay: ADR-0052 (Proposed), over the tailnet first (the owner, 2026-12-05); accounts when it goes over the internet |
+| F41 | Medium | The phone relay (ADR-0052) has run only with a fake phone. The tailnet grant (`~/tailscale` ADR-0004) is committed but not applied (needs a Tailscale API token). Untested: a real ELM327 over Bluetooth through the phone, request timing over the phone and the tailnet (TP2.0 keep-alives, ADR-0038), the phone app in the background (Android may stop it) | Apply the grant; `make app-android`, install, pair, connect; `dtc` and `visit` on a car from the Scan tab; then a TP2.0 module read through the relay |
 | F8 | Low | Identity snapshots and module backups (`backup`) hold the VIN and are only under `$OBD2TOOL_DATA_DIR`; there is no redaction for them, so they must never be copied into the repo | Redaction when one is first needed as a fixture |
 
 ## VW/Audi KWP2000 research (2026-12-02, updated 2026-12-03)

@@ -25,6 +25,8 @@
   backup and restore, and the data and tests for remote start. Everything the OBD-II port allows is built
   and tried here first; for what needs CAN access through the `truck_computer` board, the data, simulator
   models and tests live here.
+- **The phone relay** ([ADR-0052](docs/adr/0052-phone-relay-over-the-tailnet.md)): the Android app passes a
+  Bluetooth ELM327's bytes to `obd2tool relay` on the workstation over the tailnet; the tool runs there.
 - **The app** ([ADR-0051](docs/adr/0051-apps-and-local-api.md), Proposed): one Flutter app for Linux, Android
   and iOS (`apps/obd2tool_app`), Linux first. It runs the tool's read commands through `obd2tool serve`, a
   local API. On the laptop it can boot full screen from its own boot menu entry (`apps/linux/kiosk`).
@@ -101,6 +103,7 @@ Configuration `backup`, `backup compare` and UDS `restore` built on the simulato
 | Read a car: the whole baseline from its profile, one folder per visit, what changed since the last | `make run ARGS="visit --vehicle NAME"` (`ARGS="visit --vehicle NAME --list"` shows the plan; practice: `make sim ARGS="visit --vehicle sim-practice"`); [docs/operations.md](docs/operations.md) ([ADR-0039](docs/adr/0039-car-visit.md)) |
 | Read a car without a profile | `make run ARGS="baseline --label q7"` (or step by step from `info`) |
 | Use the app (a scan screen), or boot the laptop straight into it | `make serve` (`SIM=1` for the practice car), `make app-linux`; the kiosk: `sudo apps/linux/kiosk/install.sh`; [docs/operations.md](docs/operations.md) ([ADR-0051](docs/adr/0051-apps-and-local-api.md)) |
+| Scan from the phone through its Bluetooth ELM327 (over the tailnet) | `make relay-up` on the workstation, `make app-android`, then the app's Adapter tab; [docs/operations.md](docs/operations.md) ([ADR-0052](docs/adr/0052-phone-relay-over-the-tailnet.md)) |
 | See what's known about each vehicle | [docs/vehicles.md](docs/vehicles.md) |
 | Add or fix a PID definition | `src/obd2tool/data/sae_j1979_service01.toml` (format in [ADR-0004](docs/adr/0004-layers-and-data-definitions.md)) |
 | Know what may be sent to a car | [ADR-0002](docs/adr/0002-read-only-by-default.md), `src/obd2tool/safety.py` |
@@ -214,14 +217,17 @@ src/obd2tool/
   plan.py                   plan format (1, and 2 for programming runs), validation, SHA-256 digest, confirmation check (ADR-0009, ADR-0043); offline
   flash.py                  the UDS programming runner (`flash`), the firmware backup store (`fw read`), `plan --new` (ADR-0043)
   keys.py                   security access key algorithms by name; only `sim` (made up) so far (ADR-0043)
-  serve.py                  `obd2tool serve`: the app's local API, the tool's own read commands one at a time (ADR-0051)
+  serve.py                  `obd2tool serve`: the app's API, the tool's own read commands one at a time (ADR-0051, ADR-0052)
+  relay.py                  `obd2tool relay`: the phone's adapter bytes from the tailnet to socket://127.0.0.1:8767 (ADR-0052)
   logfile.py                JSONL logs under ~/.local/share/obd2tool/logs
   transport/serial_port.py  USB serial, baud probing
   transport/fake.py         replays a transcript
   transport/recorder.py     records a transcript, VIN redacted, with times and the TP2.0 report
 tests/                      pytest; fixtures/ holds transcripts and make_synthetic.py; test_freeze_frame.py: service 02 on the practice car; test_tp20_faults.py: TP2.0 recovery; test_bus_deps.py: senders, receivers, `bus deps`, the made-up engine ECU; test_flash.py: programming and firmware backups
 apps/Dockerfile             the app's build image (Flutter, pinned); `make app-test`, `make app-linux`
-apps/obd2tool_app/          the Flutter app (Linux, Android, iOS): lib/api.dart the API client, lib/main.dart the scan screen
+apps/obd2tool_app/          the Flutter app (Linux, Android, iOS): lib/api.dart the API client, lib/main.dart the scan screen,
+                            lib/bridge.dart and lib/phone.dart the phone's bridge and tabs, android/.../MainActivity.kt Bluetooth
+apps/relay/compose.yml      the relay and the scan API on the workstation's tailnet address (`make relay-up`)
 apps/linux/kiosk/           the laptop's kiosk boot: install.sh, the target and services, the boot entry script, the kernel-install plugin
 docs/                       see Documentation
 ```

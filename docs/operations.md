@@ -370,10 +370,25 @@ still happen at a terminal.
 | After rebuilding the app | `sudo apps/linux/kiosk/install.sh` again (it copies the bundle to `/opt/obd2tool-app`) |
 | Remove it all | `sudo apps/linux/kiosk/install.sh --remove` |
 
+## The phone as the adapter (relay over the tailnet, ADR-0052)
+
+| Step | Command |
+|---|---|
+| On the workstation, once (runs until stopped, restarts with Docker) | `make relay-up`; stop with `make relay-down` |
+| Check it | `curl -s http://127.0.0.1:8765/api/health` (`"adapter": null` until a phone connects); `cat ~/.local/share/obd2tool/relay.json` |
+| Build the Android app | `make app-android`, then install `apps/obd2tool_app/build/app/outputs/flutter-apk/app-release.apk` on the phone (allow installing from that source) |
+| On the phone | Tailscale on; pair the ELM327 in Android's Bluetooth settings (PIN often 1234 or 0000); in the app, Adapter: check the workstation address, pick the adapter, **Connect** |
+| Scan from the phone | The Scan tab: the same commands as the laptop, run on the workstation through the phone's adapter |
+| Anything else through the phone's adapter, at the workstation (approvals as usual) | `make relay-run ARGS="dtc"` (any command; `--port` is set for you) |
+
 ## Troubleshooting
 
 | Symptom | Likely cause | Do |
 |---|---|---|
+| Phone: "Connecting to the workstation..." then a timeout | Tailscale off on the phone, the relay not running, or the tailnet grant not applied (`~/tailscale` ADR-0004) | Tailscale on; `make relay-up`; `docker logs obd2tool-relay-relay-1` |
+| Phone: "another phone is connected" | One phone at a time | Disconnect the other, or `make relay-down && make relay-up` |
+| Phone: "read failed, socket might closed" on Connect | The adapter is off, out of range, or held by another app | Ignition on, close other OBD apps, try again |
+| App or API: "No phone is connected to the relay" | The bridge is not connected | Adapter tab: **Connect** |
 | App: "obd2tool serve is not running at http://127.0.0.1:8765" | The server is not started, or is still building its image | `make serve`; in the kiosk: `journalctl -u obd2tool-serve -e` |
 | App: "No adapter" | The adapter was plugged in after the server started | Plug it in, then **Find adapter** (the server restarts and looks again) |
 | App: "a run is still going: stop it first" | One run at a time: there is one adapter | **Stop**, or wait for it to finish |

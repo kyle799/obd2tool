@@ -1,23 +1,31 @@
-// obd2tool app (ADR-0051). Linux first: a full-screen scan screen over `obd2tool serve` on this machine.
+// obd2tool app (ADR-0051). Linux: a full-screen scan screen over `obd2tool serve` on this machine.
 //   OBD2TOOL_API     the server (default http://127.0.0.1:8765)
 //   OBD2TOOL_BS_URL  Battle Station's address; the button shows only when it is set
+// Android (ADR-0052): the Adapter tab bridges a paired ELM327 to the workstation's relay; the Scan tab is
+// the same scan screen against the workstation's `obd2tool serve`, over the tailnet.
 import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'bridge.dart';
+import 'phone.dart';
 
 void main() {
+  if (Platform.isAndroid) {
+    runApp(Obd2ToolApp(
+        home: PhoneHome(bt: PlatformBtLink(), apiFor: (ws) => HttpApi(Uri.parse('http://$ws:8765')))));
+    return;
+  }
   final env = Platform.environment;
   final api = HttpApi(Uri.parse(env['OBD2TOOL_API'] ?? 'http://127.0.0.1:8765'));
-  runApp(Obd2ToolApp(api: api, battleStationUrl: env['OBD2TOOL_BS_URL']));
+  runApp(Obd2ToolApp(home: ScanScreen(api: api, battleStationUrl: env['OBD2TOOL_BS_URL'])));
 }
 
 class Obd2ToolApp extends StatelessWidget {
-  final Api api;
-  final String? battleStationUrl;
-  const Obd2ToolApp({super.key, required this.api, this.battleStationUrl});
+  final Widget home;
+  const Obd2ToolApp({super.key, required this.home});
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -27,7 +35,7 @@ class Obd2ToolApp extends StatelessWidget {
           colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFE8A33D), brightness: Brightness.dark),
           useMaterial3: true,
         ),
-        home: ScanScreen(api: api, battleStationUrl: battleStationUrl),
+        home: home,
       );
 }
 
@@ -191,11 +199,19 @@ class _ScanScreenState extends State<ScanScreen> {
             actions: [TextButton(onPressed: _refresh, child: const Text('Retry'))],
           ),
         Expanded(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(width: 340, child: _commands(theme)),
-            const VerticalDivider(width: 1),
-            Expanded(child: _output(theme)),
-          ]),
+          child: LayoutBuilder(
+            builder: (context, box) => box.maxWidth >= 700
+                ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    SizedBox(width: 340, child: _commands(theme)),
+                    const VerticalDivider(width: 1),
+                    Expanded(child: _output(theme)),
+                  ])
+                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Expanded(flex: 2, child: _commands(theme)),
+                    const Divider(height: 1),
+                    Expanded(flex: 3, child: _output(theme)),
+                  ]),
+          ),
         ),
       ]),
     );

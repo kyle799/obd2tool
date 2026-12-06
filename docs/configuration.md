@@ -7,6 +7,7 @@
 | `OBD2TOOL_PORT` | first entry in `/dev/serial/by-id/` | Serial device of the adapter (`--port` wins) |
 | `OBD2TOOL_API` | `http://127.0.0.1:8765` | The app: where `obd2tool serve` is (ADR-0051) |
 | `OBD2TOOL_BS_URL` | unset | The app: Battle Station's address for its button. Unset, there is no button. In the kiosk: `/etc/obd2tool/kiosk.env` |
+| `OBD2TOOL_TAILNET_IP`, `OBD2TOOL_TAILNET_NAME` | from `make relay-up`; unset | `apps/relay/compose.yml`: the address the relay and the scan API listen on; a MagicDNS name the app may use as Host |
 | `OBD2TOOL_DATA_DIR` | `~/.local/share/obd2tool` | Where `log` writes (`logs/YYYY-MM-DDTHHMMSS.jsonl`) and `ecus --save` writes (`snapshots/YYYY-MM-DDTHHMMSS-ecus.json`), `modules --save` and `sweep` (`snapshots/...-sweep-TARGET.json`, ADR-0021), `backup` (`backups/YYYY-MM-DDTHHMMSS-backup-TARGET.json`, ADR-0034), `visit` (`visits/YYYY-MM-DDTHHMMSS-NAME/`, ADR-0039), `fw read` (`firmware/backups/YYYY-MM-DDTHHMMSS-TX.json` with `...-TX-ADDR-SIZE.bin`, ADR-0043); also `approvals.json` and `runs/` (ADR-0011; `flash` adds `runs/...-programming-report.json`), and `provenance.json` (ADR-0018); the local findings `vehicles/<slug>.toml` (ADR-0022). Plans are kept in `plans/` by convention (ADR-0009) |
 
 ## CLI options
@@ -20,6 +21,9 @@
 | `--record FILE` | none | Record the session to FILE, VIN redacted; with the time of each exchange and the TP2.0 report (ADR-0038) |
 | `--can INTERFACE` | none | The raw CAN link (ADR-0028): a SocketCAN interface (`can0`) instead of an ELM327 adapter. With `--sim`: the practice car on a simulated bus (any name, e.g. `sim`). Not with `--replay`, `--port` or `--record` (exit 2). The bit rate is set on the interface, outside the tool |
 | `serve [--host ADDR] [--port N]` | 127.0.0.1, 8765 | The app's local API (ADR-0051): runs `info`, `dtc`, `ecus --save`, `obd-tests`, `live --count N` (1-3600) and `visit --vehicle NAME` as their own processes, one at a time. With `--sim`, every run uses the practice car. Local Host headers only; a POST must be `application/json` |
+| `relay --phone-host ADDR [--phone-port N] [--tool-port N]` | -, 8766, 8767 | The phone relay (ADR-0052): phones connect on ADDR:8766 (the tailnet address) and send `{"hello": "obd2tool-phone", "adapter": NAME}`; the tool reaches the phone's adapter at `socket://127.0.0.1:8767`. One phone and one tool connection at a time. State in `$OBD2TOOL_DATA_DIR/relay.json` |
+| `--port socket://HOST:PORT` | - | The adapter as a TCP stream (the relay, ADR-0052): opened with pyserial's `serial_for_url`, no baud search, 5 s for the first `ATI` |
+| `serve --host ADDR` (repeated), `--allow-host NAME` | 127.0.0.1 | More addresses to listen on (the tailnet address) and Host names to accept. Peers must be this machine or the tailnet (100.64.0.0/10, fd7a:115c:a1e0::/48). With `OBD2TOOL_PORT=socket://...` health shows `phone: NAME` only while a phone is connected, and a run without one is refused (409) |
 | `--can-29bit` | off | With `--can`: OBD-II broadcasts on 29-bit ids (18DB33F1) instead of 7DF |
 | `baseline [--label NAME] [--uds11/--uds29/--tp20 RANGE]` | OBD ids only | `info`, `ecus --save`, `pids`, `dtc`, `modules --save` in one run; the snapshots go into the provenance register under NAME. Reads only |
 | `dtc` | - | MIL, stored/pending/permanent codes, freeze frame 0, readiness monitors per ECU (PID 01, ADR-0017). Freeze frame: service 02 `02 PID 00`, answers `42 PID 00 data`; PID 02 is the code that stored it, the other PIDs are decoded with the service 01 table |
@@ -269,5 +273,7 @@ any change needs a new confirmation. Hex values are strings.
 | `SIM` | unset | `make serve SIM=1`: the server runs every command on the practice car and takes no adapter |
 | `SERVE_PORT` | `8765` | The port `make serve` publishes on 127.0.0.1 |
 | `APP_IMAGE` | `obd2tool-app-dev` | The app's build image (`apps/Dockerfile`, Flutter 3.44.0) for `make app-test`, `make app-linux`; Dart packages are cached in the Docker volume `obd2tool-pub-cache` |
+| `TAILNET_IP` | the address of `tailscale0` | `make relay-up`: where the relay and the scan API listen for the phone |
+| `WORKSTATION` | `TAILNET_IP` | `make app-android`: the workstation address built into the Android app as its default (`--dart-define=OBD2TOOL_WORKSTATION`; not committed) |
 | `CAN` | `can0` | The SocketCAN interface for `make can` (runs with the host's network) |
 | `ARGS` for `make eec4` | `howto` | What follows `eec4` (`howto`, `codes`, `decode KOEO 11 10 11`, `decode KOEO --pulses /data/FILE.csv`); `DATA_DIR` is mounted at `/data` |

@@ -45,7 +45,7 @@ Future<void> runAndPoll(WidgetTester tester, String name) async {
 void main() {
   testWidgets('shows the adapter state and runs a command', (tester) async {
     final api = FakeApi();
-    await tester.pumpWidget(Obd2ToolApp(api: api));
+    await tester.pumpWidget(Obd2ToolApp(home: ScanScreen(api: api)));
     await tester.pumpAndSettle();
     expect(find.text('Adapter ready'), findsOneWidget);
     expect(find.text('Battle Station'), findsNothing);
@@ -58,7 +58,7 @@ void main() {
 
   testWidgets('visit sends the chosen vehicle', (tester) async {
     final api = FakeApi();
-    await tester.pumpWidget(Obd2ToolApp(api: api));
+    await tester.pumpWidget(Obd2ToolApp(home: ScanScreen(api: api)));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('run-visit')));
     await runAndPoll(tester, 'visit');
@@ -66,14 +66,14 @@ void main() {
   });
 
   testWidgets('practice mode and the Battle Station button', (tester) async {
-    await tester.pumpWidget(Obd2ToolApp(api: FakeApi(sim: true), battleStationUrl: 'https://example.invalid'));
+    await tester.pumpWidget(Obd2ToolApp(home: ScanScreen(api: FakeApi(sim: true), battleStationUrl: 'https://example.invalid')));
     await tester.pumpAndSettle();
     expect(find.text('Practice car'), findsOneWidget);
     expect(find.text('Battle Station'), findsOneWidget);
   });
 
   testWidgets('no adapter', (tester) async {
-    await tester.pumpWidget(Obd2ToolApp(api: FakeApi(adapter: null)));
+    await tester.pumpWidget(Obd2ToolApp(home: ScanScreen(api: FakeApi(adapter: null))));
     await tester.pumpAndSettle();
     expect(find.text('No adapter'), findsOneWidget);
   });

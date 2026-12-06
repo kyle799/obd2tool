@@ -60,10 +60,14 @@ A connection method never widens what may be sent.
 
 ## Exposure
 
-A local CLI. Its one network service is `obd2tool serve` (ADR-0051), the app's API, when it runs: on
-127.0.0.1:8765 only (`make serve` publishes the container's port on 127.0.0.1), the tool's own read commands
+A local CLI, and two services when they run. `obd2tool relay` (ADR-0052, `make relay-up`) takes one phone on
+the workstation's tailnet address, tcp 8766, after its hello line, and passes its adapter's bytes to the tool
+on 127.0.0.1:8767; the tailnet policy lets only the owner's devices reach that port (`~/tailscale`
+ADR-0004). `obd2tool serve` (ADR-0051), the app's API, listens on 127.0.0.1:8765 (`make serve` publishes the
+container's port on 127.0.0.1) and, with the relay, on the tailnet address too; it serves the tool's own read commands
 only (`serve.COMMANDS`), each going through `safety.py` as at a terminal. It has no login: any process on the
-machine can run those reads while it runs. Requests must name a local Host (a web page can't reach it by DNS
+machine, and with the relay any of the owner's tailnet devices, can run those reads while it runs; peers
+outside 127.0.0.0/8 and the tailnet ranges are refused. Requests must name a local Host (a web page can't reach it by DNS
 rebinding) and a POST must be `application/json` (a web page on another origin can't send one without a
 preflight, which the server never answers). The adapter is reached over USB only. `make can` runs the container
 with the host's network, because a SocketCAN interface belongs to it; the tool opens nothing but that
@@ -71,8 +75,11 @@ interface.
 
 ## Known weaknesses
 
-- `obd2tool serve` trusts every local process (see Exposure). The kiosk runs it whenever that boot entry is
-  used. Taking it off the machine (the phone relay, invited accounts) is a later ADR, with a login first.
+- `obd2tool serve` and the relay trust every local process and every device on the owner's tailnet account
+  (see Exposure); tailnet membership is the login (ADR-0052). Invited people and the internet need accounts
+  first (a later ADR).
+- The relay passes bytes unread: a device that can reach tcp 8766 can pose as the adapter and send the tool
+  made-up answers. The tool's decoding treats adapter answers as untrusted input, as with any adapter.
 
 - Under `raw` a mistyped request is sent as typed (ADR-0031); the printout before sending and the run log
   are the only protection, and a failed flash may leave a module that will not start.

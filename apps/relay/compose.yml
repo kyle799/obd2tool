@@ -1,0 +1,39 @@
+# The phone relay on the workstation (ADR-0052): `obd2tool relay` and `obd2tool serve` on the adapter the
+# phone passes through, both on the host's network so they listen on the tailnet address.
+# Start: `make relay-up` (it finds the tailnet address); stop: `make relay-down`.
+#   OBD2TOOL_TAILNET_IP    the workstation's tailnet address (make relay-up: from tailscale0)
+#   OBD2TOOL_TAILNET_NAME  its MagicDNS name, if the app uses that instead of the address (optional)
+name: obd2tool-relay
+
+x-common: &common
+  build: {context: ../.., dockerfile: Dockerfile}
+  image: obd2tool-dev
+  network_mode: host
+  user: "${OBD2TOOL_UID:-1000}:${OBD2TOOL_GID:-1000}"
+  restart: unless-stopped
+  working_dir: /work
+  environment:
+    OBD2TOOL_DATA_DIR: /data
+  volumes:
+    - ../..:/work:z
+    - ${HOME}/.local/share/obd2tool:/data:z
+
+services:
+  relay:
+    <<: *common
+    command: ["python", "-m", "obd2tool", "relay", "--phone-host", "${OBD2TOOL_TAILNET_IP:?tailnet address}"]
+    labels:
+      battle_station.name: "obd2tool relay"
+      battle_station.description: "The phone's ELM327 link over the tailnet (tcp 8766), for obd2tool on this machine"
+
+  serve:
+    <<: *common
+    environment:
+      OBD2TOOL_DATA_DIR: /data
+      OBD2TOOL_PORT: socket://127.0.0.1:8767
+    command: ["python", "-m", "obd2tool", "serve", "--host", "127.0.0.1",
+              "--host", "${OBD2TOOL_TAILNET_IP:?tailnet address}",
+              "--allow-host", "${OBD2TOOL_TAILNET_NAME:-localhost}"]
+    labels:
+      battle_station.name: "obd2tool scan API"
+      battle_station.description: "The obd2tool app's scan API on the tailnet (tcp 8765), reads only, through the phone relay"

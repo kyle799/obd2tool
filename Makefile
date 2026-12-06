@@ -10,7 +10,7 @@ SIM_ARGS = $(if $(filter undefined file,$(origin ARGS)),baseline --label practic
 # `make eec4` with no ARGS: how to run the Bronco II's self-test.
 EEC4_ARGS = $(if $(filter undefined file,$(origin ARGS)),howto,$(ARGS))
 
-.PHONY: build test run sim can bus fw eec4 gen-c compare provenance profile shell ports serve app-image app-test app-linux kiosk-lint
+.PHONY: build test run sim can bus fw eec4 gen-c compare provenance profile shell ports serve app-image app-test app-linux kiosk-lint relay-up relay-down app-android
 
 build:
 	docker build -q -t $(IMAGE) . >/dev/null
@@ -109,6 +109,8 @@ serve: build
 # The app (ADR-0051): Flutter in its own build image; the package cache lives in a Docker volume.
 APP_IMAGE ?= obd2tool-app-dev
 APP_RUN = docker run --rm -v $(CURDIR):/work:Z -v obd2tool-pub-cache:/pub-cache -e PUB_CACHE=/pub-cache $(APP_IMAGE)
+APP_RUN_GRADLE = docker run --rm -v $(CURDIR):/work:Z -v obd2tool-pub-cache:/pub-cache -e PUB_CACHE=/pub-cache \
+  -v obd2tool-gradle:/root/.gradle $(APP_IMAGE)
 APP_OWN = chown -R $(shell id -u):$(shell id -g) /work/apps/obd2tool_app
 app-image:
 	docker build -q -t $(APP_IMAGE) apps >/dev/null
@@ -120,7 +122,36 @@ app-test: app-image
 app-linux: app-image
 	$(APP_RUN) sh -c 'flutter pub get >/dev/null && flutter build linux --release; s=$$?; $(APP_OWN); exit $$s'
 
+# make app-android [WORKSTATION=100.x.y.z]   The Android build (ADR-0052), with the workstation's tailnet address
+# built in as the default (from tailscale0 here; never committed):
+# apps/obd2tool_app/build/app/outputs/flutter-apk/app-release.apk. Gradle's cache: the volume obd2tool-gradle.
+WORKSTATION ?= $(TAILNET_IP)
+app-android: app-image
+	$(APP_RUN_GRADLE) sh -c 'flutter pub get >/dev/null && flutter build apk --release \
+	  --dart-define=OBD2TOOL_WORKSTATION=$(WORKSTATION); s=$$?; $(APP_OWN); exit $$s'
+
 # make kiosk-lint   ShellCheck on the kiosk scripts (its own image; GPL-3.0, a dev tool only, ADR-0051)
 kiosk-lint:
 	docker run --rm -v $(CURDIR)/apps/linux/kiosk:/m:ro,Z koalaman/shellcheck:v0.10.0 \
 	  /m/install.sh /m/kiosk-entry /m/kernel-install-95-obd2tool-kiosk.install
+
+# make relay-up / relay-down   The phone relay and the scan API on the workstation's tailnet address (ADR-0052),
+# long-running (apps/relay/compose.yml). The tool reaches the phone's adapter at socket://127.0.0.1:8767:
+# make run DEVICE= ARGS="--port socket://127.0.0.1:8767 dtc" needs --network host, so use `make relay-run`.
+TAILNET_IP ?= $(shell ip -4 -o addr show tailscale0 2>/dev/null | awk '{print $$4}' | cut -d/ -f1)
+RELAY_COMPOSE = OBD2TOOL_TAILNET_IP=$(TAILNET_IP) OBD2TOOL_UID=$(shell id -u) OBD2TOOL_GID=$(shell id -g) \
+  docker compose -f apps/relay/compose.yml
+relay-up: build
+	@test -n "$(TAILNET_IP)" || { echo "No tailnet address (tailscale0). Is Tailscale up?"; exit 1; }
+	@mkdir -p $(DATA_DIR)
+	$(RELAY_COMPOSE) up -d
+
+relay-down:
+	$(RELAY_COMPOSE) down
+
+# make relay-run ARGS="dtc"   Any command through the phone's adapter, at a terminal (approvals work as usual)
+relay-run: build
+	@mkdir -p $(DATA_DIR)
+	$(DOCKER_RUN) -it --network host --user $(shell id -u):$(shell id -g) \
+	  -v $(DATA_DIR):/data:Z -e OBD2TOOL_DATA_DIR=/data -e OBD2TOOL_PORT=socket://127.0.0.1:8767 \
+	  $(IMAGE) python -m obd2tool $(ARGS)

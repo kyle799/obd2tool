@@ -1,5 +1,5 @@
 # ADR-0052: The phone as the adapter's Bluetooth bridge, relayed to the workstation over the tailnet
-Date: 2026-12-05   Status: Proposed
+Date: 2026-12-05   Status: Accepted (the owner, 2026-12-05)
 
 ## Context
 ADR-0051 leaves this as the next stage. A phone connects to an ELM327 over Bluetooth, and the tool on the
