@@ -24,8 +24,13 @@ Until now nothing in the tool sent a normal bus message; every send was a diagno
   ELM327 sends the frame raw (`ATCAF0`, `ATV1`) with responses off (`ATR0`, added to the adapter list with
   `ATR1`; both only change the session in RAM), and listens with silent monitoring filtered on the id
   (ADR-0048). The raw CAN link sends with its socket.
-- `buttons.press`: before each press, listen 0.1 s for the switch's own frames, then send a few frames
-  (default 3) with the button's bit and the next counter values. No switch frame seen: nothing is sent.
+- `buttons.press`: before each press, listen 0.1 s for the switch's own frames and estimate when its last
+  one was sent (the least-delayed arrival). Then, for each 20 ms slot of the press (default 10, about a
+  tap), send one frame just after the switch's own, with the button's bit and the next counter, so the
+  engine computer takes ours and drops the switch's frame with the same counter. No switch frame seen:
+  nothing is sent. (The first try on the truck, 2026-12-07, sent a burst of 3 or 10 frames with counters
+  running ahead: cruise came on, the high idle did not set.) The serial monitor reads what is waiting
+  rather than 0.1 s batches, so arrival times are close to the bus's.
 - `cruise-button on|set|minus|plus|cancel [--times N] [--frames N]` goes through the usual change path:
   parked (0 km/h; `--idle` lets the engine run, which a high idle needs), the session approval, a run log
   with every frame sent.

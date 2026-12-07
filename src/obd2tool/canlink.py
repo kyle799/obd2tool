@@ -137,12 +137,12 @@ class CanLink(ObdLink):
     def _send_frame(self, can_id: int, data: bytes) -> None:
         self.bus.send(can_id, data)
 
-    def listen(self, can_id: int, seconds: float) -> list[Frame]:
-        out: list[Frame] = []
+    def listen(self, can_id: int, seconds: float) -> list[tuple[float, Frame]]:
+        out: list[tuple[float, Frame]] = []
         deadline = time.monotonic() + seconds
         while (f := self._recv(deadline)) is not None:
             if f.can_id == can_id:
-                out.append(f)
+                out.append((time.monotonic(), f))
         return out
 
     def describe(self) -> dict[str, str]:

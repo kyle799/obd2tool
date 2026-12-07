@@ -90,7 +90,8 @@ class ObdLink(ABC):
         self._send_frame(can_id, data)
 
     def listen(self, can_id: int, seconds: float) -> list:
-        """The frames with this id seen on the bus within `seconds`; sends nothing (ADR-0048, ADR-0051)."""
+        """(time.monotonic() on arrival, frame) for each frame with this id seen within `seconds`; sends
+        nothing (ADR-0048, ADR-0051)."""
         raise NotSupportedYet("This link can't listen to the bus.")
 
     def _send_frame(self, can_id: int, data: bytes) -> None:

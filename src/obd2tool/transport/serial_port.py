@@ -58,7 +58,8 @@ class SerialTransport:
             buf = bytearray(rest.encode("ascii"))
 
         while time.monotonic() < deadline:
-            chunk = self._ser.read(256)
+            # What is waiting, or one byte: lines arrive as they come, not in 0.1 s batches (ADR-0051 timing).
+            chunk = self._ser.read(self._ser.in_waiting or 1)
             if chunk:
                 buf += chunk
                 if b">" in chunk:          # the adapter stopped by itself

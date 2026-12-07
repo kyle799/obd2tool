@@ -8,6 +8,7 @@ import pytest
 from obd2tool import buttons, cli, safety, sim
 from obd2tool.elm327 import Elm327Link
 from obd2tool.errors import LinkError, WriteBlocked
+from obd2tool.isotp import Frame
 from obd2tool.link import Target
 
 FAR = time.time() + 3600
@@ -55,6 +56,16 @@ def test_press_follows_the_switch_counter_and_restores_responses():
     assert s.sent.index("ATR1") > s.sent.index("ATR0")
 
 
+def test_switch_timing_takes_the_least_delayed_frame():
+    class Link:
+        def listen(self, can_id, seconds):
+            # sent at 0.00, 0.02, 0.04; the middle one came through 1 ms late, the others 15 ms
+            return [(0.015, Frame(0x23A, buttons.frame(0, 3))), (0.021, Frame(0x23A, buttons.frame(0, 4))),
+                    (0.055, Frame(0x23A, buttons.frame(0, 5)))]
+    counter, when = buttons.switch_timing(Link())
+    assert counter == 5 and when == pytest.approx(0.041)
+
+
 def test_no_switch_message_sends_nothing():
     s, link = make()
     s.cruise_counter = None
@@ -75,7 +86,7 @@ def test_cruise_button_command(monkeypatch, capsys, tmp_path):
     assert cli.main(["--sim", "cruise-button", "plus", "--times", "4", "--frames", "2"]) == 0
     out = capsys.readouterr().out
     assert "Press cruise plus 4 time(s) (2 frames each) on message 23A" in out
-    assert [f[0] for f in car.bus_sent] == [0x40] * 3 + [0x04] * 8
+    assert [f[0] for f in car.bus_sent] == [0x40] * 10 + [0x04] * 8
     log = sorted((tmp_path / "sim" / "runs").glob("*-cruise-buttons.jsonl"))
     assert log and '"button": "plus"' in log[-1].read_text()
 

@@ -221,10 +221,10 @@ class Elm327Link(ObdLink):
         self._header(can_id)
         check_lines(self.t.request(data.hex(" ").upper(), timeout=2.0))
 
-    def listen(self, can_id: int, seconds: float) -> list[Frame]:
-        frames: list[Frame] = []
-        self.monitor(seconds, frames.append, rx_filter=f"{can_id:03X}")
-        return [f for f in frames if f.can_id == can_id]
+    def listen(self, can_id: int, seconds: float) -> list[tuple[float, Frame]]:
+        frames: list[tuple[float, Frame]] = []
+        self.monitor(seconds, lambda f: frames.append((time.monotonic(), f)), rx_filter=f"{can_id:03X}")
+        return [(t, f) for t, f in frames if f.can_id == can_id]
 
     def _query(self, service: int, data: bytes) -> dict[int, bytes]:
         self._connect()

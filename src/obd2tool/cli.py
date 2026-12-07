@@ -790,7 +790,7 @@ def cmd_io_control(s: Session) -> None:
 def cmd_cruise_button(s: Session) -> None:
     """Press a cruise control button by sending the steering column's button message (ADR-0051)."""
     a = s.args
-    times, frames = max(1, min(a.times, 30)), max(1, min(a.frames, 10))
+    times, frames = max(1, min(a.times, 30)), max(1, min(a.frames, 50))
 
     def run(grant, log):
         sent = buttons.press(s.link, a.button, grant, times=times, frames=frames)
@@ -1391,7 +1391,8 @@ def build_parser() -> argparse.ArgumentParser:
                         "needs approval, parked, ADR-0051)")
     cb.add_argument("button", choices=sorted(buttons.BUTTONS))
     cb.add_argument("--times", type=int, default=1, help="how many presses (default 1, at most 30)")
-    cb.add_argument("--frames", type=int, default=3, help="frames per press (default 3, at most 10)")
+    cb.add_argument("--frames", type=int, default=10, help="20 ms slots per press, one frame each (default 10, "
+                    "about the length of a tap; at most 50)")
     rt = sub.add_parser("routine", help="start, stop or read the results of a routine in a module (needs approval)")
     rt.add_argument("action", choices=["start", "stop", "results"])
     rt.add_argument("rid", help="routine identifier, hex")
