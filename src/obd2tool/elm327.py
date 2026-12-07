@@ -159,7 +159,7 @@ class Elm327Link(ObdLink):
         if not self._settings:
             return
         bits29 = self.protocol in BITS29
-        for key, cmd in (("caf", "ATCAF1"), ("fcsm", "ATFCSM0"), ("cra", "ATCRA"), ("cp", "ATCP18"),
+        for key, cmd in (("r", "ATR1"), ("caf", "ATCAF1"), ("fcsm", "ATFCSM0"), ("cra", "ATCRA"), ("cp", "ATCP18"),
                          ("sh", "ATSHDB33F1" if bits29 else "ATSH7DF"), ("st", "ATST32"), ("at", "ATAT1"),
                          ("v", "ATV0")):
             if key in self._settings or (key == "sh" and "cp" in self._settings):
@@ -177,6 +177,8 @@ class Elm327Link(ObdLink):
         self._connect()
         width = 8 if tx > 0x7FF else 3
         self._ids(tx > 0x7FF)
+        if "r" in self._settings:
+            self._set("r", "ATR1")
         self._set("caf", "ATCAF1")
         if "v" in self._settings:
             self._set("v", "ATV0")
@@ -194,6 +196,8 @@ class Elm327Link(ObdLink):
         before the timeout. Only tp20.py calls this, after its own guard (tests/test_safety.py)."""
         self._connect()
         self._ids(False)
+        if "r" in self._settings:
+            self._set("r", "ATR1")
         self._set("caf", "ATCAF0")
         # Adaptive timing off: after fast OBD answers the adapter waits less than ATST allows, and a
         # module reached through the gateway answers later than that (Q7, 2026-12-03: no answer).
@@ -206,6 +210,22 @@ class Elm327Link(ObdLink):
         lines = check_lines(self.t.request(frame.hex(" ").upper(), timeout=5.0))
         return [parse_frame(ln) for ln in lines]
 
+    def _send_frame(self, can_id: int, data: bytes) -> None:
+        """One bus message exactly as given (ADR-0051): raw (CAF0), at its own length (V1), and with
+        responses off (R0), so the adapter returns as soon as it is sent."""
+        self._connect()
+        self._ids(can_id > 0x7FF)
+        self._set("caf", "ATCAF0")
+        self._set("v", "ATV1")
+        self._set("r", "ATR0")
+        self._header(can_id)
+        check_lines(self.t.request(data.hex(" ").upper(), timeout=2.0))
+
+    def listen(self, can_id: int, seconds: float) -> list[Frame]:
+        frames: list[Frame] = []
+        self.monitor(seconds, frames.append, rx_filter=f"{can_id:03X}")
+        return [f for f in frames if f.can_id == can_id]
+
     def _query(self, service: int, data: bytes) -> dict[int, bytes]:
         self._connect()
         self._broadcast_settings()
@@ -213,7 +233,7 @@ class Elm327Link(ObdLink):
         lines = check_lines(self.t.request(cmd, timeout=5.0))
         return reassemble([parse_frame(ln) for ln in lines])
 
-    def monitor(self, seconds: float, on_frame) -> int:
+    def monitor(self, seconds: float, on_frame, rx_filter: str = "") -> int:
         """Everything on the bus for `seconds`, each frame to `on_frame` (ADR-0048). The adapter is put in
         silent monitoring (ATCSM1: it acknowledges nothing) and ATMA; nothing is sent on the bus but the
         protocol search's first OBD request. A busy bus overflows the adapter's buffer (BUFFER FULL) and
@@ -223,7 +243,9 @@ class Elm327Link(ObdLink):
             raise LinkError("This connection can't stream (a replay?): monitoring needs the adapter.")
         self._connect()
         self._set("caf", "ATCAF0")       # raw frames, as they are on the bus
-        self._set("cra", "ATCRA")        # every id
+        if rx_filter:
+            self._ids(len(rx_filter) == 8)
+        self._set("cra", f"ATCRA{rx_filter}")   # every id, or the one asked for
         if not _ok(self.at("ATCSM1")):
             raise LinkError("The adapter refused ATCSM1 (silent monitoring); not monitoring, so that it "
                             "acknowledges nothing on the bus.")

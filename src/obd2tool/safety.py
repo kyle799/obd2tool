@@ -80,6 +80,9 @@ READ_ONLY_AT_PATTERNS = [
     re.compile(r"SH[0-9A-F]{6}"),        # 29-bit CAN header, low three bytes (with CP)
     re.compile(r"TP[6-9]"),              # CAN protocols: 11/29-bit, 500/250 kbaud
 ]
+# ADR-0051: responses off and on. R0 lets a bus message (a button press) go out without the adapter waiting
+# for an answer; R1 (the default) is set again before any request that expects one. RAM only.
+READ_ONLY_AT |= {"R0", "R1"}
 
 # ISO 14229 (UDS) services that only read, and for 0x19 and 0x3E the sub-functions allowed.
 # Names: ISO 14229-1, as named in python-udsoncan (MIT) v1.26.1.
@@ -206,6 +209,14 @@ WRITE_CAPABILITIES = {
 }
 
 
+# ADR-0051: a bus message is checked as its 11-bit id (two bytes) followed by its data, under protocol "bus".
+WRITE_CAPABILITIES["cruise-buttons"] = WriteCapability(
+    "cruise-buttons", "RO-2", "Presses a cruise control button by sending the steering column's button message",
+    "The engine computer acts on it as on the switch: cruise on or off, set, faster or slower; parked, the "
+    "truck's high idle (set, raise, lower, cancel). Cancel, the brake or the key off ends it.",
+    {}, {"bus": (re.compile(r"023A(?:00|01|04|08|40)[0-9A-F]0[0-9A-F]{2}"),)})
+
+
 @dataclass(frozen=True)
 class Grant:
     """The owner's approval of one capability on one vehicle until `expires` (ADR-0011). Made by
@@ -268,6 +279,15 @@ def check_kwp_request(payload: bytes, grant: Grant | None = None) -> None:
     reason = KWP_KNOWN_WRITES.get(sid, "not on the read-only list") if sid is not None else "empty"
     name = f"0x{sid:02X}" if sid is not None else "(empty)"
     raise WriteBlocked(f"Refused KWP2000 service {name}: {reason}. Not a read, and no approved capability covers it.")
+
+
+def check_bus_frame(can_id: int, data: bytes, grant: Grant | None = None) -> None:
+    """ADR-0051: a normal bus message (not a diagnostic request) goes out only under a grant whose
+    capability lists it. Nothing is on a read list."""
+    if 0 <= can_id <= 0x7FF and _granted(grant, "bus", can_id.to_bytes(2, "big") + data):
+        return
+    raise WriteBlocked(f"Refused bus message {can_id:03X} {data.hex(' ').upper()}: no approved capability "
+                       "covers it (ADR-0051).")
 
 
 def check_at_command(cmd: str, grant: Grant | None = None) -> None:

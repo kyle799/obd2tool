@@ -83,7 +83,8 @@ truck_computer board's CAN access; this repo holds its data, simulator models an
 | Capability | Technical | Gate | Restricted operation |
 |---|---|---|---|
 | Clear codes (OBD 04, UDS 14, KWP 14) | Supported (simulator); KWP form unverified on a car | Auth | RO-1 |
-| Active tests: UDS output control and routines | Supported (simulator): `io-control`, `routine` | Auth | RO-2 |
+| Active tests: UDS output control and routines | Supported (simulator): `io-control`, `routine`; the Ram's horn (BCM D0AD) verified 2026-12-07 | Auth | RO-2 |
+| Ram cruise button presses on the bus (high idle) | Built (simulator), ADR-0051: `cruise-button` | Auth (`cruise-buttons`) | RO-2 |
 | Active tests over KWP (VW/Audi output tests), OBD service 08 | Unsupported: not built; requests need a cited source | Auth | RO-2 |
 | Security access, programming sessions | Supported (simulator) inside `flash` and `fw read`, through a key algorithm named in `keys.py` (only the made-up `sim`, ADR-0043); not researched per module | Auth, per module: `programming` and the plan | RO-3 |
 | Coding: write one UDS identifier | Supported (simulator): `write-did` | Auth | RO-4 |

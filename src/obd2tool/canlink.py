@@ -134,6 +134,17 @@ class CanLink(ObdLink):
                 out.append(f)
                 deadline = time.monotonic() + timeout_ms / 1000
 
+    def _send_frame(self, can_id: int, data: bytes) -> None:
+        self.bus.send(can_id, data)
+
+    def listen(self, can_id: int, seconds: float) -> list[Frame]:
+        out: list[Frame] = []
+        deadline = time.monotonic() + seconds
+        while (f := self._recv(deadline)) is not None:
+            if f.can_id == can_id:
+                out.append(f)
+        return out
+
     def describe(self) -> dict[str, str]:
         bits = 29 if self.bits29 else 11
         return {"adapter": f"raw CAN ({self.bus.name})", "device": self.bus.name, "voltage": "(not measured)",

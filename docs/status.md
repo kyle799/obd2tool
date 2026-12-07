@@ -185,7 +185,10 @@
 - Volvo 29-bit module addressing (2026-12-04, ADR-0050), simulator only: `Target.volvo`, `modules --volvo`,
   `--tx 1DD0xxxx` on the UDS commands; the ELM327 link switches between 11 and 29-bit ids in RAM (`ATTP`,
   only with memory off) and sends 29-bit headers as `ATCP` plus a 3-byte `ATSH`.
-- 1041 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session and the simulator.
+- Ram cruise button presses on the bus (2026-12-07, ADR-0051), simulator only: capability `cruise-buttons`
+  (message 23A only), `send_frame`/`listen` on both links, `cruise-button`; checksum checked against the
+  59 distinct frames recorded on the truck.
+- 1054 tests pass in the container (`make test`) against a **synthetic** CAN 11-bit session and the simulator.
 
 ## Not done
 - Nothing has run on a car or on the real adapter (arrives 2026-12-03).

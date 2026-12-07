@@ -191,6 +191,7 @@ src/obd2tool/
                             retries and recovery, the report of what it took (ADR-0038)
   kwp.py                    KWP2000 reads over TP2.0: identification, DTCs, measuring blocks
   kwpisotp.py               KWP2000 on plain ISO-TP (`--kwp-tx`, ADR-0049), the shape of a TP2.0 channel
+  buttons.py                Ram cruise button presses on the bus (message 23A, Chrysler checksum, ADR-0051)
   discovery.py              module scans (UDS 11/29-bit, TP2.0) and identification
   sim.py                    simulated ELM327 with simulated UDS and TP2.0 modules (tests); practice_car() for --sim (made-up freeze frame, service 06, regeneration);
                             Faults: TP2.0 trouble injected on purpose, seeded (ADR-0038); Bootloader: a made-up module to
@@ -260,6 +261,9 @@ Thank you to the projects this tool uses or learns from:
   [polestar-diag](https://github.com/martti/polestar-diag) and
   [python-doipclient](https://github.com/jacobschaer/python-doipclient) issue 2: Volvo's 29-bit id pattern
   and module numbers (facts only, no code or data rows; ADR-0050).
+- opendbc's `chrysler_checksum` (can/common.cc, MIT) and [openpilot](https://github.com/commaai/openpilot)
+  (MIT): the checksum of the Ram's cruise button message, and pressing a button with the next counter after
+  the last one seen (ADR-0051).
 - [OVMS3](https://github.com/openvehicles/Open-Vehicle-Monitoring-System-3): the reference for embedded vehicle
   drivers and VW TP2.0 (its TP2.0 poller, for how a transfer is aborted and a channel closed, ADR-0038).
 - [isotp-c](https://github.com/SimonCahill/isotp-c) (and the original

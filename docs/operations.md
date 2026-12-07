@@ -339,6 +339,7 @@ to do; it records your words with `approve` and runs the change (ADR-0013).
 | Clear one module's codes | `make run ARGS="clear-codes --tx 7E0"` or `clear-codes --tp20 01` |
 | Approve ahead of time | `make run ARGS="approve coding"` |
 | Change one UDS identifier (coding) | `make run ARGS="write-did --tx 7E0 0600 0A0BFF"`: shows now and new, reads back, prints the undo command |
+| Ram high idle from the laptop (ADR-0051) | Parked, engine idling, the vLinker on the bypass cable's socket. `make run ARGS="approve cruise-buttons"`, then `make run ARGS="cruise-button on --idle"`, `cruise-button set --idle`, `cruise-button plus --times 5 --idle` (or `minus`), and `cruise-button cancel --idle` to end it. Each press listens for the switch's own message first; "No cruise button message" means the adapter isn't on the bus. If the engine ignores a press, try `--frames 6` |
 | Drive an output for a few seconds | `make run ARGS="io-control --tx 7E0 0100 FF --seconds 3"`: control is returned afterwards |
 | Run a module routine | `make run ARGS="routine --tx 7E0 start 0203"`, then `results` or `stop` |
 | Back up one module's configuration (reads only, ADR-0034) | `make run ARGS="backup --tx 7E0 --dids 0600-06FF"` (UDS; give the ranges a sweep or the profile found; `--vehicle NAME` adds the profile's identifiers); VW/Audi: `make run ARGS="backup --tp20 01"`. Saved under `backups/`; may hold the VIN, keep it out of the repo |

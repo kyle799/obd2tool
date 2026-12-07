@@ -84,6 +84,18 @@ class ObdLink(ABC):
         safety.check_uds_request(payload)
         return self._physical(tx, rx_filter, payload, timeout_ms)
 
+    def send_frame(self, can_id: int, data: bytes, grant: safety.Grant | None = None) -> None:
+        """Put one normal bus message on the bus, as a module would (ADR-0051), under the guard."""
+        safety.check_bus_frame(can_id, data, grant)
+        self._send_frame(can_id, data)
+
+    def listen(self, can_id: int, seconds: float) -> list:
+        """The frames with this id seen on the bus within `seconds`; sends nothing (ADR-0048, ADR-0051)."""
+        raise NotSupportedYet("This link can't listen to the bus.")
+
+    def _send_frame(self, can_id: int, data: bytes) -> None:
+        raise NotSupportedYet("This link can't send bus messages.")
+
     @abstractmethod
     def _query(self, service: int, data: bytes) -> dict[int, bytes]: ...
 

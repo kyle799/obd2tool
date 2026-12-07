@@ -10,7 +10,7 @@ import time
 
 from obd2tool import __version__, approvals, discovery, kwp, obd, plan, profiles, safety, snapshots, uds, writes
 from obd2tool import backup, eec4, flash, fw, monitors, procedure, regen, sweep, visit
-from obd2tool import blocks, buscli, cgen, provenance, sim, telemetry, tp20
+from obd2tool import blocks, buscli, buttons, cgen, provenance, sim, telemetry, tp20
 from obd2tool.canbus import SimBus, SocketCanBus
 from obd2tool.canlink import CanLink
 from obd2tool.elm327 import Elm327Link
@@ -787,6 +787,20 @@ def cmd_io_control(s: Session) -> None:
                                     "seconds": seconds}, run)
 
 
+def cmd_cruise_button(s: Session) -> None:
+    """Press a cruise control button by sending the steering column's button message (ADR-0051)."""
+    a = s.args
+    times, frames = max(1, min(a.times, 30)), max(1, min(a.frames, 10))
+
+    def run(grant, log):
+        sent = buttons.press(s.link, a.button, grant, times=times, frames=frames)
+        log.write({"sent": sent})
+        print(f"  sent {len(sent)} frame(s) on {buttons.CRUISE_BUTTONS:03X}: {sent[0]} ... {sent[-1]}")
+
+    _change(s, "cruise-buttons", f"Press cruise {a.button} {times} time(s) ({frames} frames each) on message "
+            f"{buttons.CRUISE_BUTTONS:03X}", {"button": a.button, "times": times, "frames": frames}, run)
+
+
 def cmd_routine(s: Session) -> None:
     """Start, stop or read the results of one routine in one module (ADR-0015)."""
     a = s.args
@@ -1279,7 +1293,7 @@ def cmd_ports(_args: argparse.Namespace) -> None:
 
 
 WRITE_COMMANDS = {"clear-codes": cmd_clear_codes, "write-did": cmd_write_did, "approve": cmd_approve,
-                  "io-control": cmd_io_control, "routine": cmd_routine, "service-reset": cmd_service_reset,
+                  "io-control": cmd_io_control, "cruise-button": cmd_cruise_button, "routine": cmd_routine, "service-reset": cmd_service_reset,
                   "send": cmd_send, "restore": cmd_restore}
 COMMANDS = {**WRITE_COMMANDS, "baseline": cmd_baseline, "module-functions": cmd_module_functions, "modules": cmd_modules, "module-dtc": cmd_module_dtc, "probe": cmd_probe, "did": cmd_did, "info": cmd_info, "pids": cmd_pids, "live": cmd_live, "dtc": cmd_dtc, "log": cmd_log, "ecus": cmd_ecus}
 COMMANDS["blocks"] = cmd_blocks
@@ -1373,6 +1387,11 @@ def build_parser() -> argparse.ArgumentParser:
     io.add_argument("did", help="output identifier, hex")
     io.add_argument("state", help="control state, hex (what the module expects for this output)")
     io.add_argument("--seconds", type=float, default=3.0, help="how long to hold it (default 3, at most 30)")
+    cb = sub.add_parser("cruise-button", help="press a cruise control button through the bus (Ram high idle; "
+                        "needs approval, parked, ADR-0051)")
+    cb.add_argument("button", choices=sorted(buttons.BUTTONS))
+    cb.add_argument("--times", type=int, default=1, help="how many presses (default 1, at most 30)")
+    cb.add_argument("--frames", type=int, default=3, help="frames per press (default 3, at most 10)")
     rt = sub.add_parser("routine", help="start, stop or read the results of a routine in a module (needs approval)")
     rt.add_argument("action", choices=["start", "stop", "results"])
     rt.add_argument("rid", help="routine identifier, hex")
@@ -1402,7 +1421,7 @@ def build_parser() -> argparse.ArgumentParser:
     regen.add_parser(sub)                # ADR-0036
     procedure.add_parser(sub)            # ADR-0040
     visit.add_parser(sub)                # ADR-0039
-    for w in (wd, io, rt, sr, snd, sub.choices["restore"]):
+    for w in (wd, io, cb, rt, sr, snd, sub.choices["restore"]):
         w.add_argument("--idle", action="store_true", help="allow the engine to be idling")
         w.add_argument("--parked", action="store_true", help="no ECU reports speed (bench): the owner says it is parked")
         w.add_argument("--hours", type=float, default=approvals.DEFAULT_HOURS, help="how long a new approval lasts (default 2)")

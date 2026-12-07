@@ -340,6 +340,11 @@ class SimElm327:
         self.traffic: list[tuple[int, bytes]] = getattr(self, "traffic", [])
         self.overflow_every: int = getattr(self, "overflow_every", 0)
         self._monitored = getattr(self, "_monitored", 0)
+        # ADR-0051: a made-up steering column switch: with `cruise_counter` set, every ATMA filtered on 23A
+        # prints five of its button messages (no button), the counter running on; frames sent on 23A land in
+        # `bus_sent`.
+        self.cruise_counter: int | None = getattr(self, "cruise_counter", None)
+        self.bus_sent: list[bytes] = getattr(self, "bus_sent", [])
 
     def close(self) -> None:
         pass
@@ -398,6 +403,13 @@ class SimElm327:
     def monitor(self, cmd: str, seconds: float, on_line) -> bool:
         """ATMA on the made-up bus (ADR-0048): every traffic frame once; True if it stopped by itself."""
         self.sent.append(cmd.replace(" ", "").upper())
+        if self.cruise_counter is not None and self.cra == "23A":   # only when listening for it
+            from obd2tool.buttons import CRUISE_BUTTONS, frame
+            for _ in range(5):
+                self.cruise_counter = (self.cruise_counter + 1) & 0xF
+                line = self._line(CRUISE_BUTTONS, frame(0, self.cruise_counter), False)
+                if line:
+                    on_line(line)
         printed = 0
         while self._monitored < len(self.traffic):
             can_id, data = self.traffic[self._monitored]
@@ -436,6 +448,9 @@ class SimElm327:
         self._out, self._msgs, self._hold, self._await, self._late = [], [], 0, [], []
 
     def _raw(self, frame: bytes) -> list[str]:
+        if self.header == 0x23A:
+            self.bus_sent.append(frame)
+            return []
         fx = self.faults
         if self.header == 0x200:
             m = self.tp20.get(frame[0])
@@ -866,4 +881,6 @@ def practice_car() -> SimElm327:
     # `modules --volvo` and `did --tx 1DD01630` practice. The car's OBD-II stays on 11-bit ids.
     volvo = UdsModule(0x1DD01630, 0x1EC60E80, dtcs=[(bytes.fromhex("030000"), 0x2F)],
                       dids={0xF187: b"SIM-VOLVO-ENGINE-01", 0xF197: b"SIM PRACTICE VOLVO MODULE"})
-    return SimElm327([engine, gateway, boot, volvo], [tp_engine, tp_body])
+    car = SimElm327([engine, gateway, boot, volvo], [tp_engine, tp_body])
+    car.cruise_counter = 0                 # ADR-0051: a made-up steering column switch on 23A
+    return car
