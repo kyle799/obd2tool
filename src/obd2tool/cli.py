@@ -793,7 +793,7 @@ def cmd_cruise_button(s: Session) -> None:
     times, frames = max(1, min(a.times, 30)), max(1, min(a.frames, 50))
 
     def run(grant, log):
-        sent = buttons.press(s.link, a.button, grant, times=times, frames=frames)
+        sent = buttons.press(s.link, a.button, grant, times=times, frames=frames, same_counter=a.same_counter)
         log.write({"sent": sent})
         print(f"  sent {len(sent)} frame(s) on {buttons.CRUISE_BUTTONS:03X}: {sent[0]} ... {sent[-1]}")
 
@@ -1393,6 +1393,8 @@ def build_parser() -> argparse.ArgumentParser:
     cb.add_argument("--times", type=int, default=1, help="how many presses (default 1, at most 30)")
     cb.add_argument("--frames", type=int, default=10, help="20 ms slots per press, one frame each (default 10, "
                     "about the length of a tap; at most 50)")
+    cb.add_argument("--same-counter", action="store_true", help="repeat the switch's counter instead of the next "
+                    "one (for an engine computer that keeps the last frame of a counter)")
     rt = sub.add_parser("routine", help="start, stop or read the results of a routine in a module (needs approval)")
     rt.add_argument("action", choices=["start", "stop", "results"])
     rt.add_argument("rid", help="routine identifier, hex")

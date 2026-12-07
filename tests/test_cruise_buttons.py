@@ -66,6 +66,12 @@ def test_switch_timing_takes_the_least_delayed_frame():
     assert counter == 5 and when == pytest.approx(0.041)
 
 
+def test_same_counter_repeats_the_switchs():
+    s, link = make()
+    buttons.press(link, "set", GRANT, frames=2, same_counter=True)
+    assert [f[1] >> 4 for f in s.bus_sent] == [0xA, 0xB]
+
+
 def test_no_switch_message_sends_nothing():
     s, link = make()
     s.cruise_counter = None

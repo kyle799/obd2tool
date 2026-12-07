@@ -67,11 +67,12 @@ def switch_timing(link: ObdLink) -> tuple[int, float]:
 
 
 def press(link: ObdLink, button: str, grant: Grant, times: int = 1, frames: int = 10,
-          gap_s: float = 0.3) -> list[str]:
+          gap_s: float = 0.3, same_counter: bool = False) -> list[str]:
     """Press `button` `times` times. A press is `frames` of the switch's 20 ms slots: in each, just after the
     switch's own frame, one frame with the button's bit and the next counter, so the engine computer takes
     ours and drops the switch's frame with the same counter (as openpilot does). Then `gap_s` of nothing.
-    Returns every frame sent, as hex."""
+    With `same_counter`, ours repeats the counter of the switch's frame just before it instead, for an
+    engine computer that keeps the last frame of a counter. Returns every frame sent, as hex."""
     bits = BUTTONS[button]
     sent = []
     for n in range(times):
@@ -82,7 +83,7 @@ def press(link: ObdLink, button: str, grant: Grant, times: int = 1, frames: int 
             wait = t0 + k * PERIOD_S + LEAD_S - time.monotonic()
             if wait > 0:
                 time.sleep(wait)
-            data = frame(bits, counter + k + 1)
+            data = frame(bits, counter + k + (0 if same_counter else 1))
             link.send_frame(CRUISE_BUTTONS, data, grant)
             sent.append(data.hex(" ").upper())
         if n + 1 < times:
