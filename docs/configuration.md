@@ -271,7 +271,7 @@ any change needs a new confirmation. Hex values are strings.
 | `IMAGE` | `obd2tool-dev` | Image name |
 | `OUT` | `build/obd2tool_pids.h` | Where `make gen-c` writes the header (a path inside the repo folder; `build/` is not committed) |
 | `SIM` | unset | `make serve SIM=1`: the server runs every command on the practice car and takes no adapter |
-| `SERVE_PORT` | `8765` | The port `make serve` publishes on 127.0.0.1 |
+| `SERVE_PORT` | `8765` | The port `make serve` listens on, on 127.0.0.1 (the container uses the host network, so serve sees local requests as local) |
 | `APP_IMAGE` | `obd2tool-app-dev` | The app's build image (`apps/Dockerfile`, Flutter 3.44.0) for `make app-test`, `make app-linux`; Dart packages are cached in the Docker volume `obd2tool-pub-cache` |
 | `TAILNET_IP` | the address of `tailscale0` | `make relay-up`: where the relay and the scan API listen for the phone |
 | `WORKSTATION` | `TAILNET_IP` | `make app-android`: the workstation address built into the Android app as its default (`--dart-define=OBD2TOOL_WORKSTATION`; not committed) |

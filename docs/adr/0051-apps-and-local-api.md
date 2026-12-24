@@ -32,7 +32,7 @@ The owner's answers to the options put to them:
    It builds in its own container (`apps/Dockerfile`, Flutter 3.44.0 pinned; `make app-test`,
    `make app-linux`). It uses `dart:io` only, no packages. The Linux build comes first.
 2. **`obd2tool serve`** (`src/obd2tool/serve.py`): an HTTP API with JSON on 127.0.0.1:8765 (`make serve`
-   publishes it on 127.0.0.1 only).
+   runs it on the host network, bound to 127.0.0.1 only).
    - It runs only the fixed list of the tool's read commands in `serve.COMMANDS`: `info`, `dtc`,
      `ecus --save`, `obd-tests`, `live --count N`, `visit --vehicle NAME`.
    - Each one runs as its own `python -m obd2tool` process, one at a time, and the server passes on its

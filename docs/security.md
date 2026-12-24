@@ -63,8 +63,8 @@ A connection method never widens what may be sent.
 A local CLI, and two services when they run. `obd2tool relay` (ADR-0052, `make relay-up`) takes one phone on
 the workstation's tailnet address, tcp 8766, after its hello line, and passes its adapter's bytes to the tool
 on 127.0.0.1:8767; the tailnet policy lets only the owner's devices reach that port (`~/tailscale`
-ADR-0004). `obd2tool serve` (ADR-0051), the app's API, listens on 127.0.0.1:8765 (`make serve` publishes the
-container's port on 127.0.0.1) and, with the relay, on the tailnet address too; it serves the tool's own read commands
+ADR-0004). `obd2tool serve` (ADR-0051), the app's API, listens on 127.0.0.1:8765 (`make serve` runs the container on the host
+network, bound to 127.0.0.1) and, with the relay, on the tailnet address too; it serves the tool's own read commands
 only (`serve.COMMANDS`), each going through `safety.py` as at a terminal. It has no login: any process on the
 machine, and with the relay any of the owner's tailnet devices, can run those reads while it runs; peers
 outside 127.0.0.0/8 and the tailnet ranges are refused. Requests must name a local Host (a web page can't reach it by DNS

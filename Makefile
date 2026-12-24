@@ -99,12 +99,12 @@ ports:
 SERVE_PORT ?= 8765
 serve: build
 	@mkdir -p $(DATA_DIR)
-	$(DOCKER_RUN) --name obd2tool-serve -p 127.0.0.1:$(SERVE_PORT):8765 --user $(shell id -u):$(shell id -g) \
+	$(DOCKER_RUN) --name obd2tool-serve --network host --user $(shell id -u):$(shell id -g) \
 	  --label battle_station.name="obd2tool serve" \
 	  --label battle_station.description="Local API for the obd2tool app (reads only, this machine only)" \
 	  $(if $(and $(DEVICE),$(if $(SIM),,y)),--device $(realpath $(DEVICE)):/dev/obd --group-add $(shell stat -c %g $(realpath $(DEVICE))) -e OBD2TOOL_PORT=/dev/obd) \
 	  -v $(DATA_DIR):/data:Z -e OBD2TOOL_DATA_DIR=/data \
-	  $(IMAGE) python -m obd2tool $(if $(SIM),--sim) serve --host 0.0.0.0 --port 8765
+	  $(IMAGE) python -m obd2tool $(if $(SIM),--sim) serve --host 127.0.0.1 --port $(SERVE_PORT)
 
 # The app (ADR-0051): Flutter in its own build image; the package cache lives in a Docker volume.
 APP_IMAGE ?= obd2tool-app-dev
